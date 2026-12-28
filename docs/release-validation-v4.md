@@ -1,5 +1,7 @@
 # Release validation v4
 
+> **Update, 2026-12-28.** The owner has since approved the strict profile as the default. Passages that describe the standard profile as the default describe the state before that change. The current state is in [release-notes-v4.md](release-notes-v4.md) and [detection-profiles.md](detection-profiles.md).
+
 Date: 2026-12-28. Code: `gds/` at commit `e174e46` on branch `detection-v4` (PR #2). Manifest revision 7. Earlier reports are kept as written: `docs/release-validation-v3.md` and the v2 records.
 
 This report answers the five tasks in the owner's latest request. Each criterion was written down before its measurement (`docs/holdout-v5-protocol.md`). Failures are reported as failures.

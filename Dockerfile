@@ -1,8 +1,8 @@
 # GDPR Shield gateway image.
 # STATUS (2026-12-28): the image BUILDS on arm64 (Colima 0.10.3, Docker 29.5.2, legacy builder).
-# It starts, and it refuses to start the detector without spaCy models: it exits with status 1 and
-# 'Can't find model en_core_web_md'. The gateway's routes have NOT been exercised in the container,
-# because no models are included. See docs/docker-verification.md.
+# It refuses to start the detector without spaCy models (fail closed). With the models mounted at run time,
+# the route and profile checks pass against the final code mounted over this image. The image itself was not
+# rebuilt from the final commit. See docs/release-notes-v4.md and docs/docker-verification.md.
 #
 # Model weights are NOT included. spaCy models have licences that must be reviewed before redistribution
 # (see docs/license-inventory.md; fr_core_news_md is LGPL-LR). The image therefore has no NLP models and

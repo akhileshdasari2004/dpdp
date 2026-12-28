@@ -1,5 +1,7 @@
 # Holdout v5 protocol (final external benchmark, manifest revision 7)
 
+> **Update, 2026-12-28.** The default profile changed after this measurement. Where this protocol says "the default profile", it means the standard profile as it was then. The v5 results were used to choose the new default, so v5 is no longer an independent check. See [benchmark-comparison-v4.md](benchmark-comparison-v4.md).
+
 Written on 2026-12-28, before the v5 sample was generated or measured. It fixes the sample, the configurations and the pass criteria. Changes after this point are not allowed for the v5 result.
 
 ## Purpose

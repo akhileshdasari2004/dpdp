@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import re
 import uuid
 from datetime import date, datetime, time as dtime, timezone
@@ -16,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from gds import __version__
-from gds.config import Settings
+from gds.config import ConfigError, Settings
 from gds.ratelimit import TokenBucketLimiter
 from gds.demo import RunLimiter, is_demo_path_allowed, scenario_by_id, SCENARIOS
 from gds.detection import Detector
@@ -70,12 +71,20 @@ class EvidenceRequest(BaseModel):
     end: date
 
 
+_log = logging.getLogger("gds.app")
+
+
 def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
     store = Store(settings.db_path)
-    if store.current_policy() is None:
-        text = settings.policy_path.read_text(encoding="utf-8")
-        _, sha = parse_policy_yaml(text)
-        store.save_policy(text, sha, utc_now())
+    profile_text = settings.policy_path.read_text(encoding="utf-8")
+    _, profile_sha = parse_policy_yaml(profile_text)
+    stored = store.current_policy()
+    if stored is None:
+        store.save_policy(profile_text, profile_sha, utc_now())
+    elif stored["sha256"] != profile_sha:
+        # A store keeps the policy it was given. A new default profile reaches it only when an admin replaces the policy.
+        _log.warning("stored policy version %s differs from profile %s; the stored policy stays in force until "
+                     "replaced with PUT /admin/policy", stored["version"], settings.profile)
 
     if detector is None:
         ner_model = None
@@ -84,6 +93,9 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
 
             ner_model = NerModel(settings.ner_model_dir)
         detector = Detector(ner_model=ner_model)
+    if settings.profile == "ml" and getattr(detector, "ner_model", None) is None:
+        # The ML profile promises the model. A detector without it would silently run a weaker profile.
+        raise ConfigError("GDS_PROFILE=ml but the optional model is not attached; refusing to start")
     ollama = OllamaProvider(
         settings.ollama_base_url,
         settings.ollama_model,

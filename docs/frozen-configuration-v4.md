@@ -1,5 +1,7 @@
 # Frozen configuration v4 (selected on the development split)
 
+> **Update, 2026-12-28.** The owner approved the strict profile as the default. The frozen configuration (strict policy with the optional model) is unchanged. The standard profile is kept as `GDS_PROFILE=standard`. See [detection-profiles.md](detection-profiles.md).
+
 Written on 2026-12-28, before the v4 holdout was generated or measured. Changes to the configuration after this point are not allowed for the v4 holdout result.
 
 ## 1. Selection rule (declared before the holdout)

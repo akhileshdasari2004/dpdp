@@ -1,4 +1,4 @@
-# Strict profile. Load it through the admin policy route; it is not the default.
+# Strict profile. This is the default profile (GDS_PROFILE=strict, or unset). See docs/detection-profiles.md.
 # Non-weakening rule (enforced by tests/test_policy_strict.py): every entity action here is at least as strict
 # as in policy.yaml (allow < mask < block), min_score and entity thresholds are not higher, the allow list is a
 # subset, and reply scanning is on. Differences from the standard profile:

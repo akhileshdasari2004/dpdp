@@ -1,0 +1,22 @@
+{
+  "system": "gds",
+  "split": "holdout_v5",
+  "documents": 600,
+  "supported_gold_spans": 1514,
+  "covered_by_containment": 1172,
+  "covered_only_by_uncertain_candidates": 0,
+  "gold_types_of_those_spans": {},
+  "uncertain_labels_covering_those_spans": {},
+  "uncertain_predictions": 0,
+  "uncertain_predictions_with_the_exact_boundary_of_a_gold_span": 0,
+  "covering_span_to_gold_length_ratio_all_covered": {
+    "median": 1.0,
+    "p90": 1.222,
+    "share_more_than_twice_gold": 0.0111
+  },
+  "covering_span_to_gold_length_ratio_uncertain_only": {
+    "median": null,
+    "p90": null,
+    "share_more_than_twice_gold": null
+  }
+}

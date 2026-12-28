@@ -6,9 +6,14 @@ tied to exact inputs. Writes a JSON record. Does not modify the detector, the po
 Usage (from the repository root):
   .venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/<name>.json
   .venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --allow-list empty --out <file>
+  .venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --profile strict --out <file>
 
 --allow-list empty runs with an empty allow list. It reproduces the historical 0.912 figure and is
 NOT the configuration the gateway enforces. Use the default (policy) for enforced-policy figures.
+
+--profile chooses the policy file that is checked and enforced. The default is standard (policy/policy.yaml),
+so the historical records in the manifest still reproduce with the command they were recorded with.
+--profile strict uses policy/policy-strict.yaml, which is the gateway's default profile since revision 8.
 """
 
 from __future__ import annotations
@@ -29,6 +34,11 @@ from gds.evaluation import run_evaluation  # noqa: E402
 from gds.policy import parse_policy_yaml  # noqa: E402
 
 MANIFEST = ROOT / "eval" / "benchmark_manifest.json"
+# profile -> (policy file, manifest key holding its SHA-256)
+PROFILES = {
+    "standard": ("policy/policy.yaml", "policy_sha256"),
+    "strict": ("policy/policy-strict.yaml", "strict_policy_sha256"),
+}
 PACKAGES = [
     "presidio-analyzer", "presidio-anonymizer", "spacy", "en_core_web_md", "de_core_news_md",
     "fr_core_news_md", "fastapi", "pydantic", "starlette", "uvicorn", "pyyaml", "httpx",
@@ -67,6 +77,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--benchmark", required=True)
     parser.add_argument("--allow-list", choices=["policy", "empty"], default="policy")
+    parser.add_argument("--profile", choices=sorted(PROFILES), default="standard")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
@@ -74,12 +85,19 @@ def main() -> int:
     bench = manifest["benchmarks"][args.benchmark]
     dataset = ROOT / bench["dataset"]
     dataset_manifest = ROOT / bench["dataset_manifest"]
-    policy_path = ROOT / "policy" / "policy.yaml"
+    policy_rel, policy_key = PROFILES[args.profile]
+    policy_path = ROOT / policy_rel
+
+    # The dataset is not part of every tree (the development dataset is held back until publication review
+    # clears it). Say so plainly rather than fail with a file error.
+    if not dataset.exists():
+        print(json.dumps({"error": "dataset_not_in_tree", "dataset": bench["dataset"]}, indent=2))
+        return 2
 
     # Verify inputs before running.
     checks = {
         "dataset_sha256": (sha256_file(dataset), bench["dataset_sha256"]),
-        "policy_sha256": (sha256_file(policy_path), manifest["policy_sha256"]),
+        "policy_sha256": (sha256_file(policy_path), manifest[policy_key]),
         "code_sha256": (code_hash(), manifest["code_sha256"]),
     }
     mismatches = {k: {"actual": a, "expected": e} for k, (a, e) in checks.items() if a != e}
@@ -98,7 +116,8 @@ def main() -> int:
         "recorded_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "dataset_file": bench["dataset"],
         "dataset_sha256": bench["dataset_sha256"],
-        "policy_file": "policy/policy.yaml",
+        "profile": args.profile,
+        "policy_file": policy_rel,
         "policy_sha256": policy_sha,
         "allow_list": args.allow_list,
         "allow_list_size": len(allow),
