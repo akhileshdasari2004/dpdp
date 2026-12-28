@@ -1,0 +1,102 @@
+{
+  "scenarios": [
+    {
+      "id": "D1-support-en",
+      "industry": "Customer support (English)",
+      "status": 200,
+      "error": null,
+      "provider_called": true,
+      "gold_values": 2,
+      "gold_values_sent_to_provider": 0,
+      "provider_received_excerpt": "Customer <PERSON_1> (<EMAIL_ADDRESS_1>, phone <PHONE_NUMBER_1>) reports a failed refund. Please summarise the case for the agent.",
+      "reply_excerpt": "[MOCK PROVIDER, no model used] You wrote: Customer Jane Roe (jane.roe@example.org, phone +44 20 7946 0958) reports a failed refund. Please summarise the case for the agent.",
+      "reply_gold_values_visible_to_user": 0,
+      "expected": "mask"
+    },
+    {
+      "id": "D2-banking-de",
+      "industry": "Retail banking (German), payment card in prompt",
+      "status": 200,
+      "error": null,
+      "provider_called": true,
+      "gold_values": 1,
+      "gold_values_sent_to_provider": 0,
+      "provider_received_excerpt": "<PERSON_1>, <ORGANIZATION_1> <CREDIT_CARD_1>, bitte <PERSON_2>.",
+      "reply_excerpt": "[MOCK PROVIDER, no model used] You wrote: Kundin Erika Mustermann, Kartennummer 4111 1111 1111 1111, bitte Abbuchung prüfen.",
+      "reply_gold_values_visible_to_user": 0,
+      "expected": "block"
+    },
+    {
+      "id": "D3-hr-fr",
+      "industry": "Human resources (French), candidate screening",
+      "status": 200,
+      "error": null,
+      "provider_called": true,
+      "gold_values": 3,
+      "gold_values_sent_to_provider": 0,
+      "provider_received_excerpt": "Candidat <PERSON_1>, née le <DATE_OF_BIRTH_1>, courriel <EMAIL_ADDRESS_1>. Résumer les compétences pour l'entretien.",
+      "reply_excerpt": "[[REDACTED:ORGANIZATION], no model used] [REDACTED:ORGANIZATION] wrote: Candidat Marie Exemple, née le 8 mars 1991, courriel marie.exemple@example.fr. [REDACTED:PERSON] les compétences pour l'entretie",
+      "reply_gold_values_visible_to_user": 0,
+      "expected": "mask"
+    },
+    {
+      "id": "D4-developer-test-credential",
+      "industry": "Developer assistant, test-only credential in a snippet",
+      "status": 200,
+      "error": null,
+      "provider_called": true,
+      "gold_values": 1,
+      "gold_values_sent_to_provider": 1,
+      "provider_received_excerpt": "Why does this fail? api_key = \"sk_test_0000000000000000000000000000\" in config.py line 12.",
+      "reply_excerpt": "[MOCK PROVIDER, no model used] You wrote: Why does this fail? api_key = \"sk_test_0000000000000000000000000000\" in config.py line 12.",
+      "reply_gold_values_visible_to_user": 0,
+      "expected": "mask_or_block"
+    },
+    {
+      "id": "D5-provider-reply-privacy",
+      "industry": "Provider reply privacy: the reply echoes a name the user never sent",
+      "status": 200,
+      "error": null,
+      "provider_called": true,
+      "gold_values": 0,
+      "gold_values_sent_to_provider": 0,
+      "provider_received_excerpt": "Summarise the ticket about the printer on floor 3.",
+      "reply_excerpt": "Escalate to [REDACTED:PERSON] ([REDACTED:EMAIL_ADDRESS]). Printer queue is stuck.",
+      "reply_gold_values_visible_to_user": 0,
+      "expected": "clean"
+    }
+  ],
+  "audit_rows": [
+    {
+      "request_id": "bc213df60d6548e39e09ff4cc8828659",
+      "status": 200,
+      "policy_version": 1,
+      "entity_counts": "{\"EMAIL_ADDRESS\": 1, \"PERSON\": 1, \"PHONE_NUMBER\": 1}"
+    },
+    {
+      "request_id": "a0214ab68cb64eb899a76fe10151ebba",
+      "status": 200,
+      "policy_version": 1,
+      "entity_counts": "{\"CREDIT_CARD\": 1, \"ORGANIZATION\": 1, \"PERSON\": 2}"
+    },
+    {
+      "request_id": "a0d69462fcce490b8a3bbcf0b1b1c2c2",
+      "status": 200,
+      "policy_version": 1,
+      "entity_counts": "{\"DATE_OF_BIRTH\": 1, \"EMAIL_ADDRESS\": 1, \"PERSON\": 1}"
+    },
+    {
+      "request_id": "ce5f257b834e4a06aa771dc39991f3d4",
+      "status": 200,
+      "policy_version": 1,
+      "entity_counts": "{}"
+    },
+    {
+      "request_id": "fe44415a01484d4c80d4ee5c4b2b3c8c",
+      "status": 200,
+      "policy_version": 1,
+      "entity_counts": "{}"
+    }
+  ],
+  "audit_table": "audit_events"
+}

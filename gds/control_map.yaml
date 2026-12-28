@@ -54,3 +54,33 @@ controls:
     gdpr_refs:
       - "Art. 32 security of processing"
       - "Art. 33 breach notification (input only, detection of failures)"
+  - id: C-11
+    title: Request-scoped placeholder namespace (random nonce per request) and restoration only for that request's map
+    gdpr_refs:
+      - "Art. 25 data protection by design and by default"
+      - "Art. 32 security of processing"
+  - id: C-12
+    title: Provider egress allowlist (bare hosts, https outside loopback, no userinfo) checked at start-up
+    gdpr_refs:
+      - "Art. 28 processor obligations (input only)"
+      - "Art. 32 security of processing"
+      - "Art. 44-46 transfers to third countries (input only)"
+  - id: C-13
+    title: Per-client-key rate limiting with refusals audited without the key
+    gdpr_refs:
+      - "Art. 32 security of processing"
+  - id: C-14
+    title: Strict profile blocks low-entropy credential-shaped values and never weakens the standard profile (tested on the shipped files)
+    gdpr_refs:
+      - "Art. 25 data protection by design and by default"
+      - "Art. 32 security of processing"
+  - id: C-15
+    title: Reply screening under the strict profile redacts named entities that a provider produces in its reply
+    gdpr_refs:
+      - "Art. 32 security of processing"
+      - "Art. 5(1)(c) data minimisation (output)"
+  - id: C-16
+    title: Evaluation on an untouched, overlap-checked sample, with the selection rule declared before the final run
+    gdpr_refs:
+      - "Art. 5(2) accountability"
+      - "Art. 35 data protection impact assessment (input only)"

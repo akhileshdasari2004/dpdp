@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import random
+import re
 import sqlite3
 from pathlib import Path
 
@@ -24,8 +25,25 @@ IBAN = "DE89 3704 0044 0532 0130 00"
 EMAIL = "anna.schmidt@example.de"
 
 
+PH_RE = re.compile(r"<([A-Z][A-Z_]*)_(\d+)_([0-9a-f]{12})>")
+
+
+def _ph(text: str, entity: str, n: int = 1) -> str:
+    """The placeholder this request issued for `entity` number `n`, read from the text the provider received."""
+    for m in PH_RE.finditer(text):
+        if m.group(1) == entity and int(m.group(2)) == n:
+            return m.group(0)
+    raise AssertionError(f"no {entity}_{n} placeholder in provider text")
+
+
+def _nonce(text: str) -> str:
+    match = PH_RE.search(text)
+    assert match, "no placeholder in provider text"
+    return match.group(3)
+
+
 class StubProvider:
-    """Records what it receives. Replies with a fixed text, or echoes the last user message."""
+    """Records what it receives. Replies with a fixed text, a function of the received text, or an echo."""
 
     name = "mock"
 
@@ -41,9 +59,11 @@ class StubProvider:
             await asyncio.sleep(self.delay)
         if self.error is not None:
             raise self.error
+        last_user = [m.content for m in messages if m.role == "user"][-1]
+        if callable(self.reply):
+            return ProviderReply(text=self.reply(last_user), model=model)
         if self.reply is not None:
             return ProviderReply(text=self.reply, model=model)
-        last_user = [m.content for m in messages if m.role == "user"][-1]
         return ProviderReply(text=f"echo: {last_user}", model=model)
 
 
@@ -153,34 +173,58 @@ def test_concurrent_requests_never_see_each_others_values(app):  # AC-AUD-03 / i
 
 
 def test_placeholder_from_another_request_is_not_restored(app):
+    """Request B is handed request A's real placeholder. It must not be restored, because B's map did not issue it."""
     gateway = app.state.gateway
-    gateway.providers["mock"] = StubProvider(reply="Antwort mit <EMAIL_ADDRESS_1> hier.")
+    captured: dict[str, str] = {}
+
+    def reply_a(received: str) -> str:
+        captured["token"] = _ph(received, "EMAIL_ADDRESS")
+        return f"Antwort mit {captured['token']} hier."
+
+    gateway.providers["mock"] = StubProvider(reply=reply_a)
     first = asyncio.run(_run(gateway, "iso-a", f"Mail {EMAIL}", "de"))
     assert EMAIL in _content(first)  # request A's own value restored for request A
-    gateway.providers["mock"] = StubProvider(reply="Antwort mit <EMAIL_ADDRESS_1> hier.")
+
+    gateway.providers["mock"] = StubProvider(reply=f"Antwort mit {captured['token']} hier.")
     second = asyncio.run(_run(gateway, "iso-b", "Kein Personenbezug hier.", "de"))
     assert EMAIL not in _content(second)
+    assert captured["token"] not in _content(second)
     assert UNRESOLVED_MARKER in _content(second)
+
+
+def test_placeholder_nonce_differs_between_requests(app):  # opaque per-request namespace
+    gateway = app.state.gateway
+    nonces: list[str] = []
+    gateway.providers["mock"] = StubProvider(reply=lambda received: (nonces.append(_nonce(received)) or "ok"))
+    for i in range(5):
+        asyncio.run(_run(gateway, f"ns-{i}", f"Mail {EMAIL}", "de"))
+    assert len(nonces) == 5 and len(set(nonces)) == 5
 
 
 # ---- restoration only for explicitly authorised placeholders -----------------------------------------
 
 def test_only_issued_placeholders_are_restored(app):
     gateway = app.state.gateway
-    gateway.providers["mock"] = StubProvider(
-        reply="IBAN <IBAN_CODE_1>, mail <EMAIL_ADDRESS_1>, other <EMAIL_ADDRESS_9>, phone <PHONE_NUMBER_1>."
-    )
+
+    def reply(received: str) -> str:
+        nonce = _nonce(received)
+        return (
+            f"IBAN {_ph(received, 'IBAN_CODE')}, mail {_ph(received, 'EMAIL_ADDRESS')}, "
+            f"other <EMAIL_ADDRESS_9_{nonce}>, phone <PHONE_NUMBER_1_000000000000>."
+        )
+
+    gateway.providers["mock"] = StubProvider(reply=reply)
     result = asyncio.run(_run(gateway, "auth-1", f"IBAN {IBAN} und {EMAIL}", "de"))
     content = _content(result)
     assert IBAN in content and EMAIL in content
-    assert "<EMAIL_ADDRESS_9>" not in content and "<PHONE_NUMBER_1>" not in content
+    assert "<EMAIL_ADDRESS_9_" not in content and "<PHONE_NUMBER_1_" not in content
     assert content.count(UNRESOLVED_MARKER) == 2
 
 
 def test_allowed_entity_placeholder_is_not_restorable(app):
     gateway = app.state.gateway
     # "Hallo" is on the allow list, so it is never masked and never gets a placeholder.
-    gateway.providers["mock"] = StubProvider(reply="<PERSON_1> sagt hallo.")
+    gateway.providers["mock"] = StubProvider(reply=lambda received: f"<PERSON_1_{_nonce(received)}> sagt hallo.")
     result = asyncio.run(_run(gateway, "auth-2", "Hallo, mein IBAN ist " + IBAN, "de"))
     assert UNRESOLVED_MARKER in _content(result)
 

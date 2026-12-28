@@ -1,0 +1,52 @@
+{
+  "harness": "in-process ASGI transport, mock provider, no network",
+  "prompt_sha": "fixed prompt, see eval/load_test.py",
+  "requests_per_level": 300,
+  "peak_rss_mb": 496.8,
+  "levels": [
+    {
+      "concurrency": 1,
+      "requests": 300,
+      "ok": 300,
+      "errors": {},
+      "throughput_rps": 52.54,
+      "p50_ms": 17.5,
+      "p95_ms": 27.4,
+      "p99_ms": 40.6,
+      "mean_ms": 19.0
+    },
+    {
+      "concurrency": 5,
+      "requests": 300,
+      "ok": 300,
+      "errors": {},
+      "throughput_rps": 68.89,
+      "p50_ms": 67.9,
+      "p95_ms": 78.6,
+      "p99_ms": 171.3,
+      "mean_ms": 72.2
+    },
+    {
+      "concurrency": 10,
+      "requests": 300,
+      "ok": 300,
+      "errors": {},
+      "throughput_rps": 72.52,
+      "p50_ms": 129.6,
+      "p95_ms": 147.7,
+      "p99_ms": 322.4,
+      "mean_ms": 137.1
+    },
+    {
+      "concurrency": 25,
+      "requests": 300,
+      "ok": 300,
+      "errors": {},
+      "throughput_rps": 69.01,
+      "p50_ms": 347.6,
+      "p95_ms": 482.4,
+      "p99_ms": 484.7,
+      "mean_ms": 360.1
+    }
+  ]
+}

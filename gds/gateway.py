@@ -35,9 +35,9 @@ class GatewayError(Exception):
 
 
 # Name, place and organisation spans come from statistical NER. In provider replies they produce false
-# positives on ordinary words ("die", "Ihre"), so they are not redacted in replies. Structured identifiers
-# (email, phone, IBAN, card, national IDs, IP, key-like strings) are always scanned. This is a documented
-# residual risk: a provider-invented person name in a reply is not redacted (see docs/threat-model.md).
+# positives on ordinary words ("die", "Ihre"), so the standard profile does not scan them in replies.
+# Structured identifiers (email, phone, IBAN, card, national IDs, IP, key-like strings) are always scanned.
+# The strict profile sets policy `reply_scan_ner_types: true` and scans these types as well.
 REPLY_UNSCANNED_TYPES = frozenset({"PERSON", "LOCATION", "ORGANIZATION"})
 
 
@@ -146,13 +146,15 @@ class Gateway:
             language,
             min_score=policy.min_score,
             allow_list=allow,
+            strict_credentials=policy.strict_credentials,
             thresholds=policy.entity_min_scores,
         )
         protected = request_map.issued_spans(text)
+        skipped_types = frozenset() if policy.reply_scan_ner_types else REPLY_UNSCANNED_TYPES
         new_values = [
             det
             for det in detections
-            if det.entity_type not in REPLY_UNSCANNED_TYPES
+            if det.entity_type not in skipped_types
             and not any(det.start < end and start < det.end for start, end in protected)
         ]
         decision = decide(new_values, policy)
@@ -211,6 +213,7 @@ class Gateway:
                     language,
                     min_score=policy.min_score,
                     allow_list=allow,
+                    strict_credentials=policy.strict_credentials,
                     thresholds=policy.entity_min_scores,
                 )
                 per_message.append((message, language, detections))
@@ -352,6 +355,7 @@ class Gateway:
             language,
             min_score=policy.min_score,
             allow_list=policy.normalised_allow_list(),
+            strict_credentials=policy.strict_credentials,
             thresholds=policy.entity_min_scores,
         )
         decision = decide(detections, policy)

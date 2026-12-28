@@ -23,6 +23,12 @@ class Policy(BaseModel):
     min_score: float = Field(default=0.5, ge=0.0, le=1.0)
     entity_min_scores: dict[str, float] = Field(default_factory=dict)
     allow_list: list[str] = Field(default_factory=list, max_length=500)
+    # When true, provider replies are also scanned for PERSON, LOCATION and ORGANIZATION spans (strict profile).
+    # Default false keeps the documented standard behaviour: statistical NER is not run on replies.
+    reply_scan_ner_types: bool = False
+    # When true, credential-shaped strings (known key prefixes, or key=value with a secret-like key) are detected
+    # without the entropy filter, so low-entropy test keys are blocked too. Strict profile only.
+    strict_credentials: bool = False
 
     def action_for(self, entity_type: str) -> Action:
         return self.entities.get(entity_type, self.default_action)

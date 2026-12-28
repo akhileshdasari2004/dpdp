@@ -20,7 +20,10 @@ Coverage is deliberately limited:
 
 from __future__ import annotations
 
+import datetime
 import re
+
+import phonenumbers
 from collections.abc import Callable
 
 from presidio_analyzer import EntityRecognizer, RecognizerResult
@@ -217,7 +220,7 @@ SEP = r"[ .\-\u00a0]?"  # optional separator between digit groups (NBSP is also 
 
 # Context words are matched case-insensitively; the value part stays case-sensitive where it matters.
 DOB_CONTEXT = (
-    r"(?i:date\s+of\s+birth|date\s+de\s+naissance|geburtsdatum|geboren\s+am|geb\.?\s*am|geb\.|born\s+on|born|"
+    r"(?i:date\s+of\s+birth|date\s+de\s+naissance|geburtsdatum|geb\.?-?\s*datum|geboren\s+am|geb\.?\s*am|geb\.|born\s+on|born|"
     r"n[ée]e?\s+le|dob|d\.o\.b\.?|geboortedatum|fecha\s+de\s+nacimiento)"
 )
 TAX_CONTEXT = (
@@ -316,6 +319,10 @@ POSTCODE_CITY_DE_FR = (
     r"\b(?P<value>\d{5}\s+(?!(?:Euro|EUR|USD|Dollar|Franken|Prozent|Uhr|Stück|Mal|Tage|Jahre)\b)"
     r"[A-ZÄÖÜÀ-Ý][A-Za-zÀ-ÿäöüß\-]+(?:\s[A-ZÄÖÜÀ-Ý][A-Za-zÀ-ÿäöüß\-]+)?)\b"
 )
+# Four-digit postcodes (Switzerland, Austria, Belgium) followed by a locality. Only the locality is the span.
+POSTCODE4_CITY = (
+    r"(?<![\d.,])\d{4}\s+(?P<value>[A-ZÄÖÜÀ-Ý][A-Za-zÀ-ÿäöüß\-]+(?:\s[A-ZÄÖÜÀ-Ý][A-Za-zÀ-ÿäöüß\-]+)?)(?![\wÀ-ÿ])"
+)
 UK_POSTCODE = r"\b(?P<value>[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2})\b"
 
 # Major European cities. Used only as a LOCATION hint; a city written in a sentence that NER labels as an
@@ -332,11 +339,74 @@ GAZETTEER = r"(?<![\wÀ-ÿ])(?P<value>" + CITY_GAZETTEER + r")(?![\wÀ-ÿ])"
 
 # Written dates of birth ("geboren am 14. März 1985", "né le 14 mars 1985", "born on 14 March 1985").
 WRITTEN_DOB = (
-    r"\s*[:=]?\s*(?P<value>\d{1,2}(?:er)?\.?\s+" + MONTHS + r"\s+\d{4}|" + MONTHS + r"\s+\d{1,2},?\s+\d{4})\b"
+    r"\s*[:=]?\s*(?:(?i:le|am|on|le\s+jour)\s+)?(?P<value>\d{1,2}(?:er)?\.?\s+" + MONTHS + r"\s+\d{4}|" + MONTHS + r"\s+\d{1,2},?\s+\d{4})\b"
 )
+# Numeric dates after a DOB context word: 07/09/1992, 17.02.1988, 17-02-1988, 1992-09-07. The context word is
+# required. A bare numeric date is not a date of birth.
+NUMERIC_DATE = r"(?P<value>\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2})(?!\d)"
+NUMERIC_DOB = r"\s*(?:(?i:is|ist|est)\s+)?[:=]?\s*(?:(?i:le)\s+)?" + NUMERIC_DATE
 WRITTEN_DOB_SUFFIX = (
     r"(?P<value>\d{1,2}(?:er)?\.?\s+" + MONTHS + r"\s+\d{4})\s+(?i:geboren|né|née|born)\b"
 )
+
+
+# ---- v2 additions: reserved-domain e-mail, + phone candidates, context-anchored person names -----------------
+# Presidio's e-mail check rejects RFC 2606 reserved TLDs (.test, .example, .invalid, .localhost), so addresses
+# written with them were forwarded. The pattern is syntactic: it does not look up DNS or match listed addresses.
+EMAIL_RESERVED_TLD = (
+    r"(?<![\w.+\-])(?P<value>[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9\-]+\.)+(?:test|example|invalid|localhost))(?![\w\-])"
+)
+# A phone label followed by an international number. The label makes the candidate conservative, so no
+# plausibility test is needed beyond the digit count.
+PHONE_LABELLED_PLUS = (
+    r"(?i:phone|telefon|tel\.?|t[ée]l[ée]phone|mobile|handy|portable)\s*[:#.]?\s*"
+    r"(?P<value>\+\d[\d \u00a0\u2009.\-()]{6,22}\d)"
+)
+# An international number with no label. It must also pass libphonenumber's "possible" check, which accepts
+# numbers in a valid national range even when they are not assigned (for example the UK drama range 7700 900xxx).
+PHONE_PLUS_UNLABELLED = r"(?<![\w+])(?P<value>\+\d{1,3}(?:[ \u00a0\u2009.\-]?\d{1,5}){2,6})(?!\d)"
+
+
+def phone_digit_count_ok(value: str) -> bool:
+    return 8 <= len(re.sub(r"\D", "", value)) <= 15
+
+
+def phone_plus_possible(value: str) -> bool:
+    if not phone_digit_count_ok(value):
+        return False
+    try:
+        number = phonenumbers.parse(value, None)
+    except phonenumbers.NumberParseException:
+        return False
+    return phonenumbers.is_possible_number(number)
+
+
+# Context words in EN, DE and FR, followed by an optional label and one to three capitalised words. Only the
+# context-free shape of a name is used; no names are listed. The span covers only the name.
+PERSON_CONTEXT = (
+    r"(?i:customer|client|kunde|kundin|candidate|candidat|applicant|bewerber|bewerberin|le\s+client|"
+    r"der\s+kunde|la\s+cliente|cliente)"
+)
+PERSON_NAME = r"(?P<value>[A-ZÄÖÜÀ-Ý][\w'’\-]+(?:\s+[A-ZÄÖÜÀ-Ý][\w'’\-]+){1,2})"
+PERSON_ANCHORED = PERSON_CONTEXT + r"(?:\s+(?i:name|heißt|heisst|s'appelle|is|ist|est))?\s*[:,]?\s*" + PERSON_NAME
+
+
+def numeric_dob_valid(value: str) -> bool:
+    """Accept only dates that exist: day 1 to 31, month 1 to 12, and a year from 1900 to 2100."""
+    parts = re.split(r"[./-]", value)
+    if len(parts) != 3:
+        return False
+    if len(parts[0]) == 4:  # yyyy-mm-dd
+        year, month, day = parts
+    else:  # dd?mm?yyyy
+        day, month, year = parts
+    if len(year) == 2:  # two-digit years: check day and month only
+        return 1 <= int(day) <= 31 and 1 <= int(month) <= 12
+    try:
+        datetime.date(int(year), int(month), int(day))  # rejects 31 February and similar
+    except ValueError:
+        return False
+    return 1900 <= int(year) <= 2100
 
 
 def build_custom_recognizers() -> list[EntityRecognizer]:
@@ -344,17 +414,30 @@ def build_custom_recognizers() -> list[EntityRecognizer]:
     specs: list[EntityRecognizer] = []
     for language in LANGUAGES:
         specs.append(GroupedIbanRecognizer(language))
+        specs.append(SpanRegexRecognizer("EMAIL_ADDRESS", EMAIL_RESERVED_TLD, score=0.85, language=language))
+        specs.append(SpanRegexRecognizer(
+            "PHONE_NUMBER", PHONE_LABELLED_PLUS, score=0.7, language=language, validator=phone_digit_count_ok,
+        ))
+        specs.append(SpanRegexRecognizer(
+            "PHONE_NUMBER", PHONE_PLUS_UNLABELLED, score=0.45, language=language, validator=phone_plus_possible,
+        ))
+        specs.append(SpanRegexRecognizer("PERSON", PERSON_ANCHORED, score=0.8, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", STREET_DE, score=0.9, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", STREET_FR, score=0.9, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", STREET_EN, score=0.9, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", POSTCODE_CITY_DE_FR, score=0.9, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", UK_POSTCODE, score=0.9, language=language))
+        specs.append(SpanRegexRecognizer("LOCATION", POSTCODE4_CITY, score=0.8, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", GAZETTEER, score=0.9, language=language))
         specs.append(SpanRegexRecognizer(
             "DATE_OF_BIRTH", DOB_CONTEXT + WRITTEN_DOB, score=0.8, language=language, flags=re.IGNORECASE,
         ))
         specs.append(SpanRegexRecognizer(
             "DATE_OF_BIRTH", WRITTEN_DOB_SUFFIX, score=0.75, language=language, flags=re.IGNORECASE,
+        ))
+        specs.append(SpanRegexRecognizer(
+            "DATE_OF_BIRTH", DOB_CONTEXT + NUMERIC_DOB, score=0.75, language=language, flags=re.IGNORECASE,
+            validator=numeric_dob_valid,
         ))
         specs.append(SpanRegexRecognizer(
             "CREDIT_CARD", CARD_NUMBER, score=0.9, language=language, validator=card_number_valid,
@@ -382,7 +465,7 @@ def build_custom_recognizers() -> list[EntityRecognizer]:
         specs.append(SpanRegexRecognizer(
             "DATE_OF_BIRTH",
             DOB_CONTEXT + r"\s*[:=]?\s*(?P<value>\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})\b",
-            score=0.7, language=language,
+            score=0.7, language=language, validator=numeric_dob_valid,
         ))
         specs.append(SpanRegexRecognizer(
             "NL_BSN",

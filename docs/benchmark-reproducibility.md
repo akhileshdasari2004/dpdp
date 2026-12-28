@@ -171,3 +171,10 @@ The release copy changes three files under `gds/` (`app.py`, `demo.py`, and the 
 - `gds/static/app.js`: the evaluation page explains the withheld state.
 
 The release copy's code hash is `e4621ed4d61ce3ea...`. **Revision 4 does not reproduce against the release code.** No new manifest revision is written for the release, and no historical result is cited as reproduced from it. The differences in `app.py` and `demo.py` do not change detection, policy or masking logic. They are not a substitute for the reproduction check, which needs the withheld dataset.
+
+## Revision 5 (2026-12-28, branch v2-hardening)
+
+- `eval/benchmark_manifest.json` is now revision 5. It pins the `gds/*.py` hash of the v2-hardening branch (`087b4e01…`). Revision 4 is kept unchanged as `eval/benchmark_manifest_rev4.json`, and its pinned hash (`79c5fe8b…`) matches the Phase 6 development repository.
+- Reproduction of `synthetic_v1` under revision 5 gives exact F1 0.9368 (precision 0.9171, recall 0.9574) with 736 predicted spans against 705 gold. Revision 4 recorded F1 0.9375 with 735 predicted spans. The difference is one extra LOCATION span on the German word "Schlüssel" (T-86). Stored result: `docs/results/synthetic_v1_reproduced_rev5_2026-12-28.json`.
+- The dataset is not in this repository. Reproduction was run in a scratch copy with the development datasets from the development repository. Stored results were not overwritten.
+- The final untouched sample is not part of any manifest revision. Its hash and overlap checks are in `docs/evidence/v3/models/acquisition_manifest_final.json`.

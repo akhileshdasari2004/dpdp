@@ -17,13 +17,15 @@ def test_same_value_same_placeholder_and_numbering_per_type():
     dets = [_d("EMAIL_ADDRESS", s, e, text[s:e]) for s, e in spans]
     rmap = RequestMap()
     masked = rmap.mask(text, dets)
-    assert masked == "A <EMAIL_ADDRESS_1> B <EMAIL_ADDRESS_1> C <EMAIL_ADDRESS_2>"
+    n = rmap.nonce
+    assert masked == f"A <EMAIL_ADDRESS_1_{n}> B <EMAIL_ADDRESS_1_{n}> C <EMAIL_ADDRESS_2_{n}>"
 
 
 def test_restore_round_trip_and_unrestored_counted():
     rmap = RequestMap()
     rmap.mask("IBAN DE89", [_d("IBAN_CODE", 5, 9, "DE89")])
-    restored, ok, missing = rmap.restore("ok <IBAN_CODE_1> and <IBAN_CODE_9>")
+    n = rmap.nonce
+    restored, ok, missing = rmap.restore(f"ok <IBAN_CODE_1_{n}> and <IBAN_CODE_9_{n}>")
     assert restored == "ok DE89 and [UNRESOLVED]"
     assert (ok, missing) == (1, 1)
 
@@ -35,5 +37,5 @@ def test_clear_removes_all_mappings():
     rmap.clear()
     assert len(rmap) == 0
     with pytest.raises(MapClosedError):
-        rmap.restore("<IBAN_CODE_1>")
+        rmap.restore(f"<IBAN_CODE_1_{rmap.nonce}>")
 

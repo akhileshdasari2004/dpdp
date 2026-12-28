@@ -1,0 +1,183 @@
+{
+  "system": "presidio",
+  "documents": 120,
+  "documents_with_any_supported_finding": 27,
+  "false_positive_masking_rate": 0.225,
+  "documents_blocked_by_policy": null,
+  "benign_block_rate": null,
+  "findings_by_type": {
+    "PERSON": 8,
+    "LOCATION": 19,
+    "PHONE_NUMBER": 3
+  },
+  "documents_flagged_by_language": {
+    "en": 4,
+    "de": 17,
+    "fr": 6
+  },
+  "flagged_document_ids": [
+    {
+      "uid": "neg-en-008",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-en-011",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-en-024",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-en-032",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-de-003",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-004",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-008",
+      "types": [
+        "PERSON",
+        "PHONE_NUMBER"
+      ]
+    },
+    {
+      "uid": "neg-de-011",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-012",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-013",
+      "types": [
+        "PHONE_NUMBER"
+      ]
+    },
+    {
+      "uid": "neg-de-014",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-de-016",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-de-019",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-020",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-027",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-028",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-029",
+      "types": [
+        "PHONE_NUMBER"
+      ]
+    },
+    {
+      "uid": "neg-de-032",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-de-035",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-036",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-039",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-fr-000",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-fr-003",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-fr-011",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-fr-019",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-fr-027",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-fr-035",
+      "types": [
+        "LOCATION"
+      ]
+    }
+  ]
+}

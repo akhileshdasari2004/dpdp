@@ -4,18 +4,21 @@ I built this to answer one question: what would reach a language model if my app
 
 It is a small gateway that sits between an application and an OpenAI-style chat endpoint. It looks for personal data in English, German and French text, decides for each entity type whether to allow, mask or block it, and sends only what is left to the model.
 
-This is an experiment, not a product. It does not make an application GDPR-compliant. The numbers below come from test data I wrote, and one of the test sets was used for tuning, so read them with that in mind.
+This is an experiment, not a product. It does not make an application GDPR-compliant. The numbers below come from stored runs in this repository. One development set was used for tuning, and the untouched sample was used once, for the final measurement only.
 
 ## What it does
 
 - Accepts `POST /v1/chat/completions` in the OpenAI format. Streaming is refused for now.
 - Detects 21 entity types with Presidio and spaCy. Presidio does not cover everything I needed, so I added recognisers for German tax IDs, French NIR, SIREN and SIRET numbers, IBANs written with any grouping, postcodes, cities, written dates of birth, and API-key-shaped strings.
-- Applies a versioned policy from `policy/policy.yaml`. A block refuses the request and forwards nothing.
-- Replaces masked values with placeholders such as `<EMAIL_ADDRESS_1>`. The map from placeholder back to value exists only in memory, for one request, and is cleared when the request ends.
+- Applies a versioned policy from `policy/policy.yaml`. A block refuses the request and forwards nothing. A stricter profile, `policy/policy-strict.yaml`, blocks low-entropy credential-shaped values and never allows anything the standard profile blocks.
+- Replaces masked values with placeholders such as `<EMAIL_ADDRESS_1_3f9a0c2b7d1e>`. Each request gets its own random part, so a placeholder from one request cannot restore a value in another. The map from placeholder back to value exists only in memory, for one request, and is cleared when the request ends.
 - Checks the model's reply and restores only the placeholders that were issued for that request.
+- Limits each client key to a fixed number of requests per minute, refuses ambiguous request framing, and sends provider traffic only to loopback addresses or to hosts I list.
 - Fails closed. An unknown route, an unknown policy, a detector error or a failed audit write all lead to a refusal, never to raw text being forwarded.
 
 There are two providers. The mock provider labels its output `[MOCK PROVIDER, no model used]`, so nobody mistakes it for a model. The Ollama adapter talks to a local model.
+
+There is also an optional second detector. It adds person and place names from a multilingual token-classification model, and it is off unless you set `GDS_NER_MODEL_DIR`. Section "Optional detector" explains it.
 
 ## How a request moves through it
 
@@ -25,14 +28,14 @@ flowchart LR
     G --> D[Detection<br/>Presidio, spaCy, my recognisers]
     D --> P[Policy<br/>allow, mask or block]
     P -->|block| R[Refused, nothing forwarded]
-    P -->|allow or mask| M[Masked text]
+    P -->|allow or mask| M[Masked text<br/>per-request placeholders]
     M --> U[Provider<br/>mock or Ollama]
     U --> S[Reply check<br/>restore this request's placeholders]
     S --> C
     G --> A[(Audit rows<br/>metadata only)]
 ```
 
-A static SVG of the same flow is in `portfolio/architecture.svg` in the release package.
+The full component diagram, with the Phase 7 controls, is in [docs/architecture.md](docs/architecture.md) section 11.
 
 ## Running it
 
@@ -49,50 +52,118 @@ python -m gds   # listens on 127.0.0.1:8080
 
 The lock file pins the spaCy models to their release URLs. I do not redistribute the models. The French model, `fr_core_news_md`, is LGPL-LR, and the notes are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+### Optional detector
+
+`GDS_NER_MODEL_DIR` enables a second detector for person and place names. It needs `requirements-optional-ner.txt` (torch and transformers) and a local copy of the model. I did not bundle the model, and the default install does not change.
+
+I do not recommend turning it on yet. Its training data has terms that may restrict some uses, and I have not resolved that. The licence status is in [docs/license-inventory.md](docs/license-inventory.md). The measured effect is in the results below.
+
 ## Results
 
-Every number here comes from a stored run in this repository. The denominators, and the datasets I withheld, are in [docs/benchmark-summary.md](docs/benchmark-summary.md).
+Every number here comes from a stored run. The stored records, with their dataset and code hashes, are in `docs/evidence/v3/` and `docs/results/`.
 
-| Measure | Value | Context |
+### Detection, untouched sample
+
+I measured five detection setups on a 600-document synthetic sample (`openpii` family, seed 20280101, no overlap with the development or evaluation files). The selection rule was written down before this run. Nothing was tuned on this sample.
+
+| Setup | Exact F1 | Lenient F1 | Whole-value leakage | Complete miss | Partial only | p50 / p95 ms | Peak memory MB |
+|---|---|---|---|---|---|---|---|
+| Presidio, unmodified | 0.510 | 0.622 | 38.1% | 30.1% | 7.9% | 14.9 / 47.7 | 535 |
+| Current GDS detector (default) | 0.558 | 0.668 | 32.5% | 24.4% | 8.1% | 18.3 / 59.5 | 609 |
+| Multilingual NER model alone | 0.461 | 0.573 | 59.0% | 45.2% | 13.8% | 63.2 / 179.8 | 337 |
+| Hybrid (model replaces production names and places) | 0.594 | 0.735 | 31.6% | 16.1% | 15.5% | 100.4 / 311.8 | 769 |
+| Hybrid union (model adds names and places the production detector misses) | 0.592 | 0.715 | 23.6% | 12.3% | 11.2% | 53.7 / 127.6 | 719 |
+| Shipped code path with the union turned on | 0.592 | 0.715 | 23.6% | 12.4% | 11.2% | 54.9 / 125.0 | 977 |
+
+How to read this:
+
+- **Whole-value leakage** is the share of supported gold spans that no single predicted span covers. It is the main number. "Complete miss" is the part with no overlap at all, and "partial only" is the part that a prediction covers only in part.
+- The denominator is 1,629 supported gold spans. Another 2,065 gold spans have labels the detector does not claim to cover (see below).
+- **Lenient F1** counts a match at intersection over union of at least 0.5.
+- The two latency columns come from the harness, which times detection only. The shipped path, measured by `eval/external/product_check.py` with the policy applied, has p50 13.2 ms and p95 33.8 ms with the optional model off, and p50 80.1 ms and p95 327.6 ms with it on.
+
+The selection rule was: pick the setup with the lowest whole-value leakage among those with benign false positives no higher than the current detector and exact F1 at least the current detector's. It selects the hybrid union. The hybrid union measured on the untouched sample matches the development-split choice.
+
+**The leakage problem is not solved.** With the default configuration, 32.5% of supported spans are still not covered, and that is the number that matters for a release decision. The optional union lowers it to 23.6%. It does not reach zero, and I do not claim it does.
+
+### Benign documents
+
+On 120 clean texts that I wrote, the detector flags some ordinary text.
+
+| Setup | Documents with a supported finding | Blocked by policy |
 |---|---|---|
-| Automated tests | 227 passing, 6 skipped in the release copy | The six skips need the withheld dataset. The development repository had 231 passing. |
-| Entity types | 21 | English, German, French |
-| Exact F1, development set | 0.9375 | `synthetic_v1`. I tuned against this set. |
-| Exact F1, frozen challenge set | 0.7226 | `challenge_v1_1`. Frozen, and written by me, so not independent. |
-| Sensitive leakage, challenge set | 18.2% (134 of 735) | Sensitive values that still reached the provider. |
-| Detector latency | p50 3.57 ms, p95 7.36 ms | 270 challenge documents, one development machine, detector only. |
-| Benign documents blocked | 0 of 60 | Challenge negatives. |
+| Presidio, unmodified | 27 of 120 (22.5%) | not measured |
+| Current GDS detector (default) | 11 of 120 (9.2%) | 0 of 120 |
+| Multilingual NER model alone | 0 of 120 | not measured |
+| Hybrid | 3 of 120 (2.5%) | not measured |
+| Hybrid union | 11 of 120 (9.2%) | 0 of 120 |
 
-I set targets of exact F1 of at least 0.90, leakage below 2%, and phone recall of at least 98%. I missed all three. The table reports what the runs measured.
+### Blocking on the untouched sample
+
+With the default configuration, the policy blocks 19 of 600 documents (3.2%). All 19 blocks are for credit card numbers. The union configuration blocks the same 19. Neither configuration blocks any clean text.
+
+### Supported and unsupported entity types
+
+The external comparison scores five gold labels: person, location, email address, phone number and credit card number. The detector covers more types than that (IBAN, IP address, URL, German tax ID, French NIR, SIREN, SIRET, BIC, postcode, city, written date of birth, API-key-shaped strings and others), but the external labels for them are not mapped, so this comparison does not score them.
+
+The external set has twelve more gold labels that are not scored: age, building number, date, driver's licence number, gender, ID card number, passport number, sex, social number, tax number, title and ZIP code. They make up 2,065 spans. This comparison does not measure whether they were masked, so their exposure is unknown, and it is outside the leakage figure above.
+
+### Development set and the earlier comparison
+
+The development set (`openpii_dev`, 600 documents) was used to choose the setup, so its numbers are not independent. On it, the current detector scored exact F1 0.554 and whole-value leakage 33.5%, and the hybrid union scored exact F1 0.587 and whole-value leakage 24.3%. Those are the numbers the choice was made from. The untouched sample gave the same ordering.
+
+### Synthetic development benchmark
+
+`synthetic_v1` is the set I tuned on. Under the current code (manifest revision 5), exact F1 is 0.9368, with precision 0.9171 and recall 0.9574. The earlier revision 4 record gave 0.9375. The one difference is a single extra span on a German word, documented in [docs/threat-model.md](docs/threat-model.md) as T-86.
+
+### Live provider traffic
+
+I ran the gateway against a real local model, `qwen2.5:1.5b` through Ollama, with an independent relay that records every request body the model receives. Five captured cases pass: three names and contact details that were masked before the model saw them, a test card number that was blocked with nothing sent, and a benign question that went through unchanged. The five demonstrations in `eval/demos_live.py` include a German card number that was blocked, a low-entropy key that was blocked under the strict profile, and a reply that named an engineer, which the strict profile redacted. The captured request bodies are in `docs/evidence/v3/`.
+
+The small model sometimes drops the brackets around a placeholder, or writes its own token in place of one. In those cases the placeholder is not restored. No protected value was exposed in any captured case.
+
+### Tests
+
+The full suite passed in a fresh environment built from the lock file: 329 passed, 6 skipped. The six skips need the withheld `synthetic_v1` dataset.
 
 ## Known gaps
 
-- Leakage on the frozen challenge set is 18.2%. Names and places in provider replies are the weakest area, followed by dates of birth.
+- Under the default configuration, 32.5% of supported spans in the untouched sample are not covered by one prediction. With the optional union, it is 23.6%.
+- 55.9% of the gold spans in the untouched sample carry labels that this comparison does not score. Their exposure is not measured.
+- Names and places in provider replies are not redacted under the standard profile. The strict profile redacts them.
+- A low-entropy key-shaped string is forwarded under the standard profile. The strict profile blocks it.
 - Phone numbers that fail format validation are missed.
+- The optional model has a licence question that I have not resolved, and it adds a large dependency set.
+- DNS rebinding is not handled by the provider allowlist.
+- The rate limiter is in memory, so it is per process.
+- I could not build the Docker image, because I have no container runtime on this machine.
 - I tuned against the development set. The challenge set and two diagnostic sets are not independent of me.
-- I withheld the datasets from this release. They contain key-shaped strings I have not reviewed for publication, and one challenge set has defective card values. The benchmark summary says so, and the result files and manifests record the input hashes.
-- Demo mode runs a fixed set of synthetic scenarios. It is not a hosted service.
-- I could not verify the Docker build, because I had no container runtime.
+- I withheld the datasets from this release. They contain key-shaped strings I have not reviewed for publication, and one challenge set has defective card values.
 - Evidence exports state their own limitations. They are not a legal assessment.
+
+Full details are in [docs/release-validation-v3.md](docs/release-validation-v3.md).
 
 ## Security
 
 - The server binds to `127.0.0.1` unless you change it on purpose.
 - Admin routes need a separate admin key. There are no default keys, and start-up fails if a key is missing or the two keys match.
-- Audit rows, logs and exports hold metadata only. A test checks this.
-- Request bodies are capped at 256,000 bytes, and chunked bodies are refused.
+- Provider hosts must be on `GDS_PROVIDER_ALLOWED_HOSTS` and use https, except loopback. Userinfo, wildcards, paths and ports are refused.
+- Placeholders carry a random per-request part. A placeholder from one request does not restore in another.
+- Audit rows, logs and exports hold metadata only. Tests check the provider payloads, the audit tables, the logs and the error bodies for protected values.
+- Request bodies are capped at 256,000 bytes. Chunked bodies, duplicate or non-numeric lengths, and bodies that are not JSON are refused before any work is done.
+- Each client key has a request budget (`GDS_RATE_LIMIT_PER_MINUTE`, default 120). A refused request is audited without the key.
 - Routes that are not documented return 404 and are never forwarded.
-- The threat model, with 78 tracked threats and their status, is in [docs/threat-model.md](docs/threat-model.md).
+- The threat model, with 88 tracked threats and their status, is in [docs/threat-model.md](docs/threat-model.md). The GDPR engineering controls and the provisions they are relevant to are in [gds/control_map.yaml](gds/control_map.yaml).
 
 ## Layout
 
 ```
 gds/          the application: gateway, detection, policy, audit, evaluation, console
 gds/static/   operator console and demo pages (plain HTML, CSS and JavaScript)
-policy/       the versioned policy
+policy/       the versioned policy, and the strict profile
 tests/        automated tests
 eval/         evaluation and reproduction scripts (datasets withheld)
-docs/         architecture, threat model, benchmark summary, quick start, licence notes
+docs/         architecture, threat model, benchmark summary, quick start, licence notes, release validation
 ```
 
 ## Licence

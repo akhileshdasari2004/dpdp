@@ -1,0 +1,37 @@
+# Strict profile. Load it through the admin policy route; it is not the default.
+# Non-weakening rule (enforced by tests/test_policy_strict.py): every entity action here is at least as strict
+# as in policy.yaml (allow < mask < block), min_score and entity thresholds are not higher, the allow list is a
+# subset, and reply scanning is on. Differences from the standard profile:
+#   - provider replies are also scanned for names, places and organisations, and those are masked;
+#   - credential-shaped strings are blocked even when their entropy is low (strict_credentials);
+#   - ORGANIZATION and the business identifiers (SIREN, SIRET, BIC) are masked, not allowed.
+# Expect more false positives than the standard profile.
+mode: enforce
+default_action: mask
+min_score: 0.5
+reply_scan_ner_types: true
+strict_credentials: true
+entity_min_scores:
+  PHONE_NUMBER: 0.4
+entities:
+  IBAN_CODE: mask
+  PERSON: mask
+  LOCATION: mask
+  ORGANIZATION: mask
+  EMAIL_ADDRESS: mask
+  PHONE_NUMBER: mask
+  IP_ADDRESS: mask
+  DATE_OF_BIRTH: mask
+  CREDIT_CARD: block
+  DE_TAX_ID: block
+  FR_NIR: block
+  FR_SIREN: mask
+  FR_SIRET: mask
+  BIC_CODE: mask
+  API_KEY_LIKE: block
+  NL_BSN: mask
+  ES_DNI: mask
+  ES_NIE: mask
+  IT_FISCAL_CODE: mask
+  UK_NINO: mask
+  PASSPORT_NUMBER: mask

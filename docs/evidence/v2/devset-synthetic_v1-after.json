@@ -1,0 +1,107 @@
+{
+  "code_tree": "repo",
+  "exact_micro": {
+    "gold": 705,
+    "predicted": 735,
+    "true_positive": 675,
+    "precision": 0.9184,
+    "recall": 0.9574,
+    "f1": 0.9375
+  },
+  "exact_macro_f1": 0.9575,
+  "lenient_micro": {
+    "gold": 705,
+    "predicted": 735,
+    "true_positive": 677,
+    "precision": 0.9211,
+    "recall": 0.9603,
+    "f1": 0.9403
+  },
+  "lenient_macro_f1": 0.9585,
+  "per_type_exact": {
+    "API_KEY_LIKE": {
+      "gold": 41,
+      "tp": 41,
+      "pred": 41,
+      "f1": 1.0
+    },
+    "CREDIT_CARD": {
+      "gold": 35,
+      "tp": 35,
+      "pred": 35,
+      "f1": 1.0
+    },
+    "DATE_OF_BIRTH": {
+      "gold": 50,
+      "tp": 50,
+      "pred": 50,
+      "f1": 1.0
+    },
+    "DE_TAX_ID": {
+      "gold": 28,
+      "tp": 28,
+      "pred": 28,
+      "f1": 1.0
+    },
+    "EMAIL_ADDRESS": {
+      "gold": 115,
+      "tp": 115,
+      "pred": 115,
+      "f1": 1.0
+    },
+    "FR_NIR": {
+      "gold": 14,
+      "tp": 14,
+      "pred": 14,
+      "f1": 1.0
+    },
+    "FR_SIRET": {
+      "gold": 14,
+      "tp": 14,
+      "pred": 14,
+      "f1": 1.0
+    },
+    "IBAN_CODE": {
+      "gold": 41,
+      "tp": 41,
+      "pred": 41,
+      "f1": 1.0
+    },
+    "IP_ADDRESS": {
+      "gold": 41,
+      "tp": 41,
+      "pred": 41,
+      "f1": 1.0
+    },
+    "LOCATION": {
+      "gold": 91,
+      "tp": 90,
+      "pred": 105,
+      "f1": 0.9184
+    },
+    "ORGANIZATION": {
+      "gold": 47,
+      "tp": 31,
+      "pred": 45,
+      "f1": 0.6739
+    },
+    "PERSON": {
+      "gold": 143,
+      "tp": 130,
+      "pred": 161,
+      "f1": 0.8553
+    },
+    "PHONE_NUMBER": {
+      "gold": 45,
+      "tp": 45,
+      "pred": 45,
+      "f1": 1.0
+    }
+  },
+  "per_language_exact_f1": {
+    "de": 0.9302,
+    "en": 0.9788,
+    "fr": 0.9051
+  },
+  "dataset_sha256": "5017bdb18be4e10aa00b38e528fa0b37a9029a57b83f5e0da2172a48a876d5e8"
+}

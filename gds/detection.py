@@ -62,6 +62,9 @@ class Detection:
     score: float
     value: str
     language: str
+    # Where the span came from: "spacy" (statistical NER), "pattern" (a rule or validator), or "model" (an
+    # alternative NER model in an evaluation). Used only for analysis; it does not change decisions.
+    source: str = "pattern"
 
 
 def detect_language(text: str, hint: str | None = None) -> str:
@@ -80,6 +83,44 @@ ANCHORED_TYPES = frozenset({
     "FR_SIRET", "FR_SIREN", "FR_NIR", "DE_TAX_ID", "NL_BSN", "ES_DNI", "ES_NIE", "PASSPORT_NUMBER", "BIC_CODE",
     "DATE_OF_BIRTH", "API_KEY_LIKE",
 })
+
+
+# Honorifics and greetings are not part of a person's name in the gold labels (for example "Dr Sofce Manzanares",
+# "Hallo Guglielmina"). They are removed from the start of a PERSON span only.
+PERSON_PREFIX = re.compile(
+    r"^(?:(?:mr|mrs|ms|dr|prof|fr|sen|bgm|herr|frau|hallo|hi|hello|dear|sehr|geehrte[rn]?|liebe[rn]?|guten|"
+    r"tag|morgen|meister|sir|madam|madame|mme|mlle|monsieur|sr|mag|ing|bonjour|salut|cher|chère|gentile|signor)"
+    r"\.?\s+)+",
+    re.IGNORECASE,
+)
+
+
+def _trim_model_span(text: str, start: int, end: int) -> tuple[int, int] | None:
+    """Trim whitespace-separated tokens that contain digits from both ends of a spaCy span.
+
+    A model often joins a place or name to a house number ("Pfifenrain 5"). The digits are not part of the
+    name, so they are dropped. A digit inside the span, between letters, marks an identifier, so the span
+    is rejected. Returns None when no letters remain.
+    """
+    tokens = [(m.start() + start, m.end() + start) for m in re.finditer(r"\S+", text[start:end])]
+    while tokens and any(c.isdigit() for c in text[tokens[0][0]:tokens[0][1]]):
+        tokens.pop(0)
+    while tokens and any(c.isdigit() for c in text[tokens[-1][0]:tokens[-1][1]]):
+        tokens.pop()
+    if not tokens:
+        return None
+    if any(any(c.isdigit() for c in text[a:b]) for a, b in tokens):
+        return None
+    if not any(c.isalpha() for c in text[tokens[0][0]:tokens[-1][1]]):
+        return None
+    return tokens[0][0], tokens[-1][1]
+
+
+def _skip_person_prefix(text: str, start: int, end: int) -> int:
+    match = PERSON_PREFIX.match(text[start:end])
+    if not match:
+        return start
+    return start + match.end()
 
 
 def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
@@ -104,9 +145,30 @@ def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
     return sorted(kept, key=lambda d: d.start)
 
 
+# Strict credential matching (policy strict_credentials). These do not check entropy: a key such as
+# sk_test_0000... is still a credential shape. Prefix forms and key=value forms only.
+STRICT_PREFIX_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:sk[-_](?:live|test|proj)[-_][A-Za-z0-9_\-]{6,}|sk-[A-Za-z0-9_\-]{8,}"
+    r"|ghp_[A-Za-z0-9]{6,}|github_pat_[A-Za-z0-9_]{6,}|AKIA[0-9A-Z]{8,}|xox[baprs]-[0-9A-Za-z\-]{6,}"
+    r"|glpat-[A-Za-z0-9_\-]{6,})(?![A-Za-z0-9])"
+)
+STRICT_KV_RE = re.compile(
+    r"(?i:\b(?:api[ _-]?key|api[ _-]?token|access[ _-]?token|secret|token))\s*(?:is|=|:)\s*[\"']?"
+    r"(?P<value>[A-Za-z0-9_\-]{8,})(?![A-Za-z0-9_\-])"
+)
+
+
+def strict_credential_spans(normalised: str) -> list[tuple[int, int]]:
+    spans = [m.span() for m in STRICT_PREFIX_RE.finditer(normalised)]
+    spans += [m.span("value") for m in STRICT_KV_RE.finditer(normalised)]
+    return spans
+
+
 class Detector:
-    def __init__(self, entities: list[str] | None = None) -> None:
+    def __init__(self, entities: list[str] | None = None, ner_model=None) -> None:
         self.entities = list(entities or ENTITIES)
+        # Optional alternative NER model (gds/ner_model.py). None means the production detector only.
+        self.ner_model = ner_model
         provider = NlpEngineProvider(
             nlp_configuration={
                 "nlp_engine_name": "spacy",
@@ -134,6 +196,7 @@ class Detector:
         min_score: float = 0.0,
         allow_list: frozenset[str] = frozenset(),
         thresholds: dict[str, float] | None = None,
+        strict_credentials: bool = False,
     ) -> list[Detection]:
         """`thresholds` overrides `min_score` per entity type (for example, phone numbers without context)."""
         thresholds = thresholds or {}
@@ -151,9 +214,19 @@ class Detector:
         for result in raw:
             if result.score < thresholds.get(result.entity_type, min_score):
                 continue
-            if result.entity_type in NER_TYPES and not any(c.isalpha() for c in normalised[result.start:result.end]):
-                continue  # a name, place or organisation has letters; digit-only NER spans are errors
-            start, end = to_original_span(origin, result.start, result.end)
+            ner_start = result.start
+            from_model = str((result.recognition_metadata or {}).get("recognizer_name", "")).startswith("Spacy")
+            ner_end = result.end
+            if from_model and result.entity_type in NER_TYPES:
+                trimmed = _trim_model_span(normalised, result.start, result.end)
+                if trimmed is None:
+                    continue  # no letters, or a digit inside the name: an identifier, not a name
+                ner_start, ner_end = trimmed
+                if result.entity_type == "PERSON":
+                    ner_start = _skip_person_prefix(normalised, ner_start, ner_end)
+                    if ner_start >= ner_end:
+                        continue
+            start, end = to_original_span(origin, ner_start, ner_end)
             value = text[start:end]
             if value.strip().lower() in allow_list:
                 continue
@@ -165,6 +238,43 @@ class Detector:
                     score=float(result.score),
                     value=value,
                     language=language,
+                    source="spacy" if from_model else "pattern",
                 )
             )
+        if self.ner_model is not None:
+            # Union: model PERSON and LOCATION spans are added only where no production span overlaps them.
+            for n_type, n_start, n_end in self.ner_model.spans(text):
+                if n_type not in ("PERSON", "LOCATION"):
+                    continue  # the model only adds names and places; identifier and other types stay production-only
+                trimmed = _trim_model_span(text, n_start, n_end)  # same digit and edge rules as the production NER path
+                if trimmed is None:
+                    continue
+                n_start, n_end = trimmed
+                if n_type == "PERSON":
+                    n_start = _skip_person_prefix(text, n_start, n_end)
+                    if n_start >= n_end:
+                        continue
+                if any(n_start < d.end and d.start < n_end for d in detections):
+                    continue
+                value = text[n_start:n_end]
+                if value.strip().lower() in allow_list:
+                    continue
+                detections.append(Detection(entity_type=n_type, start=n_start, end=n_end, score=0.8, value=value,
+                                            language=language, source="model"))
+        if strict_credentials:
+            for n_start, n_end in strict_credential_spans(normalised):
+                start, end = to_original_span(origin, n_start, n_end)
+                value = text[start:end]
+                if value.strip().lower() in allow_list:
+                    continue
+                detections.append(
+                    Detection(
+                        entity_type="API_KEY_LIKE",
+                        start=start,
+                        end=end,
+                        score=0.95,
+                        value=value,
+                        language=language,
+                    )
+                )
         return resolve_overlaps(detections)
