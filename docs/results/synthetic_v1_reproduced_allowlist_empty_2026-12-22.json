@@ -1,0 +1,368 @@
+{
+  "benchmark": "synthetic_v1",
+  "recorded_utc": "2026-12-22T06:49:55+00:00",
+  "dataset_file": "eval/datasets/synthetic_v1.jsonl",
+  "dataset_sha256": "5017bdb18be4e10aa00b38e528fa0b37a9029a57b83f5e0da2172a48a876d5e8",
+  "policy_file": "policy/policy.yaml",
+  "policy_sha256": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
+  "allow_list": "empty",
+  "allow_list_size": 0,
+  "min_score": 0.5,
+  "entity_min_scores": {
+    "PHONE_NUMBER": 0.4
+  },
+  "code_sha256": "606269932d0baeaf9a78271f61938e127279d54b2ff108de05e35eac8fe2e84a",
+  "python": "3.12.13",
+  "packages": {
+    "presidio-analyzer": "2.2.366",
+    "presidio-anonymizer": "2.2.366",
+    "spacy": "3.8.21",
+    "en_core_web_md": "3.8.0",
+    "de_core_news_md": "3.8.0",
+    "fr_core_news_md": "3.8.0",
+    "fastapi": "0.168.4",
+    "pydantic": "2.14.4",
+    "starlette": "1.11.2",
+    "uvicorn": "0.58.0",
+    "pyyaml": "6.0.5",
+    "httpx": "0.29.0",
+    "phonenumbers": "9.0.46",
+    "numpy": "2.4.6",
+    "pytest": "9.2.0"
+  },
+  "command": "eval/reproduce.py --benchmark synthetic_v1 --allow-list empty --out docs/results/synthetic_v1_reproduced_allowlist_empty_2026-12-22.json",
+  "metrics": {
+    "exact": {
+      "micro": {
+        "gold": 705,
+        "predicted": 745,
+        "true_positive": 661,
+        "precision": 0.8872,
+        "recall": 0.9376,
+        "f1": 0.9117
+      },
+      "macro_f1": 0.9415
+    },
+    "lenient_iou_0_5": {
+      "micro": {
+        "gold": 705,
+        "predicted": 745,
+        "true_positive": 663,
+        "precision": 0.8899,
+        "recall": 0.9404,
+        "f1": 0.9145
+      },
+      "macro_f1": 0.9425
+    },
+    "per_type": {
+      "API_KEY_LIKE": {
+        "exact": {
+          "gold": 41,
+          "predicted": 41,
+          "true_positive": 41,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 41,
+          "predicted": 41,
+          "true_positive": 41,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "CREDIT_CARD": {
+        "exact": {
+          "gold": 35,
+          "predicted": 35,
+          "true_positive": 35,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 35,
+          "predicted": 35,
+          "true_positive": 35,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "DATE_OF_BIRTH": {
+        "exact": {
+          "gold": 50,
+          "predicted": 50,
+          "true_positive": 50,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 50,
+          "predicted": 50,
+          "true_positive": 50,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "DE_TAX_ID": {
+        "exact": {
+          "gold": 28,
+          "predicted": 28,
+          "true_positive": 28,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 28,
+          "predicted": 28,
+          "true_positive": 28,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "EMAIL_ADDRESS": {
+        "exact": {
+          "gold": 115,
+          "predicted": 115,
+          "true_positive": 115,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 115,
+          "predicted": 115,
+          "true_positive": 115,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "FR_NIR": {
+        "exact": {
+          "gold": 14,
+          "predicted": 14,
+          "true_positive": 14,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 14,
+          "predicted": 14,
+          "true_positive": 14,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "FR_SIRET": {
+        "exact": {
+          "gold": 14,
+          "predicted": 14,
+          "true_positive": 14,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 14,
+          "predicted": 14,
+          "true_positive": 14,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "IBAN_CODE": {
+        "exact": {
+          "gold": 41,
+          "predicted": 41,
+          "true_positive": 41,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 41,
+          "predicted": 41,
+          "true_positive": 41,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "IP_ADDRESS": {
+        "exact": {
+          "gold": 41,
+          "predicted": 41,
+          "true_positive": 41,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 41,
+          "predicted": 41,
+          "true_positive": 41,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "LOCATION": {
+        "exact": {
+          "gold": 91,
+          "predicted": 91,
+          "true_positive": 76,
+          "precision": 0.8352,
+          "recall": 0.8352,
+          "f1": 0.8352
+        },
+        "lenient_iou_0_5": {
+          "gold": 91,
+          "predicted": 91,
+          "true_positive": 76,
+          "precision": 0.8352,
+          "recall": 0.8352,
+          "f1": 0.8352
+        }
+      },
+      "ORGANIZATION": {
+        "exact": {
+          "gold": 47,
+          "predicted": 62,
+          "true_positive": 31,
+          "precision": 0.5,
+          "recall": 0.6596,
+          "f1": 0.5688
+        },
+        "lenient_iou_0_5": {
+          "gold": 47,
+          "predicted": 62,
+          "true_positive": 31,
+          "precision": 0.5,
+          "recall": 0.6596,
+          "f1": 0.5688
+        }
+      },
+      "PERSON": {
+        "exact": {
+          "gold": 143,
+          "predicted": 168,
+          "true_positive": 130,
+          "precision": 0.7738,
+          "recall": 0.9091,
+          "f1": 0.836
+        },
+        "lenient_iou_0_5": {
+          "gold": 143,
+          "predicted": 168,
+          "true_positive": 132,
+          "precision": 0.7857,
+          "recall": 0.9231,
+          "f1": 0.8489
+        }
+      },
+      "PHONE_NUMBER": {
+        "exact": {
+          "gold": 45,
+          "predicted": 45,
+          "true_positive": 45,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 45,
+          "predicted": 45,
+          "true_positive": 45,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      }
+    },
+    "per_language": {
+      "de": {
+        "exact": {
+          "gold": 230,
+          "predicted": 243,
+          "true_positive": 220,
+          "precision": 0.9053,
+          "recall": 0.9565,
+          "f1": 0.9302
+        },
+        "lenient_iou_0_5": {
+          "gold": 230,
+          "predicted": 243,
+          "true_positive": 220,
+          "precision": 0.9053,
+          "recall": 0.9565,
+          "f1": 0.9302
+        }
+      },
+      "en": {
+        "exact": {
+          "gold": 236,
+          "predicted": 246,
+          "true_positive": 217,
+          "precision": 0.8821,
+          "recall": 0.9195,
+          "f1": 0.9004
+        },
+        "lenient_iou_0_5": {
+          "gold": 236,
+          "predicted": 246,
+          "true_positive": 218,
+          "precision": 0.8862,
+          "recall": 0.9237,
+          "f1": 0.9046
+        }
+      },
+      "fr": {
+        "exact": {
+          "gold": 239,
+          "predicted": 256,
+          "true_positive": 224,
+          "precision": 0.875,
+          "recall": 0.9372,
+          "f1": 0.9051
+        },
+        "lenient_iou_0_5": {
+          "gold": 239,
+          "predicted": 256,
+          "true_positive": 225,
+          "precision": 0.8789,
+          "recall": 0.9414,
+          "f1": 0.9091
+        }
+      }
+    },
+    "latency_ms": {
+      "p50": 5.229,
+      "p95": 9.006,
+      "mean": 5.882,
+      "scope": "detection only (normalise, analyse, map spans); excludes HTTP and provider time"
+    },
+    "documents": 210,
+    "gold_spans": 705,
+    "data": "synthetic"
+  },
+  "environment": {
+    "python": "3.12.13",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "min_score": 0.5,
+    "entity_min_scores": {
+      "PHONE_NUMBER": 0.4
+    },
+    "allow_list_size": 0
+  }
+}

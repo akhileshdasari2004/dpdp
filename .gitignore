@@ -1,0 +1,75 @@
+# ---- Secrets and local configuration (never commit) ----
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+
+# ---- Local runtime data (databases, exports, audit stores) ----
+data/
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+exports/
+evidence-exports/
+
+# ---- Model weights and NLP artefacts (licence obligations; never bundle) ----
+*.onnx
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.gguf
+*.h5
+*.ckpt
+*.pkl
+*.joblib
+models/
+en_core_web_*/
+de_core_news_*/
+fr_core_news_*/
+
+# ---- Python ----
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ---- Node (static frontend tooling, if ever added) ----
+node_modules/
+npm-debug.log*
+
+# ---- Scratch, temp and logs ----
+scratch/
+scratchpad/
+tmp/
+*.tmp
+*.bak
+*.log
+*.swp
+
+
+# ---- Editor and OS ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.code-workspace

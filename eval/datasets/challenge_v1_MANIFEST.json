@@ -1,0 +1,19 @@
+{
+  "name": "challenge_v1",
+  "generator_version": "1.0",
+  "data": "synthetic",
+  "generator": "eval/generate_challenge_v1.py",
+  "seed": 20270101,
+  "file": "challenge_v1.jsonl",
+  "sha256": "dda40cdf850e5936c412a4f39ffe0d1da1f31263a0c7c3a0e93e0d7d0961ee77",
+  "documents": 270,
+  "negative_documents": 60,
+  "gold_spans": 735,
+  "languages": [
+    "en",
+    "de",
+    "fr"
+  ],
+  "independence": "NOT independent: written by the same project team as the detector. Templates and identifier formats differ from earlier sets by design; see the generator header.",
+  "status": "frozen before evaluation; diagnostic for development; do not tune against it"
+}

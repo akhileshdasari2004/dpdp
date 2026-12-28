@@ -1,0 +1,37 @@
+# Default policy (version is assigned by the store, not here).
+# Actions: allow | mask | block. Unknown entity types use default_action.
+mode: enforce
+default_action: mask
+min_score: 0.5
+# Presidio scores phone numbers without context words at about 0.4; this threshold keeps them.
+entity_min_scores:
+  PHONE_NUMBER: 0.4
+entities:
+  IBAN_CODE: mask
+  PERSON: mask
+  LOCATION: mask
+  EMAIL_ADDRESS: mask
+  PHONE_NUMBER: mask
+  IP_ADDRESS: mask
+  DATE_OF_BIRTH: mask
+  ORGANIZATION: allow        # best-effort detector; allowed by default to limit over-masking
+  CREDIT_CARD: block
+  DE_TAX_ID: block
+  FR_NIR: block
+  # Company registration numbers and BIC are business identifiers, not personal data by default.
+  # A sole trader's SIRET can be personal data: change to mask if that matters for your deployment.
+  FR_SIREN: allow
+  FR_SIRET: allow
+  BIC_CODE: allow
+  API_KEY_LIKE: block
+  # European personal identifiers (Phase 3.1): masked, not blocked, so a request is not refused by default.
+  NL_BSN: mask
+  ES_DNI: mask
+  ES_NIE: mask
+  IT_FISCAL_CODE: mask
+  UK_NINO: mask
+  PASSPORT_NUMBER: mask
+allow_list:
+  - IBAN
+  - Bonjour
+  - Hallo

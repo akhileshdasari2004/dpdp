@@ -1,0 +1,60 @@
+"""Versioned allow / mask / block policy. Decisions are pure functions of detections and policy."""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field
+
+from gds.detection import Detection
+
+Action = Literal["allow", "mask", "block"]
+
+
+class Policy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["enforce", "monitor"] = "enforce"
+    default_action: Action = "mask"
+    entities: dict[str, Action] = Field(default_factory=dict)
+    min_score: float = Field(default=0.5, ge=0.0, le=1.0)
+    entity_min_scores: dict[str, float] = Field(default_factory=dict)
+    allow_list: list[str] = Field(default_factory=list, max_length=500)
+
+    def action_for(self, entity_type: str) -> Action:
+        return self.entities.get(entity_type, self.default_action)
+
+    def normalised_allow_list(self) -> frozenset[str]:
+        return frozenset(item.strip().lower() for item in self.allow_list if item.strip())
+
+
+def parse_policy_yaml(text: str) -> tuple[Policy, str]:
+    """Parse YAML with safe_load only. Returns the policy and the SHA-256 of the exact text."""
+    data = yaml.safe_load(text)
+    if not isinstance(data, dict):
+        raise ValueError("policy must be a YAML mapping")
+    data.pop("version", None)  # the version is assigned by the store, never by the author
+    policy = Policy.model_validate(data)
+    return policy, hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class Decision:
+    actions: list[tuple[Detection, Action]]
+    blocked: bool
+    entity_counts: dict[str, int] = field(default_factory=dict)
+    action_counts: dict[str, int] = field(default_factory=dict)
+
+
+def decide(detections: list[Detection], policy: Policy) -> Decision:
+    actions = [(det, policy.action_for(det.entity_type)) for det in detections]
+    entity_counts: dict[str, int] = {}
+    action_counts: dict[str, int] = {"allow": 0, "mask": 0, "block": 0}
+    for det, action in actions:
+        entity_counts[det.entity_type] = entity_counts.get(det.entity_type, 0) + 1
+        action_counts[action] += 1
+    blocked = policy.mode == "enforce" and action_counts["block"] > 0
+    return Decision(actions=actions, blocked=blocked, entity_counts=entity_counts, action_counts=action_counts)

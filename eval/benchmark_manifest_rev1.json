@@ -1,0 +1,28 @@
+{
+  "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running.",
+  "code_sha256": "606269932d0baeaf9a78271f61938e127279d54b2ff108de05e35eac8fe2e84a",
+  "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
+  "policy_file": "policy/policy.yaml",
+  "policy_sha256": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
+  "project_version": "0.1.0",
+  "dependency_versions_recorded_by": "eval/reproduce.py (importlib.metadata) in each output record",
+  "benchmarks": {
+    "synthetic_v1": {
+      "status": "development; tuned on; not an independent accuracy claim",
+      "dataset": "eval/datasets/synthetic_v1.jsonl",
+      "dataset_manifest": "eval/datasets/MANIFEST.json",
+      "dataset_sha256": "5017bdb18be4e10aa00b38e528fa0b37a9029a57b83f5e0da2172a48a876d5e8",
+      "generator": "eval/generate.py --seed 20261222"
+    }
+  },
+  "historical_records": {
+    "synthetic_v1_phase31_exact_f1_0.912": {
+      "status": "reproduced numerically only with an empty allow list (see docs/benchmark-reproducibility.md). Original command and policy file not recorded; provenance unverified.",
+      "reproduce": "eval/reproduce.py --benchmark synthetic_v1 --allow-list empty"
+    },
+    "synthetic_v1_current_exact_f1_0.9206": {
+      "status": "reproduced under the enforced policy (3-entry allow list)",
+      "reproduce": "eval/reproduce.py --benchmark synthetic_v1"
+    }
+  }
+}

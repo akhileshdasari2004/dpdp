@@ -1,0 +1,25 @@
+{
+  "name": "fresh_v3",
+  "data": "synthetic",
+  "authorship": "written by the same development agent as the detector and policy, in this repository; not an independent author. Disclosed in docs/phase5-decisions.md.",
+  "generator": "eval/generate_fresh_v3.py",
+  "seed": 20270101,
+  "file": "fresh_v3.jsonl",
+  "sha256": "29f7d7c3d15fe6159721191ca59972dc4d54189564bfb4774761a96b39e11523",
+  "documents": 240,
+  "negative_documents": 20,
+  "gold_spans": 1050,
+  "entity_types_in_gold": [
+    "API_KEY_LIKE",
+    "CREDIT_CARD",
+    "DATE_OF_BIRTH",
+    "EMAIL_ADDRESS",
+    "IBAN_CODE",
+    "IP_ADDRESS",
+    "LOCATION",
+    "ORGANIZATION",
+    "PERSON",
+    "PHONE_NUMBER"
+  ],
+  "status": "frozen before its first and only evaluation run (Phase 5). Do not regenerate or tune against it."
+}

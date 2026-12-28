@@ -1,0 +1,605 @@
+{
+  "dataset_name": "heldout_v2",
+  "dataset_sha256": "4e580cf46900e52b8eba41a6abde90b7fc78cbed290076a8158e872d2d9d4360",
+  "policy_sha256": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
+  "policy_mode": "enforce",
+  "environment": {
+    "python": "3.12.13",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "min_score": 0.5,
+    "entity_min_scores": {
+      "PHONE_NUMBER": 0.4
+    },
+    "allow_list_size": 3
+  },
+  "detection": {
+    "exact": {
+      "micro": {
+        "gold": 531,
+        "predicted": 564,
+        "true_positive": 483,
+        "precision": 0.8564,
+        "recall": 0.9096,
+        "f1": 0.8822
+      },
+      "macro_f1": 0.9313
+    },
+    "lenient_iou_0_5": {
+      "micro": {
+        "gold": 531,
+        "predicted": 564,
+        "true_positive": 495,
+        "precision": 0.8777,
+        "recall": 0.9322,
+        "f1": 0.9041
+      },
+      "macro_f1": 0.9376
+    },
+    "per_type": {
+      "API_KEY_LIKE": {
+        "exact": {
+          "gold": 18,
+          "predicted": 17,
+          "true_positive": 17,
+          "precision": 1.0,
+          "recall": 0.9444,
+          "f1": 0.9714
+        },
+        "lenient_iou_0_5": {
+          "gold": 18,
+          "predicted": 17,
+          "true_positive": 17,
+          "precision": 1.0,
+          "recall": 0.9444,
+          "f1": 0.9714
+        }
+      },
+      "BIC_CODE": {
+        "exact": {
+          "gold": 30,
+          "predicted": 24,
+          "true_positive": 24,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889
+        },
+        "lenient_iou_0_5": {
+          "gold": 30,
+          "predicted": 24,
+          "true_positive": 24,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889
+        }
+      },
+      "CREDIT_CARD": {
+        "exact": {
+          "gold": 17,
+          "predicted": 17,
+          "true_positive": 17,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 17,
+          "predicted": 17,
+          "true_positive": 17,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "DATE_OF_BIRTH": {
+        "exact": {
+          "gold": 61,
+          "predicted": 47,
+          "true_positive": 47,
+          "precision": 1.0,
+          "recall": 0.7705,
+          "f1": 0.8704
+        },
+        "lenient_iou_0_5": {
+          "gold": 61,
+          "predicted": 47,
+          "true_positive": 47,
+          "precision": 1.0,
+          "recall": 0.7705,
+          "f1": 0.8704
+        }
+      },
+      "DE_TAX_ID": {
+        "exact": {
+          "gold": 28,
+          "predicted": 28,
+          "true_positive": 28,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 28,
+          "predicted": 28,
+          "true_positive": 28,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "EMAIL_ADDRESS": {
+        "exact": {
+          "gold": 39,
+          "predicted": 39,
+          "true_positive": 39,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 39,
+          "predicted": 39,
+          "true_positive": 39,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "ES_DNI": {
+        "exact": {
+          "gold": 14,
+          "predicted": 14,
+          "true_positive": 14,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 14,
+          "predicted": 14,
+          "true_positive": 14,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "ES_NIE": {
+        "exact": {
+          "gold": 7,
+          "predicted": 7,
+          "true_positive": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 7,
+          "predicted": 7,
+          "true_positive": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "FR_SIREN": {
+        "exact": {
+          "gold": 12,
+          "predicted": 12,
+          "true_positive": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 12,
+          "predicted": 12,
+          "true_positive": 12,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "FR_SIRET": {
+        "exact": {
+          "gold": 8,
+          "predicted": 8,
+          "true_positive": 8,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 8,
+          "predicted": 8,
+          "true_positive": 8,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "IBAN_CODE": {
+        "exact": {
+          "gold": 27,
+          "predicted": 27,
+          "true_positive": 27,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 27,
+          "predicted": 27,
+          "true_positive": 27,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "IP_ADDRESS": {
+        "exact": {
+          "gold": 23,
+          "predicted": 23,
+          "true_positive": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 23,
+          "predicted": 23,
+          "true_positive": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "IT_FISCAL_CODE": {
+        "exact": {
+          "gold": 8,
+          "predicted": 8,
+          "true_positive": 8,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 8,
+          "predicted": 8,
+          "true_positive": 8,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "LOCATION": {
+        "exact": {
+          "gold": 11,
+          "predicted": 17,
+          "true_positive": 11,
+          "precision": 0.6471,
+          "recall": 1.0,
+          "f1": 0.7857
+        },
+        "lenient_iou_0_5": {
+          "gold": 11,
+          "predicted": 17,
+          "true_positive": 11,
+          "precision": 0.6471,
+          "recall": 1.0,
+          "f1": 0.7857
+        }
+      },
+      "NL_BSN": {
+        "exact": {
+          "gold": 22,
+          "predicted": 22,
+          "true_positive": 22,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 22,
+          "predicted": 22,
+          "true_positive": 22,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "ORGANIZATION": {
+        "exact": {
+          "gold": 23,
+          "predicted": 58,
+          "true_positive": 12,
+          "precision": 0.2069,
+          "recall": 0.5217,
+          "f1": 0.2963
+        },
+        "lenient_iou_0_5": {
+          "gold": 23,
+          "predicted": 58,
+          "true_positive": 14,
+          "precision": 0.2414,
+          "recall": 0.6087,
+          "f1": 0.3457
+        }
+      },
+      "PASSPORT_NUMBER": {
+        "exact": {
+          "gold": 19,
+          "predicted": 19,
+          "true_positive": 19,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 19,
+          "predicted": 19,
+          "true_positive": 19,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "PERSON": {
+        "exact": {
+          "gold": 127,
+          "predicted": 139,
+          "true_positive": 111,
+          "precision": 0.7986,
+          "recall": 0.874,
+          "f1": 0.8346
+        },
+        "lenient_iou_0_5": {
+          "gold": 127,
+          "predicted": 139,
+          "true_positive": 121,
+          "precision": 0.8705,
+          "recall": 0.9528,
+          "f1": 0.9098
+        }
+      },
+      "PHONE_NUMBER": {
+        "exact": {
+          "gold": 24,
+          "predicted": 25,
+          "true_positive": 24,
+          "precision": 0.96,
+          "recall": 1.0,
+          "f1": 0.9796
+        },
+        "lenient_iou_0_5": {
+          "gold": 24,
+          "predicted": 25,
+          "true_positive": 24,
+          "precision": 0.96,
+          "recall": 1.0,
+          "f1": 0.9796
+        }
+      },
+      "UK_NINO": {
+        "exact": {
+          "gold": 13,
+          "predicted": 13,
+          "true_positive": 13,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 13,
+          "predicted": 13,
+          "true_positive": 13,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      }
+    },
+    "per_language": {
+      "de": {
+        "exact": {
+          "gold": 186,
+          "predicted": 202,
+          "true_positive": 172,
+          "precision": 0.8515,
+          "recall": 0.9247,
+          "f1": 0.8866
+        },
+        "lenient_iou_0_5": {
+          "gold": 186,
+          "predicted": 202,
+          "true_positive": 172,
+          "precision": 0.8515,
+          "recall": 0.9247,
+          "f1": 0.8866
+        }
+      },
+      "en": {
+        "exact": {
+          "gold": 177,
+          "predicted": 185,
+          "true_positive": 163,
+          "precision": 0.8811,
+          "recall": 0.9209,
+          "f1": 0.9006
+        },
+        "lenient_iou_0_5": {
+          "gold": 177,
+          "predicted": 185,
+          "true_positive": 173,
+          "precision": 0.9351,
+          "recall": 0.9774,
+          "f1": 0.9558
+        }
+      },
+      "fr": {
+        "exact": {
+          "gold": 168,
+          "predicted": 177,
+          "true_positive": 148,
+          "precision": 0.8362,
+          "recall": 0.881,
+          "f1": 0.858
+        },
+        "lenient_iou_0_5": {
+          "gold": 168,
+          "predicted": 177,
+          "true_positive": 150,
+          "precision": 0.8475,
+          "recall": 0.8929,
+          "f1": 0.8696
+        }
+      }
+    },
+    "latency_ms": {
+      "p50": 4.027,
+      "p95": 6.514,
+      "mean": 4.672,
+      "scope": "detection only (normalise, analyse, map spans); excludes HTTP and provider time"
+    },
+    "documents": 180,
+    "gold_spans": 531,
+    "data": "synthetic"
+  },
+  "leakage": {
+    "definition": "leaked = gold value text still present verbatim in the text forwarded to the provider after masking; blocked documents forward nothing; ORGANIZATION and other allow-action types are excluded",
+    "overall": {
+      "sensitive_gold": 458,
+      "leaked": 15,
+      "leak_rate": 0.0328
+    },
+    "supported_by_detector": {
+      "sensitive_gold": 458,
+      "leaked": 15,
+      "leak_rate": 0.0328
+    },
+    "unsupported_by_detector": {
+      "sensitive_gold": 0,
+      "leaked": 0,
+      "leak_rate": null
+    },
+    "per_type": {
+      "API_KEY_LIKE": {
+        "sensitive_gold": 18,
+        "leaked": 1,
+        "leak_rate": 0.0556
+      },
+      "CREDIT_CARD": {
+        "sensitive_gold": 17,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "DATE_OF_BIRTH": {
+        "sensitive_gold": 61,
+        "leaked": 13,
+        "leak_rate": 0.2131
+      },
+      "DE_TAX_ID": {
+        "sensitive_gold": 28,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "EMAIL_ADDRESS": {
+        "sensitive_gold": 39,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "ES_DNI": {
+        "sensitive_gold": 14,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "ES_NIE": {
+        "sensitive_gold": 7,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "IBAN_CODE": {
+        "sensitive_gold": 27,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "IP_ADDRESS": {
+        "sensitive_gold": 23,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "IT_FISCAL_CODE": {
+        "sensitive_gold": 8,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "LOCATION": {
+        "sensitive_gold": 11,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "NL_BSN": {
+        "sensitive_gold": 22,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "PASSPORT_NUMBER": {
+        "sensitive_gold": 19,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "PERSON": {
+        "sensitive_gold": 127,
+        "leaked": 1,
+        "leak_rate": 0.0079
+      },
+      "PHONE_NUMBER": {
+        "sensitive_gold": 24,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "UK_NINO": {
+        "sensitive_gold": 13,
+        "leaked": 0,
+        "leak_rate": 0.0
+      }
+    },
+    "per_language": {
+      "de": {
+        "sensitive_gold": 162,
+        "leaked": 6,
+        "leak_rate": 0.037
+      },
+      "en": {
+        "sensitive_gold": 156,
+        "leaked": 1,
+        "leak_rate": 0.0064
+      },
+      "fr": {
+        "sensitive_gold": 140,
+        "leaked": 8,
+        "leak_rate": 0.0571
+      }
+    },
+    "per_document_kind": {
+      "clean": {
+        "sensitive_gold": 212,
+        "leaked": 9,
+        "leak_rate": 0.0425
+      },
+      "messy": {
+        "sensitive_gold": 246,
+        "leaked": 6,
+        "leak_rate": 0.0244
+      }
+    },
+    "documents_blocked_by_policy": 52,
+    "documents_forwarded": 92
+  },
+  "negatives": {
+    "negative_documents": 36,
+    "documents_with_any_detection": 6,
+    "false_detections_by_type": {
+      "ORGANIZATION": 2,
+      "PERSON": 4
+    }
+  }
+}

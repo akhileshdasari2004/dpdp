@@ -1,0 +1,47 @@
+{
+  "name": "heldout_v1",
+  "data": "synthetic",
+  "generator": "eval/generate_heldout.py 1.0",
+  "seed": 4242,
+  "file": "heldout_v1.jsonl",
+  "sha256": "f1d54b70180798c613557475df0b4e6b063a775682459e76cd5adb8ab9bae54a",
+  "documents": 180,
+  "gold_spans": 525,
+  "languages": [
+    "en",
+    "de",
+    "fr"
+  ],
+  "entity_types_in_gold": [
+    "API_KEY_LIKE",
+    "BIC_CODE",
+    "CREDIT_CARD",
+    "DATE_OF_BIRTH",
+    "DE_TAX_ID",
+    "EMAIL_ADDRESS",
+    "ES_DNI",
+    "FR_NIR",
+    "FR_SIREN",
+    "FR_SIRET",
+    "IBAN_CODE",
+    "IP_ADDRESS",
+    "IT_FISCAL_CODE",
+    "LOCATION",
+    "NL_BSN",
+    "ORGANIZATION",
+    "PASSPORT_NUMBER",
+    "PERSON",
+    "PHONE_NUMBER",
+    "UK_NINO"
+  ],
+  "unsupported_types_in_gold": [
+    "BIC_CODE",
+    "ES_DNI",
+    "IT_FISCAL_CODE",
+    "NL_BSN",
+    "PASSPORT_NUMBER",
+    "UK_NINO"
+  ],
+  "status": "frozen before baseline; do not edit templates or regenerate after the baseline is recorded",
+  "notes": "Independently written templates (not shared with eval/generate.py). Not independent of the design team. Invented names and places. Reserved example domains, documentation IP ranges, identifiers with public check digits where a checksum exists."
+}

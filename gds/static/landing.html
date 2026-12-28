@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<meta name="description" content="GDPR Shield is a self-hostable gateway that detects and masks personal data in English, German and French text before it reaches a model provider.">
+<title>GDPR Shield: privacy gateway for AI requests</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<div class="landing">
+  <header class="landing-top">
+    <p class="mono"><strong>GDPR Shield</strong></p>
+    <nav aria-label="Site">
+      <ul>
+        <li><a href="index.html">Operator console</a></li>
+        <li><a href="index.html#/api">Developer API</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="content" tabindex="-1" class="stack">
+    <div class="intro">
+      <h1>A privacy gateway for AI requests you run yourself</h1>
+      <p>GDPR Shield sits between your application and a model provider. It finds personal data in English, German and French text, applies a policy that allows, masks or blocks each type, and keeps the audit trail to metadata only.</p>
+    </div>
+
+    <section aria-labelledby="does-h">
+      <h2 id="does-h">What it does</h2>
+      <ul class="plain">
+        <li>Detects names, e-mail addresses, phone numbers, bank and card numbers, IP addresses, dates of birth and selected national identifiers. Coverage and measured results are in the Evaluation Lab.</li>
+        <li>Masks detected values before the request leaves your network, and restores only the placeholders the request itself created.</li>
+        <li>Refuses requests that match a block rule. Nothing is sent to the provider in that case, and the response carries a request ID for the audit row.</li>
+        <li>Writes audit rows that hold counts, codes, versions and timings only. Exports control evidence for a date range, with the limits stated in the export.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="not-h">
+      <h2 id="not-h">What it does not do</h2>
+      <ul class="plain">
+        <li>It is not a certification, a legal opinion or a finding of compliance. The evidence it produces is a technical record that a controller may use in its own assessment.</li>
+        <li>It does not find every item of personal data. Names and places in provider replies are not scanned. See the threat model in the repository.</li>
+        <li>Accuracy figures come from synthetic datasets written for this project. They are labelled as synthetic and are not an independent accuracy claim.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="run-h">
+      <h2 id="run-h">Run it on your own machine</h2>
+      <p class="muted">The gateway listens on 127.0.0.1 by default. It refuses to start unless you set two keys of at least 32 characters each, and they must differ. The project does not distribute the language models. Install them yourself, under their own licences.</p>
+      <pre class="code">export GDS_CLIENT_API_KEY="replace-with-a-long-random-value-of-32-plus-characters"
+export GDS_ADMIN_API_KEY="a-different-long-random-value-of-32-plus-characters"
+python -m gds</pre>
+    </section>
+
+    <section aria-labelledby="status-h">
+      <h2 id="status-h">Status of this build</h2>
+      <ul class="plain">
+        <li>Software licence: not yet decided. Do not treat this build as licensed for redistribution.</li>
+        <li>Container image: written but not built or run in this build. It is unverified.</li>
+        <li>Evaluation: synthetic data only. No customer data was used at any stage.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="landing-foot">
+    <p>GDPR Shield development build. Synthetic test data only. Nothing on this page is legal advice.</p>
+  </footer>
+</div>
+</body>
+</html>

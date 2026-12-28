@@ -1,0 +1,170 @@
+"""Detection: Presidio analyzer for EN, DE and FR, with EU recognizers and normalisation."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
+from presidio_analyzer.nlp_engine import NlpEngineProvider
+from presidio_analyzer.predefined_recognizers import CreditCardRecognizer
+
+from gds.normalise import normalise_with_map, to_original_span
+from gds.recognizers import LANGUAGES, build_custom_recognizers
+
+# Only these entity types are reported. Presidio returns others (URL, DATE_TIME, ...) which we ignore.
+ENTITIES = [
+    "PERSON",
+    "LOCATION",
+    "ORGANIZATION",
+    "EMAIL_ADDRESS",
+    "PHONE_NUMBER",
+    "IBAN_CODE",
+    "CREDIT_CARD",
+    "IP_ADDRESS",
+    "DATE_OF_BIRTH",
+    "DE_TAX_ID",
+    "FR_NIR",
+    "FR_SIREN",
+    "FR_SIRET",
+    "API_KEY_LIKE",
+    "NL_BSN",
+    "ES_DNI",
+    "ES_NIE",
+    "IT_FISCAL_CODE",
+    "UK_NINO",
+    "PASSPORT_NUMBER",
+    "BIC_CODE",
+]
+
+SPACY_MODELS = {
+    "en": "en_core_web_md",
+    "de": "de_core_news_md",
+    "fr": "fr_core_news_md",
+}
+
+# Small stop-word lists used only to choose a language when the caller gives no hint.
+STOPWORDS = {
+    "en": {"the", "and", "is", "of", "to", "with", "for", "this", "that", "my", "i"},
+    "de": {"der", "die", "und", "ist", "nicht", "ich", "mit", "für", "ein", "eine", "zu"},
+    "fr": {"le", "la", "et", "est", "je", "les", "des", "une", "pour", "avec", "pas"},
+}
+_WORD = re.compile(r"[\wÀ-ÿ]+")
+
+
+@dataclass(frozen=True)
+class Detection:
+    """One detected span. `value` is the original text slice: it must never be logged or stored."""
+
+    entity_type: str
+    start: int
+    end: int
+    score: float
+    value: str
+    language: str
+
+
+def detect_language(text: str, hint: str | None = None) -> str:
+    if hint in LANGUAGES:
+        return hint
+    words = [w.lower() for w in _WORD.findall(text)]
+    scores = {lang: sum(1 for w in words if w in stop) for lang, stop in STOPWORDS.items()}
+    best = max(scores, key=lambda lang: (scores[lang], lang == "en"))
+    return best if scores[best] > 0 else "en"
+
+
+NER_TYPES = frozenset({"PERSON", "LOCATION", "ORGANIZATION"})
+# Identifiers that are matched with a context word or a format-plus-key rule. A 14-digit Luhn-valid SIRET also
+# looks like a card number to Presidio (score 1.0), so these win overlaps over CREDIT_CARD and other generic hits.
+ANCHORED_TYPES = frozenset({
+    "FR_SIRET", "FR_SIREN", "FR_NIR", "DE_TAX_ID", "NL_BSN", "ES_DNI", "ES_NIE", "PASSPORT_NUMBER", "BIC_CODE",
+    "DATE_OF_BIRTH", "API_KEY_LIKE",
+})
+
+
+def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
+    """Keep one span per region. Anchored identifiers beat NER and generic hits; then score, then length.
+
+    Statistical NER can label digits or key-like tokens as ORGANIZATION; a validated identifier must win.
+    """
+    kept: list[Detection] = []
+    ranked = sorted(
+        detections,
+        key=lambda d: (
+            d.entity_type in NER_TYPES,
+            d.entity_type not in ANCHORED_TYPES,
+            -d.score,
+            -(d.end - d.start),
+            d.start,
+        ),
+    )
+    for det in ranked:
+        if all(det.end <= other.start or det.start >= other.end for other in kept):
+            kept.append(det)
+    return sorted(kept, key=lambda d: d.start)
+
+
+class Detector:
+    def __init__(self, entities: list[str] | None = None) -> None:
+        self.entities = list(entities or ENTITIES)
+        provider = NlpEngineProvider(
+            nlp_configuration={
+                "nlp_engine_name": "spacy",
+                "models": [{"lang_code": lang, "model_name": SPACY_MODELS[lang]} for lang in LANGUAGES],
+            }
+        )
+        nlp_engine = provider.create_engine()
+        registry = RecognizerRegistry(supported_languages=list(LANGUAGES))
+        registry.load_predefined_recognizers(languages=list(LANGUAGES), nlp_engine=nlp_engine)
+        # Presidio registers CREDIT_CARD for English only; add it for DE and FR (same rules, same checksum).
+        for language in ("de", "fr"):
+            registry.add_recognizer(CreditCardRecognizer(supported_language=language))
+        for recognizer in build_custom_recognizers():
+            registry.add_recognizer(recognizer)
+        self.analyzer = AnalyzerEngine(
+            nlp_engine=nlp_engine,
+            registry=registry,
+            supported_languages=list(LANGUAGES),
+        )
+
+    def analyze(
+        self,
+        text: str,
+        language: str,
+        min_score: float = 0.0,
+        allow_list: frozenset[str] = frozenset(),
+        thresholds: dict[str, float] | None = None,
+    ) -> list[Detection]:
+        """`thresholds` overrides `min_score` per entity type (for example, phone numbers without context)."""
+        thresholds = thresholds or {}
+        normalised, origin = normalise_with_map(text)
+        if not normalised.strip():
+            return []
+        lowest = min([min_score, *thresholds.values()])
+        raw = self.analyzer.analyze(
+            text=normalised,
+            language=language,
+            entities=self.entities,
+            score_threshold=lowest,
+        )
+        detections: list[Detection] = []
+        for result in raw:
+            if result.score < thresholds.get(result.entity_type, min_score):
+                continue
+            if result.entity_type in NER_TYPES and not any(c.isalpha() for c in normalised[result.start:result.end]):
+                continue  # a name, place or organisation has letters; digit-only NER spans are errors
+            start, end = to_original_span(origin, result.start, result.end)
+            value = text[start:end]
+            if value.strip().lower() in allow_list:
+                continue
+            detections.append(
+                Detection(
+                    entity_type=result.entity_type,
+                    start=start,
+                    end=end,
+                    score=float(result.score),
+                    value=value,
+                    language=language,
+                )
+            )
+        return resolve_overlaps(detections)

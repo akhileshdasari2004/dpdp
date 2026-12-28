@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>GDPR Shield console</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="sidebar" aria-label="Console">
+    <div class="brand">GDPR Shield <small>Operator console</small></div>
+    <nav class="nav" aria-label="Sections">
+      <ul id="nav">
+        <li><a href="#/overview" data-route="overview">Overview</a></li>
+        <li><a href="#/playground" data-route="playground">Privacy Playground</a></li>
+        <li><a href="#/requests" data-route="requests">Request Inspector</a></li>
+        <li><a href="#/policy" data-route="policy">Policy Studio</a></li>
+        <li><a href="#/evaluation" data-route="evaluation">Evaluation Lab</a></li>
+        <li><a href="#/evidence" data-route="evidence">Privacy Evidence</a></li>
+        <li><a href="#/api" data-route="api">Developer API</a></li>
+      </ul>
+    </nav>
+    <div class="side-foot">
+      <div class="keyfield">
+        <label for="admin-key">Admin key</label>
+        <input id="admin-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-hint">
+        <p id="key-hint" class="help">Kept in this browser tab only. Cleared when the tab closes.</p>
+      </div>
+      <div class="field">
+        <label for="theme">Theme</label>
+        <select id="theme">
+          <option value="system">Follow system</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+    </div>
+  </aside>
+  <div class="content">
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# Engineering controls and the GDPR provisions they are relevant to.
+# Source text: Regulation (EU) 2016/679, EUR-Lex https://eur-lex.europa.eu/eli/reg/2016/679/oj
+# "Relevant to" means the control supports the provision. It does not satisfy it.
+# Review by a qualified person is required before any external use.
+controls:
+  - id: C-01
+    title: Masking of detected personal data before forwarding to a provider
+    gdpr_refs:
+      - "Art. 4(5) pseudonymisation definition"
+      - "Art. 5(1)(c) data minimisation"
+      - "Art. 25 data protection by design and by default"
+  - id: C-02
+    title: Block policy stops requests containing configured high-risk identifiers
+    gdpr_refs:
+      - "Art. 5(1)(c) data minimisation"
+      - "Art. 25 data protection by design and by default"
+  - id: C-03
+    title: Request-scoped placeholder map held in memory and cleared after each request
+    gdpr_refs:
+      - "Art. 5(1)(f) integrity and confidentiality"
+      - "Art. 32 security of processing"
+  - id: C-04
+    title: Authentication on all routes with separate client and admin keys
+    gdpr_refs:
+      - "Art. 5(1)(f) integrity and confidentiality"
+      - "Art. 32 security of processing"
+  - id: C-05
+    title: Refusal of unsupported routes and streaming, so that no unchecked path reaches a provider
+    gdpr_refs:
+      - "Art. 25 data protection by design and by default"
+      - "Art. 32 security of processing"
+  - id: C-06
+    title: Audit metadata without personal data content, written before forwarding
+    gdpr_refs:
+      - "Art. 5(2) accountability"
+      - "Art. 30 records of processing activities (input only)"
+  - id: C-07
+    title: Versioned policy with recorded hash and version in every audit row
+    gdpr_refs:
+      - "Art. 5(2) accountability"
+      - "Art. 25 data protection by design and by default"
+  - id: C-08
+    title: Local provider option (Ollama on the operator's host) and refusal of non-local provider hosts by default
+    gdpr_refs:
+      - "Art. 28 processor obligations (input only)"
+      - "Art. 44-46 transfers to third countries (input only)"
+  - id: C-09
+    title: Evaluation of detection on a synthetic dataset with stored, reproducible runs
+    gdpr_refs:
+      - "Art. 5(2) accountability"
+      - "Art. 35 data protection impact assessment (input only)"
+  - id: C-10
+    title: Input-size limits and fail-closed handling of detector, audit and provider errors
+    gdpr_refs:
+      - "Art. 32 security of processing"
+      - "Art. 33 breach notification (input only, detection of failures)"

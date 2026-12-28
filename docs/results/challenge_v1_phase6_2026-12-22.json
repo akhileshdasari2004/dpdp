@@ -1,0 +1,343 @@
+{
+  "dataset_name": "challenge_v1",
+  "dataset_sha256": "dda40cdf850e5936c412a4f39ffe0d1da1f31263a0c7c3a0e93e0d7d0961ee77",
+  "policy_sha256": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
+  "policy_mode": "enforce",
+  "code_sha256_note": "see eval/benchmark_manifest.json for the code hash the tool was run against",
+  "environment": {
+    "python": "3.12.13",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "min_score": 0.5,
+    "entity_min_scores": {
+      "PHONE_NUMBER": 0.4
+    },
+    "allow_list_size": 3
+  },
+  "documents": 270,
+  "detection": {
+    "exact": {
+      "micro": {
+        "gold": 735,
+        "predicted": 676,
+        "true_positive": 497,
+        "precision": 0.7352,
+        "recall": 0.6762,
+        "f1": 0.7045
+      },
+      "macro_f1": 0.7393
+    },
+    "lenient_iou_0_5": {
+      "micro": {
+        "gold": 735,
+        "predicted": 676,
+        "true_positive": 519,
+        "precision": 0.7678,
+        "recall": 0.7061,
+        "f1": 0.7356
+      },
+      "macro_f1": 0.7571
+    },
+    "per_type": {
+      "CREDIT_CARD": {
+        "exact": {
+          "gold": 36,
+          "predicted": 16,
+          "true_positive": 16,
+          "precision": 1.0,
+          "recall": 0.4444,
+          "f1": 0.6154
+        },
+        "lenient_iou_0_5": {
+          "gold": 36,
+          "predicted": 16,
+          "true_positive": 16,
+          "precision": 1.0,
+          "recall": 0.4444,
+          "f1": 0.6154
+        }
+      },
+      "DATE_OF_BIRTH": {
+        "exact": {
+          "gold": 69,
+          "predicted": 33,
+          "true_positive": 33,
+          "precision": 1.0,
+          "recall": 0.4783,
+          "f1": 0.6471
+        },
+        "lenient_iou_0_5": {
+          "gold": 69,
+          "predicted": 33,
+          "true_positive": 33,
+          "precision": 1.0,
+          "recall": 0.4783,
+          "f1": 0.6471
+        }
+      },
+      "EMAIL_ADDRESS": {
+        "exact": {
+          "gold": 105,
+          "predicted": 105,
+          "true_positive": 105,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "lenient_iou_0_5": {
+          "gold": 105,
+          "predicted": 105,
+          "true_positive": 105,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "IBAN_CODE": {
+        "exact": {
+          "gold": 72,
+          "predicted": 71,
+          "true_positive": 71,
+          "precision": 1.0,
+          "recall": 0.9861,
+          "f1": 0.993
+        },
+        "lenient_iou_0_5": {
+          "gold": 72,
+          "predicted": 71,
+          "true_positive": 71,
+          "precision": 1.0,
+          "recall": 0.9861,
+          "f1": 0.993
+        }
+      },
+      "LOCATION": {
+        "exact": {
+          "gold": 138,
+          "predicted": 196,
+          "true_positive": 83,
+          "precision": 0.4235,
+          "recall": 0.6014,
+          "f1": 0.497
+        },
+        "lenient_iou_0_5": {
+          "gold": 138,
+          "predicted": 196,
+          "true_positive": 93,
+          "precision": 0.4745,
+          "recall": 0.6739,
+          "f1": 0.5569
+        }
+      },
+      "ORGANIZATION": {
+        "exact": {
+          "gold": 0,
+          "predicted": 18,
+          "true_positive": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": null
+        },
+        "lenient_iou_0_5": {
+          "gold": 0,
+          "predicted": 18,
+          "true_positive": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "PERSON": {
+        "exact": {
+          "gold": 210,
+          "predicted": 164,
+          "true_positive": 119,
+          "precision": 0.7256,
+          "recall": 0.5667,
+          "f1": 0.6364
+        },
+        "lenient_iou_0_5": {
+          "gold": 210,
+          "predicted": 164,
+          "true_positive": 131,
+          "precision": 0.7988,
+          "recall": 0.6238,
+          "f1": 0.7005
+        }
+      },
+      "PHONE_NUMBER": {
+        "exact": {
+          "gold": 105,
+          "predicted": 73,
+          "true_positive": 70,
+          "precision": 0.9589,
+          "recall": 0.6667,
+          "f1": 0.7865
+        },
+        "lenient_iou_0_5": {
+          "gold": 105,
+          "predicted": 73,
+          "true_positive": 70,
+          "precision": 0.9589,
+          "recall": 0.6667,
+          "f1": 0.7865
+        }
+      }
+    },
+    "per_language": {
+      "de": {
+        "exact": {
+          "gold": 245,
+          "predicted": 228,
+          "true_positive": 204,
+          "precision": 0.8947,
+          "recall": 0.8327,
+          "f1": 0.8626
+        },
+        "lenient_iou_0_5": {
+          "gold": 245,
+          "predicted": 228,
+          "true_positive": 204,
+          "precision": 0.8947,
+          "recall": 0.8327,
+          "f1": 0.8626
+        }
+      },
+      "en": {
+        "exact": {
+          "gold": 245,
+          "predicted": 198,
+          "true_positive": 128,
+          "precision": 0.6465,
+          "recall": 0.5224,
+          "f1": 0.5779
+        },
+        "lenient_iou_0_5": {
+          "gold": 245,
+          "predicted": 198,
+          "true_positive": 139,
+          "precision": 0.702,
+          "recall": 0.5673,
+          "f1": 0.6275
+        }
+      },
+      "fr": {
+        "exact": {
+          "gold": 245,
+          "predicted": 250,
+          "true_positive": 165,
+          "precision": 0.66,
+          "recall": 0.6735,
+          "f1": 0.6667
+        },
+        "lenient_iou_0_5": {
+          "gold": 245,
+          "predicted": 250,
+          "true_positive": 176,
+          "precision": 0.704,
+          "recall": 0.7184,
+          "f1": 0.7111
+        }
+      }
+    },
+    "latency_ms": {
+      "p50": 3.703,
+      "p95": 8.14,
+      "mean": 4.734,
+      "scope": "detection only (normalise, analyse, map spans); excludes HTTP and provider time"
+    },
+    "documents": 270,
+    "gold_spans": 735,
+    "data": "synthetic"
+  },
+  "leakage": {
+    "fixed_denominator_sensitive_gold": 735,
+    "leaked": 154,
+    "leak_rate": 0.2095,
+    "per_type": {
+      "CREDIT_CARD": {
+        "sensitive_gold": 36,
+        "leaked": 19,
+        "leak_rate": 0.5278
+      },
+      "DATE_OF_BIRTH": {
+        "sensitive_gold": 69,
+        "leaked": 22,
+        "leak_rate": 0.3188
+      },
+      "EMAIL_ADDRESS": {
+        "sensitive_gold": 105,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "IBAN_CODE": {
+        "sensitive_gold": 72,
+        "leaked": 0,
+        "leak_rate": 0.0
+      },
+      "LOCATION": {
+        "sensitive_gold": 138,
+        "leaked": 20,
+        "leak_rate": 0.1449
+      },
+      "PERSON": {
+        "sensitive_gold": 210,
+        "leaked": 61,
+        "leak_rate": 0.2905
+      },
+      "PHONE_NUMBER": {
+        "sensitive_gold": 105,
+        "leaked": 32,
+        "leak_rate": 0.3048
+      }
+    },
+    "per_language": {
+      "de": {
+        "sensitive_gold": 245,
+        "leaked": 33,
+        "leak_rate": 0.1347
+      },
+      "en": {
+        "sensitive_gold": 245,
+        "leaked": 82,
+        "leak_rate": 0.3347
+      },
+      "fr": {
+        "sensitive_gold": 245,
+        "leaked": 39,
+        "leak_rate": 0.1592
+      }
+    },
+    "per_kind": {},
+    "definition": "leaked = gold value text still present verbatim in the text forwarded to the provider after masking; blocked documents forward nothing; ORGANIZATION and other allow-action types are excluded"
+  },
+  "provider_forwarding": {
+    "forwarded_documents": 254,
+    "forwarded_with_masking": 182,
+    "blocked_documents": 16,
+    "blocked_by_language": {
+      "en": 3,
+      "de": 12,
+      "fr": 1
+    }
+  },
+  "benign": {
+    "negative_documents": 60,
+    "negative_documents_blocked": 0,
+    "benign_block_rate": 0.0,
+    "false_detections": {
+      "negative_documents": 60,
+      "documents_with_any_detection": 17,
+      "false_detections_by_type": {
+        "ORGANIZATION": 9,
+        "PERSON": 8
+      }
+    }
+  },
+  "latency_ms_per_document": {
+    "n": 270,
+    "p50": 3.72,
+    "p95": 7.91,
+    "mean": 4.31
+  },
+  "dataset_file_sha256": "dda40cdf850e5936c412a4f39ffe0d1da1f31263a0c7c3a0e93e0d7d0961ee77"
+}

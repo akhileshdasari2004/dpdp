@@ -1,0 +1,136 @@
+{
+  "generated_utc": "2026-12-22T08:11:48+00:00",
+  "model": "qwen2.5:1.5b",
+  "model_licence": "Apache-2.0 (qwen2.5 1.5b)",
+  "ollama_version": "0.24.0",
+  "data": "synthetic",
+  "summary": {
+    "cases": 3,
+    "all_upstream_leak_checks_passed": true,
+    "blocked_case_sent_nothing_upstream": true
+  },
+  "results": [
+    {
+      "case": "de-support-iban-email-phone",
+      "client_status": 200,
+      "client_error_code": null,
+      "request_id": "0a7e7d320e954806bb87c72831d1a365",
+      "gateway_latency_ms_client_observed": 7841.7,
+      "upstream_calls": 1,
+      "upstream_request_bytes": [
+        226
+      ],
+      "upstream_received_masked_request": [
+        "{\"model\":\"qwen2.5:1.5b\",\"messages\":[{\"role\":\"user\",\"content\":\"Hallo, ich bin <PERSON_1>. Meine Rückerstattung auf IBAN <IBAN_CODE_1> ist noch offen. Erreichbar unter <EMAIL_ADDRESS_1> oder <PHONE_NUMBER_1>.\"}],\"stream\":false}"
+      ],
+      "original_values_in_upstream_bytes": [],
+      "original_values_in_client_reply": [],
+      "client_reply": "Ich entschuldige mich für die Unannehmlichkeit und bitte um Zeit. Ich werde mein bestes tun, die Rückerstattung in weniger als einer Woche aufzulösen. Bis dahin bin ich leider nicht mehr erreichbar. Falls es etwas ist, worüber ich mit Ihnen sprechen möchte, stehe ich Ihnen gerne zur Verfügung - auch wenn es für mich schwerfällt. Danke für Ihr Verständnis und bedanke ich mich noch einmal für Ihre Zeit!",
+      "expected_block": false,
+      "audit": {
+        "status": 200,
+        "error_code": null,
+        "policy_version": 1,
+        "entity_counts": {
+          "EMAIL_ADDRESS": 1,
+          "IBAN_CODE": 1,
+          "PERSON": 1,
+          "PHONE_NUMBER": 1
+        },
+        "action_counts": {
+          "allow": 0,
+          "block": 0,
+          "mask": 4
+        },
+        "restored_count": 0,
+        "unrestored_count": 0,
+        "reply_redacted_count": 0,
+        "latency_ms": 7832.645041999058
+      }
+    },
+    {
+      "case": "en-support-email-ip",
+      "client_status": 200,
+      "client_error_code": null,
+      "request_id": "2476a9dc446f4705a3359963e4244046",
+      "gateway_latency_ms_client_observed": 3187.2,
+      "upstream_calls": 1,
+      "upstream_request_bytes": [
+        183
+      ],
+      "upstream_received_masked_request": [
+        "{\"model\":\"qwen2.5:1.5b\",\"messages\":[{\"role\":\"user\",\"content\":\"Hi, my name is <PERSON_1> and the login from <IP_ADDRESS_1> failed. Please write to <EMAIL_ADDRESS_1>.\"}],\"stream\":false}"
+      ],
+      "original_values_in_upstream_bytes": [],
+      "original_values_in_client_reply": [
+        "Marco Bellini",
+        "192.0.2.44",
+        "marco.bellini@example.org"
+      ],
+      "client_reply": "Hello Marco Bellini, I'm sorry to hear that your account has been unable to log in successfully from the IP address of 192.0.2.44. To ensure a smooth experience for all our users, please consider checking if there are any unusual devices or connections logging into your account. If you're unsure what could have caused this login issue, feel free to write to marco.bellini@example.org with more details about your situation. We'd be happy to help resolve the problem and ensure that everyone can access their accounts as intended.",
+      "expected_block": false,
+      "audit": {
+        "status": 200,
+        "error_code": null,
+        "policy_version": 1,
+        "entity_counts": {
+          "EMAIL_ADDRESS": 1,
+          "IP_ADDRESS": 1,
+          "PERSON": 1
+        },
+        "action_counts": {
+          "allow": 0,
+          "block": 0,
+          "mask": 3
+        },
+        "restored_count": 3,
+        "unrestored_count": 0,
+        "reply_redacted_count": 0,
+        "latency_ms": 3175.667000003159
+      }
+    },
+    {
+      "case": "fr-card-must-block",
+      "client_status": 422,
+      "client_error_code": "blocked_by_policy",
+      "request_id": "69e3dbc12e3e40b89aa7e0f0101ad844",
+      "gateway_latency_ms_client_observed": 22.5,
+      "upstream_calls": 0,
+      "upstream_request_bytes": [],
+      "upstream_received_masked_request": [],
+      "original_values_in_upstream_bytes": [],
+      "original_values_in_client_reply": [],
+      "client_reply": "",
+      "expected_block": true,
+      "audit": {
+        "status": 422,
+        "error_code": "blocked_by_policy",
+        "policy_version": 1,
+        "entity_counts": {
+          "CREDIT_CARD": 1
+        },
+        "action_counts": {
+          "allow": 0,
+          "block": 1,
+          "mask": 0
+        },
+        "restored_count": null,
+        "unrestored_count": null,
+        "reply_redacted_count": null,
+        "latency_ms": 19.050417002290487
+      }
+    }
+  ],
+  "upstream_capture": [
+    {
+      "time_utc": "2026-12-22T08:11:36.802+00:00",
+      "path": "/api/chat",
+      "body_bytes": 226
+    },
+    {
+      "time_utc": "2026-12-22T08:11:44.611+00:00",
+      "path": "/api/chat",
+      "body_bytes": 183
+    }
+  ]
+}

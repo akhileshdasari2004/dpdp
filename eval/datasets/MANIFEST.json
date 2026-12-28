@@ -1,0 +1,16 @@
+{
+  "name": "synthetic_v1",
+  "data": "synthetic",
+  "generator": "eval/generate.py 1.0",
+  "seed": 20261222,
+  "file": "synthetic_v1.jsonl",
+  "sha256": "5017bdb18be4e10aa00b38e528fa0b37a9029a57b83f5e0da2172a48a876d5e8",
+  "documents": 210,
+  "gold_spans": 705,
+  "languages": [
+    "en",
+    "de",
+    "fr"
+  ],
+  "notes": "Invented names and places, reserved example domains, documentation IP ranges, identifiers with public check digits. No real personal data."
+}
