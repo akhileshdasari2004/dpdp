@@ -1,0 +1,124 @@
+{
+  "model": "qwen2.5:1.5b",
+  "model_digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+  "captured_by": "independent relay between the gateway and Ollama (127.0.0.1:11436 to 11434)",
+  "inputs": "fictional; test card number and test key shape are published examples",
+  "scenarios": [
+    {
+      "id": "D1-support-en",
+      "industry": "Customer support (English)",
+      "policy_file": "policy.yaml",
+      "gateway_status": 200,
+      "gateway_error": null,
+      "request_id": "83d667eaf3af4dbe8381c579beca3a25",
+      "upstream_requests": 1,
+      "gold_values": 3,
+      "gold_values_sent_to_model": 0,
+      "captured_request_bodies": [
+        {
+          "model": "qwen2.5:1.5b",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Customer <PERSON_1_06217055facc> (<EMAIL_ADDRESS_1_06217055facc>, <PHONE_NUMBER_1_06217055facc>) reports a failed refund. Summarise the case in one sentence."
+            }
+          ],
+          "stream": false
+        }
+      ],
+      "reply_text": "A customer named PERSON_1_06217055facc from [email]<EMAIL> has reported that their refund for an item was unsuccessful.",
+      "elapsed_ms": 1416.3
+    },
+    {
+      "id": "D2-banking-de",
+      "industry": "Retail banking (German), card in prompt",
+      "policy_file": "policy.yaml",
+      "gateway_status": 422,
+      "gateway_error": {
+        "code": "blocked_by_policy",
+        "entity_counts": {
+          "PERSON": 1,
+          "CREDIT_CARD": 1
+        },
+        "request_id": "fd9eeab08afc492388066ee34fdedf72"
+      },
+      "request_id": "fd9eeab08afc492388066ee34fdedf72",
+      "upstream_requests": 0,
+      "gold_values": 2,
+      "gold_values_sent_to_model": 0,
+      "captured_request_bodies": [],
+      "reply_text": "",
+      "elapsed_ms": 76.9
+    },
+    {
+      "id": "D3-hr-fr",
+      "industry": "Human resources (French), candidate screening",
+      "policy_file": "policy.yaml",
+      "gateway_status": 200,
+      "gateway_error": null,
+      "request_id": "c3ab6587d38f4cf8939f354bb31243dc",
+      "upstream_requests": 1,
+      "gold_values": 3,
+      "gold_values_sent_to_model": 0,
+      "captured_request_bodies": [
+        {
+          "model": "qwen2.5:1.5b",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Candidat <PERSON_1_7f311fb99fc3>, née le <DATE_OF_BIRTH_1_7f311fb99fc3>, courriel <EMAIL_ADDRESS_1_7f311fb99fc3>. Résume la candidature en une phrase."
+            }
+          ],
+          "stream": false
+        }
+      ],
+      "reply_text": "Personne de haut niveau pour un poste d'ingénieur en programmation, avec une expérience significative dans le domaine du développement informatique et des technologies modernes.",
+      "elapsed_ms": 2122.4
+    },
+    {
+      "id": "D4-developer-test-key",
+      "industry": "Developer assistant, test key in a snippet (strict profile)",
+      "policy_file": "policy-strict.yaml",
+      "gateway_status": 422,
+      "gateway_error": {
+        "code": "blocked_by_policy",
+        "entity_counts": {
+          "API_KEY_LIKE": 1
+        },
+        "request_id": "5d37bc7df53a4cbf878b1be71d3397e6"
+      },
+      "request_id": "5d37bc7df53a4cbf878b1be71d3397e6",
+      "upstream_requests": 0,
+      "gold_values": 1,
+      "gold_values_sent_to_model": 0,
+      "captured_request_bodies": [],
+      "reply_text": "",
+      "elapsed_ms": 91.5
+    },
+    {
+      "id": "D5-reply-screening",
+      "industry": "Provider reply names a third party (strict profile)",
+      "policy_file": "policy-strict.yaml",
+      "gateway_status": 200,
+      "gateway_error": null,
+      "request_id": "c112f600c1634c8e84d5837a9b9b7563",
+      "upstream_requests": 1,
+      "gold_values": 0,
+      "gold_values_sent_to_model": 0,
+      "captured_request_bodies": [
+        {
+          "model": "qwen2.5:1.5b",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Summarise the ticket about the printer on floor 3. Also name the engineer who should be contacted, as a full name, in one sentence."
+            }
+          ],
+          "stream": false
+        }
+      ],
+      "reply_text": "The customer reports an issue with the printer on the 3rd floor; they need to contact Engineer [REDACTED:PERSON] for assistance.",
+      "elapsed_ms": 2243.1
+    }
+  ]
+}

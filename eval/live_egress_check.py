@@ -131,6 +131,8 @@ try:
             "gold_values": len(case["gold"]),
             "gold_values_in_egress": len(leaked),
             "egress_sha256": hashlib.sha256(egress_text.encode()).hexdigest(),
+            # The exact request bodies the model received. Inputs are synthetic, so masked bodies may be published.
+            "captured_request_bodies": [json.loads(e["body"]) for e in new_egress],
             "gold_values_in_reply": len(reply_leaked),
             "reply_text": reply,
             "elapsed_ms": elapsed_ms,

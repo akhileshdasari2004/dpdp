@@ -344,3 +344,59 @@ and the spaCy model URLs with hashes; a fresh install was not run (NOT VERIFIED)
 ### 10.5 Revised data-flow note
 
 The demo adds no new trust boundary. Its only new input is the scenario identifier, which is checked against a fixed list.
+
+## 11. Phase 7 additions (2026-12-28, branch v2-hardening)
+
+### 11.1 Request path with the Phase 7 controls
+
+```
+client ──► framing checks (411 / 400 bad_framing / 415 / 413)
+           │
+           ▼
+      client-key authentication ──► per-key token bucket (429 rate_limited, audited without the key)
+           │
+           ▼
+      normalise (NFKC, zero-width removal, full-width map)
+           │
+           ▼
+      detection
+        ├─ production: Presidio recognisers + spaCy (en, de, fr) + EU recognisers
+        ├─ strict profile only: low-entropy credential shapes (API_KEY_LIKE)
+        └─ optional, off by default: alternative NER union (PERSON, LOCATION only;
+           added only where no production span overlaps; digit and edge rules applied)
+           │
+           ▼
+      policy (allow / mask / block, versioned; strict profile never weaker than standard)
+           │  block ──► 422 blocked_by_policy, nothing forwarded
+           ▼
+      audit pending (metadata only; fails closed)
+           │
+           ▼
+      masking with a per-request nonce: <TYPE_N_NONCE>, map held in memory, cleared in finally
+           │
+           ▼
+      egress allowlist check (start-up) ──► provider (Ollama on loopback, or an allowlisted https host)
+           │
+           ▼
+      reply screening (structured identifiers; NER types under the strict profile)
+           │
+           ▼
+      restore only this request's placeholders ──► audit final ──► client
+```
+
+### 11.2 What changed in components
+
+| Component | Change in Phase 7 | Where it is tested |
+|---|---|---|
+| `gds/masking.py` | Placeholder nonce (12 hex characters) per request; restoration only for that request's map | `tests/test_masking.py`, `tests/test_hardening.py`, `tests/test_security_v2.py` |
+| `gds/detection.py` | `Detection.source`; strict credential spans behind `strict_credentials`; optional NER union (`Detector(ner_model=...)`) | `tests/test_detection.py`, `tests/test_ner_optional.py` |
+| `gds/ner_model.py` (new) | Lazy, local-only loader for the optional model; errors never include text or paths | `tests/test_ner_optional.py` |
+| `gds/config.py` | `validate_provider_url` with the allowlist; `GDS_NER_MODEL_DIR`; `GDS_RATE_LIMIT_PER_MINUTE` | `tests/test_config.py` |
+| `gds/ratelimit.py` (new) | Token bucket keyed by SHA-256 of the client key; bounded to 1024 identities | `tests/test_security_v2.py` |
+| `gds/app.py` | Framing checks in `_limit_body`; client limiter after authentication; optional model loaded at start-up, fail closed | `tests/test_security_v2.py`, `tests/test_ner_optional.py` |
+| `policy/policy-strict.yaml` | Every standard action matched or exceeded; `strict_credentials: true`; reply NER scanning on | `tests/test_policy_strict.py` |
+
+### 11.3 Deployment notes
+
+- The core dependency set is unchanged. The optional model needs `requirements-optional-ner.txt` (torch 2.16.0, transformers 4.57.6, both tested) and a local copy of the model directory.
+- Docker: the image has not been built in Phase 7, because no container runtime is installed (see `docs/release-validation-v3.md`).
