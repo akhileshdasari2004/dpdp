@@ -1,6 +1,7 @@
 """Score a detector on the external OpenPII sample (see openpii_acquire.py).
 
-Usage: python eval/external/run_external.py <data-dir> <gds|presidio> <dev|eval> <out.json>
+Usage: python eval/external/run_external.py <data-dir> <gds|presidio|ner|hybrid> <dev|eval> <out.json>
+The ner and hybrid systems need GDS_NER_MODEL_DIR (a local copy of the alternative model).
 
 Scope and label mapping (fixed before any run; see docs/benchmark-v2.md):
   GIVENNAME + SURNAME (adjacent, whitespace only between)  -> PERSON
@@ -19,7 +20,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import resource
 import statistics
 import sys
 import time
@@ -110,6 +113,117 @@ class VanillaPresidio:
         return out
 
 
+NER_LABEL_TO_TYPE = {"PER": "PERSON", "LOC": "LOCATION", "ORG": "ORGANIZATION"}
+
+
+class NerModel:
+    """An alternative multilingual token classifier (Hugging Face). Runs on CPU. Spans are PERSON, LOCATION, ORG.
+
+    The model is loaded from a local directory (GDS_NER_MODEL_DIR), so the evaluation uses a pinned copy.
+    """
+
+    def __init__(self, model_dir: str) -> None:
+        from transformers import AutoModelForTokenClassification, AutoTokenizer, pipeline
+        started = time.perf_counter()
+        tokenizer = AutoTokenizer.from_pretrained(model_dir)
+        model = AutoModelForTokenClassification.from_pretrained(model_dir)
+        self.pipe = pipeline("ner", model=model, tokenizer=tokenizer, aggregation_strategy="simple", device=-1)
+        self.load_seconds = round(time.perf_counter() - started, 2)
+
+    def spans(self, text: str) -> list[tuple[str, int, int]]:
+        from gds.detection import _skip_person_prefix, _trim_model_span
+        out = []
+        for result in self.pipe(text[:4000]):
+            entity = NER_LABEL_TO_TYPE.get(result["entity_group"])
+            if entity is None:
+                continue
+            start, end = int(result["start"]), int(result["end"])
+            if entity in ("PERSON", "LOCATION"):
+                trimmed = _trim_model_span(text, start, end)  # same edge rules as the production NER path
+                if trimmed is None:
+                    continue
+                start, end = trimmed
+                if entity == "PERSON":
+                    start = _skip_person_prefix(text, start, end)
+                    if start >= end:
+                        continue
+            out.append((entity, start, end))
+        return out
+
+
+class NerOnly:
+    """The alternative model alone. Scores PERSON and LOCATION only (no structured recognizers)."""
+
+    name = "ner"
+
+    def __init__(self) -> None:
+        self.model = NerModel(os.environ["GDS_NER_MODEL_DIR"])
+
+    def analyze(self, text, language):
+        return [Det(t, s, e) for t, s, e in self.model.spans(text) if t in SUPPORTED]
+
+
+class Hybrid:
+    """Production structured recognizers and policy-driven detection, with names and places from the alternative model.
+
+    Kept from the production detector: every span that is not statistical NER (email, phone, card, IBAN, national
+    IDs, key-like strings, pattern-based names and places). Replaced: statistical NER PERSON and LOCATION spans,
+    which come from the alternative model instead. Overlaps resolve as in production (structured spans first).
+    """
+
+    name = "hybrid"
+
+    def __init__(self) -> None:
+        from gds.detection import Detector
+        self.detector = Detector(entities=list(SUPPORTED))
+        self.model = NerModel(os.environ["GDS_NER_MODEL_DIR"])
+
+    def analyze(self, text, language):
+        from gds.detection import Detection, resolve_overlaps
+        base = self.detector.analyze(text, language, min_score=MIN_SCORE, allow_list=frozenset(), thresholds=THRESHOLDS)
+        kept = [d for d in base if d.source != "spacy"]
+        model = [Detection(entity_type=t, start=s, end=e, score=0.8, value=text[s:e], language=language, source="model")
+                 for t, s, e in self.model.spans(text) if t in ("PERSON", "LOCATION")]
+        return [Det(d.entity_type, d.start, d.end) for d in resolve_overlaps(kept + model)]
+
+
+class HybridUnion(Hybrid):
+    """Production detector unchanged, plus the alternative model's PERSON and LOCATION spans where they do not
+    overlap any production span. Trades some precision for coverage. Tested on the development split only."""
+
+    name = "hybrid_union"
+
+    def analyze(self, text, language):
+        from gds.detection import Detection, resolve_overlaps
+        base = self.detector.analyze(text, language, min_score=MIN_SCORE, allow_list=frozenset(), thresholds=THRESHOLDS)
+        extra = []
+        for t, st, en in self.model.spans(text):
+            if t not in ("PERSON", "LOCATION"):
+                continue
+            if any(st < d.end and d.start < en for d in base):
+                continue
+            extra.append(Detection(entity_type=t, start=st, end=en, score=0.8, value=text[st:en],
+                                   language=language, source="model"))
+        return [Det(d.entity_type, d.start, d.end) for d in resolve_overlaps(base + extra)]
+
+
+class ProductUnion:
+    """The shipped code path: gds.detection.Detector with the optional NER model attached. Used to check that the
+    product reproduces the harness numbers; it is not a separate method."""
+
+    name = "product_union"
+
+    def __init__(self) -> None:
+        from gds.detection import Detector
+        from gds.ner_model import NerModel
+        self.model = NerModel(os.environ["GDS_NER_MODEL_DIR"])
+        self.detector = Detector(entities=list(SUPPORTED), ner_model=self.model)
+
+    def analyze(self, text, language):
+        return [Det(d.entity_type, d.start, d.end) for d in self.detector.analyze(
+            text, language, min_score=MIN_SCORE, allow_list=frozenset(), thresholds=THRESHOLDS)]
+
+
 def covered(gold, predicted):
     return any(p.start <= gold[1] and gold[2] <= p.end for p in predicted)
 
@@ -120,7 +234,8 @@ def overlapped(gold, predicted):
 
 def run(data_dir: Path, system: str, split: str, out: Path) -> None:
     docs = [json.loads(line) for line in (data_dir / f"openpii_{split}.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
-    detector = GdsDetector() if system == "gds" else VanillaPresidio()
+    detector = {"gds": GdsDetector, "presidio": VanillaPresidio, "ner": NerOnly, "hybrid": Hybrid,
+                "hybrid_union": HybridUnion, "product_union": ProductUnion}[system]()
     per_type = defaultdict(lambda: {"gold": 0, "predicted": 0, "tp_exact": 0, "tp_lenient": 0})
     per_lang = defaultdict(lambda: {"gold": 0, "predicted": 0, "tp_exact": 0, "tp_lenient": 0})
     micro = {"gold": 0, "predicted": 0, "tp_exact": 0, "tp_lenient": 0}
@@ -163,9 +278,12 @@ def run(data_dir: Path, system: str, split: str, out: Path) -> None:
     supported_types = [t for t in per_type if per_type[t]["gold"] > 0]
     macro = [_prf(per_type[t], False)["f1"] for t in supported_types]
     macro_l = [_prf(per_type[t], True)["f1"] for t in supported_types]
+    peak_rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 * 1024)  # macOS reports bytes
     result = {
         "system": system,
         "split": split,
+        "model_load_seconds": getattr(getattr(detector, "model", None), "load_seconds", None),
+        "peak_rss_mb_after_run": round(peak_rss_mb, 1),
         "dataset_sha256": hashlib.sha256((data_dir / f"openpii_{split}.jsonl").read_bytes()).hexdigest(),
         "documents": len(docs),
         "languages": sorted({d["language"] for d in docs}),
@@ -184,7 +302,8 @@ def run(data_dir: Path, system: str, split: str, out: Path) -> None:
             "per_language_not_covered_rate": {l: round(v["not_covered"] / v["gold"], 4) for l, v in sorted(per_lang_leak.items()) if v["gold"]},
         },
         "unsupported_gold_labels_not_scored": dict(sorted(unsupported_total.items())),
-        "latency_ms": {"p50": round(statistics.median(latencies), 2), "p95": round(sorted(latencies)[int(0.95 * (len(latencies) - 1))], 2)},
+        "latency_ms": {"p50": round(statistics.median(latencies), 2), "p95": round(sorted(latencies)[int(0.95 * (len(latencies) - 1))], 2),
+                       "mean": round(statistics.fmean(latencies), 2), "docs_per_second": round(len(latencies) / (sum(latencies) / 1000), 2)},
     }
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     m = result["exact_micro"]

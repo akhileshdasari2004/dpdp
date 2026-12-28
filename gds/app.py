@@ -77,7 +77,13 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
         _, sha = parse_policy_yaml(text)
         store.save_policy(text, sha, utc_now())
 
-    detector = detector or Detector()
+    if detector is None:
+        ner_model = None
+        if settings.ner_model_dir:  # optional; a configured model that cannot load stops startup (fail closed)
+            from gds.ner_model import NerModel
+
+            ner_model = NerModel(settings.ner_model_dir)
+        detector = Detector(ner_model=ner_model)
     ollama = OllamaProvider(
         settings.ollama_base_url,
         settings.ollama_model,

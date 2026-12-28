@@ -15,21 +15,23 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval" / "external"))
 
-from run_external import GdsDetector, VanillaPresidio  # noqa: E402
+from run_external import GdsDetector, Hybrid, HybridUnion, NerOnly, VanillaPresidio  # noqa: E402
+
+SYSTEMS = {"gds": GdsDetector, "presidio": VanillaPresidio, "ner": NerOnly, "hybrid": Hybrid,
+           "hybrid_union": HybridUnion}
 
 
 def main(corpus: Path, system: str, out: Path) -> None:
     docs = [json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines() if line.strip()]
-    detector = GdsDetector() if system == "gds" else VanillaPresidio()
+    detector = SYSTEMS[system]()
     policy = None
-    if system == "gds":
+    if system == "gds":  # policy decisions are only defined for the production detector
         from gds.policy import decide, parse_policy_yaml
         policy, _ = parse_policy_yaml((ROOT / "policy" / "policy.yaml").read_text(encoding="utf-8"))
     flagged, blocked, by_type, by_language = 0, 0, Counter(), Counter()
     flagged_docs = []
     for doc in docs:
         if system == "gds":
-            from gds.detection import Detector  # noqa: F401  (ensures the same module is imported)
             found = detector.detector.analyze(doc["text"], doc["language"], min_score=policy.min_score,
                                               allow_list=policy.normalised_allow_list(),
                                               thresholds=policy.entity_min_scores)
@@ -37,7 +39,7 @@ def main(corpus: Path, system: str, out: Path) -> None:
             if decision.blocked:
                 blocked += 1
         else:
-            found = detector.analyze(doc["text"], doc["language"])
+            found = detector.analyze(doc["text"], doc["language"])  # a list of spans with entity_type
         if found:
             flagged += 1
             by_language[doc["language"]] += 1

@@ -62,6 +62,9 @@ class Detection:
     score: float
     value: str
     language: str
+    # Where the span came from: "spacy" (statistical NER), "pattern" (a rule or validator), or "model" (an
+    # alternative NER model in an evaluation). Used only for analysis; it does not change decisions.
+    source: str = "pattern"
 
 
 def detect_language(text: str, hint: str | None = None) -> str:
@@ -162,8 +165,10 @@ def strict_credential_spans(normalised: str) -> list[tuple[int, int]]:
 
 
 class Detector:
-    def __init__(self, entities: list[str] | None = None) -> None:
+    def __init__(self, entities: list[str] | None = None, ner_model=None) -> None:
         self.entities = list(entities or ENTITIES)
+        # Optional alternative NER model (gds/ner_model.py). None means the production detector only.
+        self.ner_model = ner_model
         provider = NlpEngineProvider(
             nlp_configuration={
                 "nlp_engine_name": "spacy",
@@ -233,8 +238,29 @@ class Detector:
                     score=float(result.score),
                     value=value,
                     language=language,
+                    source="spacy" if from_model else "pattern",
                 )
             )
+        if self.ner_model is not None:
+            # Union: model PERSON and LOCATION spans are added only where no production span overlaps them.
+            for n_type, n_start, n_end in self.ner_model.spans(text):
+                if n_type not in ("PERSON", "LOCATION"):
+                    continue  # the model only adds names and places; identifier and other types stay production-only
+                trimmed = _trim_model_span(text, n_start, n_end)  # same digit and edge rules as the production NER path
+                if trimmed is None:
+                    continue
+                n_start, n_end = trimmed
+                if n_type == "PERSON":
+                    n_start = _skip_person_prefix(text, n_start, n_end)
+                    if n_start >= n_end:
+                        continue
+                if any(n_start < d.end and d.start < n_end for d in detections):
+                    continue
+                value = text[n_start:n_end]
+                if value.strip().lower() in allow_list:
+                    continue
+                detections.append(Detection(entity_type=n_type, start=n_start, end=n_end, score=0.8, value=value,
+                                            language=language, source="model"))
         if strict_credentials:
             for n_start, n_end in strict_credential_spans(normalised):
                 start, end = to_original_span(origin, n_start, n_end)

@@ -9,7 +9,8 @@ Why this design:
 
 The licence stated on the dataset card is CC-BY-4.0, attribution "Ai4Privacy / Ai Suisse SA". The Hugging Face
 metadata tag reads "other". The card is the source used for the licence decision. Raw text is NOT committed.
-Run: python eval/external/openpii_acquire.py <output-dir>
+Run: python eval/external/openpii_acquire.py <output-dir>            (development and first evaluation sample)
+     python eval/external/openpii_acquire.py <output-dir> --final    (the final untouched sample, version 2)
 """
 
 from __future__ import annotations
@@ -95,6 +96,47 @@ def to_eval_doc(row: dict) -> dict:
     }
 
 
+# Final untouched sample (version 2). Chosen by probing (language counts per window, see the manifest). Its
+# windows do not overlap the development or the earlier evaluation windows. Used once, after the configuration
+# was frozen on the development split.
+FINAL_SEED = 20280101
+FINAL_OFFSETS = {"de": 130_000_000, "en": 285_000_000, "fr": 480_000_000}
+
+
+def acquire_final(out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rng = random.Random(f"{FINAL_SEED}-final")
+    rows, stats = build(FINAL_OFFSETS, rng)
+    docs = [to_eval_doc(r) for r in rows]
+    path = out_dir / "openpii_final.jsonl"
+    with path.open("w", encoding="utf-8") as handle:
+        for doc in sorted(docs, key=lambda d: (d["language"], str(d["uid"]))):
+            handle.write(json.dumps(doc, ensure_ascii=False) + "\n")
+    final_uids = {str(d["uid"]) for d in docs}
+    earlier = {}
+    for name in ("openpii_dev.jsonl", "openpii_eval.jsonl"):
+        earlier_path = out_dir / name
+        if earlier_path.exists():
+            earlier[name] = {str(json.loads(line)["uid"]) for line in earlier_path.read_text(encoding="utf-8").splitlines() if line.strip()}
+    overlaps = {name: len(final_uids & uids) for name, uids in earlier.items()}
+    manifest = {
+        "source": "ai4privacy/pii-masking-openpii-1m",
+        "revision": REVISION,
+        "licence_on_card": "CC-BY-4.0",
+        "attribution": "Ai4Privacy / Ai Suisse SA",
+        "seed": FINAL_SEED,
+        "window_bytes": WINDOW_BYTES,
+        "per_language": PER_LANGUAGE,
+        "file": path.name,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "documents": len(docs),
+        "windows": stats,
+        "overlap_with_earlier_files": overlaps,
+    }
+    (out_dir / "acquisition_manifest_final.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print("final", len(docs), manifest["sha256"][:16], "overlaps", overlaps)
+
+
 def main(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest: dict = {
@@ -137,4 +179,7 @@ def main(out_dir: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    if len(sys.argv) > 2 and sys.argv[2] == "--final":
+        acquire_final(Path(sys.argv[1]))
+    else:
+        main(Path(sys.argv[1]))

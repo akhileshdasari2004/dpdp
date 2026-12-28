@@ -70,6 +70,7 @@ class Settings:
     max_provider_reply_bytes: int = 512_000
     max_body_bytes: int = 256_000
     rate_limit_per_minute: int = 120  # per client key; refused with 429 above this
+    ner_model_dir: str | None = None  # optional alternative NER model; off unless set (gds/ner_model.py)
     provider_allowed_hosts: frozenset[str] = frozenset()
     demo_mode: bool = False  # restricted public demonstration; see gds/demo.py
 
@@ -102,5 +103,6 @@ class Settings:
             ollama_model=env.get("GDS_OLLAMA_MODEL", base.ollama_model),
             provider_allowed_hosts=allowed_hosts,
             rate_limit_per_minute=int(env.get("GDS_RATE_LIMIT_PER_MINUTE", "120")),
+            ner_model_dir=env.get("GDS_NER_MODEL_DIR") or None,
             demo_mode=env.get("GDS_DEMO_MODE", "0") == "1",
         )
