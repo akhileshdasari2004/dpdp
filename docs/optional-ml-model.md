@@ -1,6 +1,6 @@
 # Optional ML model (GDS_PROFILE=ml)
 
-Status: optional, off by default, not shipped. The owner has not decided whether to adopt it (threat T-79 and T-91 in `docs/threat-model.md`).
+Status: experimental, off by default, not shipped, and not in the container image. The owner has not decided whether to adopt it (threats T-79 and T-91 in `docs/threat-model.md`; item L-7 in `docs/license-inventory.md`). Until that decision, the ML profile is for local evaluation only.
 
 ## What it adds
 

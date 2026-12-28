@@ -50,7 +50,7 @@ These numbers come from synthetic data. They are not an accuracy claim for produ
 ## Run it locally
 
 ```bash
-pip install -r requirements.lock.txt
+pip install -r requirements.lock.txt -r requirements-models.lock.txt
 pip install -e . --no-deps
 export GDS_CLIENT_API_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(32))')"
 export GDS_ADMIN_API_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(32))')"
@@ -58,12 +58,12 @@ python -m gds                 # listens on 127.0.0.1:8080, profile strict
 ```
 
 The spaCy models are installed separately with `scripts/provision_models.sh`. See [model-provisioning.md](docs/model-provisioning.md).
-Tests run with `python -m pytest`.
+Tests need `requirements-dev.lock.txt` and `requirements-models.lock.txt`, then run with `python -m pytest`.
 
 ## Status and limits
 
 - Prototype. Not reviewed by counsel. Not approved for production or pilot use.
-- No licence is granted yet. The licence decision is open, and a `LICENSE` file from the initial commit is subject to it.
+- Licensed under the Apache License 2.0 (the `LICENSE` file). Third-party components keep their own licences, listed in `THIRD_PARTY_NOTICES.md`.
 - Tested on Apple silicon (arm64) with Colima. Not tested on amd64 or Linux.
 - The optional model has unresolved training-data terms, so it is not shipped.
 - The measured leakage on the default profile is still 23.2%. It is reduced, not solved.

@@ -30,4 +30,4 @@ Out of scope:
 
 ## Dependencies
 
-Dependencies are pinned in `requirements.lock.txt`. A vulnerability scan with `pip-audit` has not been run for this release; see `docs/release-v2-validation.md` for the status of each check.
+Dependencies are pinned. `requirements.lock.txt` pins the 67 runtime packages in the container image. `requirements-dev.lock.txt` pins the development and CI packages, including pytest, pip-audit and detect-secrets. `requirements-models.lock.txt` pins the spaCy model wheels by URL and SHA-256. For v4.0.0-rc.2, `pip-audit` 2.10.1 reported no known vulnerabilities for the runtime lock and for the development lock (2026-12-28). CI runs the same audit. Earlier checks are in `docs/release-v2-validation.md`.

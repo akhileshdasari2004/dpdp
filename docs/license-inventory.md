@@ -8,7 +8,7 @@ Date: 2026-12-22. Source of truth: installed package metadata in `.venv` (76 dis
 - The French NER model `fr_core_news_md` is **LGPL-LR**. Its training sources are UD French Sequoia (LGPL-LR) and WikiNER (CC BY 4.0). No permissive French spaCy pipeline was identified in this session.
 - The German and English models report MIT in metadata, but their training data (TIGER / Tiger2Dep, OntoNotes 5) has separate terms. Treat as **review**.
 - The Ollama model used for testing, `qwen2.5:1.5b`, is Apache-2.0 (licence text verified from the registry).
-- Nothing in the code or the repository is copied from a BSL project. The repository has no licence file (decision D2 is open).
+- Nothing in the code or the repository is copied from a BSL project. The repository carries the Apache-2.0 `LICENSE` file. The owner decided on Apache-2.0 for release candidate v4.0.0-rc.2 (decision D2, 2026-12-28).
 
 ## 2. Python libraries (direct and transitive)
 
@@ -91,21 +91,21 @@ Recommendation for the French NER gap:
 
 The model is not bundled in the repository. Users pull it themselves, and the pull downloads weights whose licence they must accept.
 
-## 6. Project licensing strategy (recommendation, not adopted)
+## 6. Project licensing strategy (Apache-2.0 adopted by owner decision D2, 2026-12-28)
 
-The release repository carries the official Apache License 2.0 text as `LICENSE`, unmodified.
+The release repository carries the official Apache License 2.0 text as `LICENSE`, unmodified. On 2026-12-28 it was compared byte for byte with https://www.apache.org/licenses/LICENSE-2.0.txt, and the two are identical.
 
-Recommended strategy, to preserve commercial options:
+The strategy below was recommended in the Phase 3 inventory. Items marked **adopted** are the owner's decision for v4.0.0-rc.2. The rest are not decided.
 
-1. **Project code: Apache-2.0.** It is permissive, includes an express patent grant, is compatible with every Python licence in section 2 (MIT, BSD, Apache-2.0, ISC, PSF, MPL-2.0 notices), and does not impose copyleft on customers. It also keeps the option of a commercial or hosted offering. Alternatives: MIT (simpler, no patent grant); a source-available licence with a commercial licence on top (more control, but not OSI and less adoption); AGPL-3.0 (strong protection against closed hosted forks, but deters enterprise adoption).
-2. **Dual-licence option later.** To keep the right to sell a commercial licence, the project owner should hold copyright on the code (or take a contributor licence agreement from contributors) before accepting outside contributions.
-3. **Keep models out of the product image.** Users fetch models themselves and accept each model's terms. This avoids redistributing LGPL-LR or training-data-restricted weights in a commercial artefact.
-4. **Ship a third-party notices file** that lists every model and its licence, including the LGPL-LR text and the CC BY 4.0 attribution if the candidate models are adopted. `THIRD_PARTY_NOTICES.md` already covers the Python packages.
+1. **Project code: Apache-2.0 (adopted).** It is permissive, includes an express patent grant, is compatible with every Python licence in section 2 (MIT, BSD, Apache-2.0, ISC, PSF, MPL-2.0 notices), and does not impose copyleft on customers. It also keeps the option of a commercial or hosted offering. Alternatives: MIT (simpler, no patent grant); a source-available licence with a commercial licence on top (more control, but not OSI and less adoption); AGPL-3.0 (strong protection against closed hosted forks, but deters enterprise adoption).
+2. **Dual-licence option later (not decided).** To keep the right to sell a commercial licence, the project owner should hold copyright on the code (or take a contributor licence agreement from contributors) before accepting outside contributions. No contributor licence agreement exists yet (item L-9).
+3. **Keep models out of the product image (adopted).** Users fetch models themselves and accept each model's terms. The v4.0.0-rc.2 image contains no spaCy model and no optional model.
+4. **Ship a third-party notices file (adopted for v4.0.0-rc.2).** `THIRD_PARTY_NOTICES.md` lists every runtime package from a generated table, the three spaCy models, the optional packages and the development tools. The LGPL-LR and CC BY 4.0 texts apply to models that are not in the image.
 5. **Do not describe the product as licence-clean** until items marked **review** are closed.
 
-## 6. Optional NER model (not shipped, not in the image, not in the lock)
+## 6a. Optional NER model (experimental, disabled by default, not shipped, not in the image, not in the lock)
 
-Used only by `GDS_PROFILE=ml`, with a local copy named by `GDS_NER_MODEL_DIR`. The project does not redistribute it.
+Used only by `GDS_PROFILE=ml`, with a local copy named by `GDS_NER_MODEL_DIR`. The project does not redistribute it, and the default profile never loads it.
 
 | Item | Value | Source |
 |---|---|---|
@@ -116,19 +116,20 @@ Used only by `GDS_PROFILE=ml`, with a local copy named by `GDS_NER_MODEL_DIR`. T
 | Training data | The model card lists no training datasets, so its data terms cannot be checked from the card. Threat T-79 records the risk that the data carries research-only terms. | `docs/threat-model.md` T-79 |
 | Status | Owner decision open (T-79, T-91). The model is off by default. | `docs/threat-model.md` |
 
-Not recorded here yet: the licences of `torch` (2.16.0) and `transformers` (4.57.6), which `requirements-optional-ner.txt` pins. Add them to section 2 before the ML profile is adopted.
+Licences of `torch` 2.16.0 (Apache-2.0 AND Apache-2.0 WITH LLVM-exception, per metadata) and `transformers` 4.57.6 (Apache-2.0, per metadata) are recorded in `THIRD_PARTY_NOTICES.md`, checked on 2026-12-28. Adoption of the model is still an owner decision (item L-7). Until it is made, the ML profile stays experimental.
 
 ## 7. Open items before launch (licence)
 
 | # | Item | Owner | Blocking? |
 |---|---|---|---|
-| L-1 | Lawyer review of LGPL-LR for `fr_core_news_md` (shipping an image, output status) | Owner / counsel | Yes, for any shipped image |
+| L-1 | Lawyer review of LGPL-LR for `fr_core_news_md` (shipping an image, output status). The v4.0.0-rc.2 image does not contain the model. | Owner / counsel | Yes, for any image that contains the model |
 | L-2 | Review of TIGER and OntoNotes terms for `de_core_news_md` and `en_core_web_md` | Counsel | Yes, for commercial distribution of models |
 | L-3 | Read the Ollama `LICENSE` file in `github.com/ollama/ollama` (currently secondary sources only) | Engineering | Low |
-| L-4 | Decide D2 (project licence). Recommendation: Apache-2.0 plus contributor agreement | Owner | Yes, for any release |
-| L-5 | Re-run the dependency inventory on a clean build, including transitive licences | Engineering | Yes, before release |
+| L-4 | Decide D2 (project licence). Closed 2026-12-28: Apache-2.0, `LICENSE` kept | Owner | Closed |
+| L-5 | Re-run the dependency inventory on a clean build, including transitive licences. Done for v4.0.0-rc.2 with `eval/licence_table.py` on the runtime, models and development locks; repeat for each release | Engineering | Done for rc.2 |
 | L-6 | Decide whether to adopt a French NER alternative after a frozen evaluation | Owner + engineering | No, but needed if the LGPL-LR review is negative |
-| L-7 | Decide whether to adopt the optional model (T-79: training-data terms), and record the licences of torch and transformers in section 2 if adopted | Owner | Yes, before the ML profile is offered to anyone else |
-| L-8 | A `LICENSE` file (Apache-2.0 text) has been tracked since the initial commit `4c3db7d`, although decision D2 is open and `CLAUDE.md` says not to add one until D2 is decided. Keep it (after deciding D2) or remove it | Owner | Yes, for any release |
+| L-7 | Decide whether to adopt the optional model (T-79: training-data terms). The torch and transformers licences are recorded (2026-12-28). The model stays experimental and off by default until this is decided | Owner | Yes, before the ML profile is offered to anyone else |
+| L-8 | The `LICENSE` file (Apache-2.0 text, tracked since the initial commit `4c3db7d`). Closed 2026-12-28: kept, and checked byte for byte against apache.org | Owner | Closed |
+| L-9 | Contributor licence agreement (recommended in section 6, not decided). Needed before accepting outside contributions | Owner | No, for this release candidate |
 
 This document is an engineering inventory. It is not legal advice, and it does not state that any licence is satisfied or breached.

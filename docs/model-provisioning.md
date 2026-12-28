@@ -40,7 +40,7 @@ docker run --rm -p 127.0.0.1:8080:8080 \
   -v "$HOME/gds-models":/opt/gds-models:ro \
   -e PYTHONPATH=/opt/gds-models \
   --env-file ./gds.env \
-  gds-shield:detection-v4
+  gds-shield:v4.0.0-rc.2
 ```
 
 `gds.env` must define `GDS_CLIENT_API_KEY` and `GDS_ADMIN_API_KEY`, each at least 32 characters and distinct. There are no defaults. The container binds to 127.0.0.1 on the host.

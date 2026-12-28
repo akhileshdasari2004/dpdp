@@ -1,0 +1,227 @@
+{
+  "revision": 9,
+  "created_utc": "2026-12-28T13:22:06Z",
+  "supersedes": "eval/benchmark_manifest_rev8.json (kept unchanged as historical revision 8; earlier revisions are kept as files)",
+  "revision_reason": "Revision 9 adds the untouched external holdout v6 (docs/holdout-v6-protocol.md, docs/holdout-v6-results.md) and records release candidate v4.0.0-rc.1: a container that installs the pins in requirements.lock.txt. No file under gds/ or policy/ changed since revision 8. code_sha256, detection_core_sha256 and both policy hashes are identical to revision 8.",
+  "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
+  "code_sha256": "c8f9a3dc0a895855cad7a8afc074d750f4f0424d82b5aa766f3a4e7b63223888",
+  "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
+  "default_profile": "strict",
+  "profiles": {
+    "strict": {
+      "status": "default (GDS_PROFILE unset or strict)",
+      "policy_file": "policy/policy-strict.yaml",
+      "policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+      "optional_model": "not used"
+    },
+    "standard": {
+      "status": "compatibility option (GDS_PROFILE=standard)",
+      "policy_file": "policy/policy.yaml",
+      "policy_sha256": "01c0340f31095f3d4c77025ba4e1f693c8c11ceb557ae70ef0e0acc99c86e45d",
+      "optional_model": "not used"
+    },
+    "ml": {
+      "status": "optional (GDS_PROFILE=ml; requires GDS_NER_MODEL_DIR)",
+      "policy_file": "policy/policy-strict.yaml",
+      "policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+      "optional_model": {
+        "name": "Davlan/distilbert-base-multilingual-cased-ner-hrl",
+        "hub_commit": "d421f57d5b1d36b375408588669e9340f9b11a89",
+        "weights_sha256": "c702d2d069b66236f57552155c90b50b0b89a7762190b423ded3910ef953ac29",
+        "licence": "AFL-3.0; training-data terms unresolved (T-79)",
+        "needs": "torch, transformers (not in the preferred stack)"
+      }
+    }
+  },
+  "policy_file": "policy/policy.yaml",
+  "policy_sha256": "01c0340f31095f3d4c77025ba4e1f693c8c11ceb557ae70ef0e0acc99c86e45d",
+  "policy_sha256_note": "standard profile; eval/reproduce.py uses this file by default (--profile standard)",
+  "strict_policy_file": "policy/policy-strict.yaml",
+  "strict_policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+  "previous_policy_sha256": {
+    "policy/policy.yaml": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
+    "policy/policy-strict.yaml": "1dc666b8785bf15d962b14ffbde45009ff9864ad9950474bbc1cc284aa695927"
+  },
+  "project_version": "0.1.0",
+  "python": "3.12.13",
+  "dependency_versions": {
+    "presidio-analyzer": "2.2.366",
+    "presidio-anonymizer": "2.2.366",
+    "spacy": "3.8.21",
+    "en_core_web_md": "3.8.0",
+    "de_core_news_md": "3.8.0",
+    "fr_core_news_md": "3.8.0",
+    "fastapi": "0.168.4",
+    "pydantic": "2.14.4",
+    "starlette": "1.11.2",
+    "uvicorn": "0.58.0",
+    "pyyaml": "6.0.5",
+    "httpx": "0.29.0",
+    "phonenumbers": "9.0.46",
+    "numpy": "2.4.6",
+    "pytest": "9.2.0"
+  },
+  "dependency_versions_recorded_by": "eval/reproduce.py (importlib.metadata) in each output record",
+  "container_dependencies": {
+    "image": "gds-shield:v4.0.0-rc.1",
+    "image_id": "sha256:a45e407c9231b50cc9d8cfe51ced2d7a93ecb955dc4e82a3731a02c65d33948c",
+    "install": "requirements.lock.txt: 70 pins installed with --no-deps; the three spaCy model URL lines are removed first; pip check run after install",
+    "pins_installed": 70,
+    "pip_freeze": "docs/evidence/v6/container/pip-freeze-rc1.txt",
+    "models_in_image": "none",
+    "previous_image": {
+      "image": "gds-shield:detection-v4",
+      "image_id": "sha256:5f0e8636dcb90b46165e37ac24fb1bc3493dc224a29cbf0fa348447853dae88c",
+      "install": "pip install . (unpinned lower bounds); historical, kept"
+    }
+  },
+  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev4_2026-12-22.json",
+  "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
+  "benchmarks": {
+    "synthetic_v1": {
+      "status": "development; tuned on; not an independent accuracy claim",
+      "dataset": "eval/datasets/synthetic_v1.jsonl",
+      "dataset_manifest": "eval/datasets/MANIFEST.json",
+      "dataset_sha256": "5017bdb18be4e10aa00b38e528fa0b37a9029a57b83f5e0da2172a48a876d5e8",
+      "generator": "eval/generate.py --seed 20261222",
+      "note_rev8": "eval/datasets/synthetic_v1.jsonl is not in the release tree; reproduction is not runnable here (publication review pending)"
+    }
+  },
+  "external_holdout_v5": {
+    "protocol": "docs/holdout-v5-protocol.md",
+    "dataset_file": "openpii_holdout_v5.jsonl (stored outside the repository)",
+    "dataset_sha256": "92de38affe5826ee523d927a08bc827c42e310c3c32c2af094987cc2c62d9ff7",
+    "evidence": "docs/evidence/v5/",
+    "reproduction": "docs/evidence/v5/reproduction-2026-12-28/",
+    "status": "used. Measured once, reproduced once more, and used to choose the default profile. It is not a clean holdout for any future claim."
+  },
+  "historical_records": {
+    "synthetic_v1_phase31_exact_f1_0.912": {
+      "status": "reproduced numerically only with an empty allow list (see docs/benchmark-reproducibility.md). Original command and policy file not recorded; provenance unverified.",
+      "reproduce": "eval/reproduce.py --benchmark synthetic_v1 --allow-list empty"
+    },
+    "synthetic_v1_current_exact_f1_0.9206": {
+      "status": "reproduced under the enforced policy with code revision 1 and 2; not reproduced by revision 3 code (see synthetic_v1_phase6_rev3)",
+      "reproduce": "eval/reproduce.py --benchmark synthetic_v1"
+    }
+  },
+  "unverified_by_this_manifest": [
+    "challenge_v1 and challenge_v1_1 (frozen, separate manifests; run with eval/run_challenge.py)",
+    "fresh_v3, heldout_v1, heldout_v2 (separate manifests; run with eval/run_heldout.py)",
+    "reviewer harness (named gds_reviewer_smoke.py and gds_reviewer_baseline.json in docs/acceptance-report-v2.md): no file in the repository history, the working tree or Spotlight",
+    "reviewer harness: no files were supplied for v4.0.0-rc.1; no commit on any branch contains a file with 'reviewer' in its path, so the criterion stays unverified",
+    "container tests for v4.0.0-rc.1 ran on arm64 under Colima only; amd64 and Linux were not tested",
+    "the ML profile was measured in an environment outside the release lock file (torch 2.16.0, transformers 4.57.6 from requirements-optional-ner.txt)"
+  ],
+  "strict_policy_note": "policy/policy-strict.yaml",
+  "detection_core_sha256": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_files": [
+    "gds/detection.py",
+    "gds/recognizers.py",
+    "gds/ner_model.py",
+    "gds/policy.py",
+    "gds/normalise.py"
+  ],
+  "detection_core_sha256_revision_6": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_sha256_revision_7": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_unchanged_in_revision_8": true,
+  "detection_core_method": "sha256 over each listed file: the path as listed, then the file bytes, in list order (verified against the revision 7 value)",
+  "release_candidate": {
+    "version": "v4.0.0-rc.1",
+    "package_version": "0.1.0 (unchanged, so the code hash stays at revision 8)",
+    "branch": "release-candidate-v4",
+    "tag": "v4.0.0-rc.1 (annotated; see the release notes)",
+    "release_notes": "docs/release-notes-v4.0.0-rc.1.md"
+  },
+  "external_holdout_v6": {
+    "protocol": "docs/holdout-v6-protocol.md",
+    "results": "docs/holdout-v6-results.md",
+    "dataset_file": "openpii_holdout_v6.jsonl (stored outside the repository)",
+    "dataset_revision": "ecfdc547f4a0955600cfe6ab98ba2a162207fcc0",
+    "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+    "acquisition_manifest": "docs/evidence/v6/acquisition_manifest_holdout_v6.json",
+    "seed": 20310101,
+    "offsets": {
+      "de": 140000000,
+      "en": 240000000,
+      "fr": 445000000
+    },
+    "documents": 600,
+    "overlap_with_earlier_files": {
+      "openpii_dev.jsonl": 0,
+      "openpii_eval.jsonl": 0,
+      "openpii_final.jsonl": 0,
+      "openpii_holdout_v4.jsonl": 0,
+      "openpii_holdout_v5.jsonl": 0,
+      "discarded_openpii_holdout_v4_offsets_335M_525M.jsonl": 0
+    },
+    "clean_texts": "the 120 template texts from eval/external/negatives.py (same set as v4 and v5; not drawn from the dataset)",
+    "environment": "docs/evidence/v6/holdout_v6/environment.txt",
+    "pre_declared_criteria": {
+      "C1": "pass",
+      "C2": "pass",
+      "C3": "pass",
+      "C4": "pass"
+    },
+    "measured_once": true,
+    "configurations": {
+      "gds": {
+        "profile": "standard (compatibility option)",
+        "result_file": "docs/evidence/v6/holdout_v6/gds.json",
+        "negatives_file": "docs/evidence/v6/holdout_v6/negatives-gds.json",
+        "exact_precision": 0.5332,
+        "exact_recall": 0.5572,
+        "exact_f1": 0.545,
+        "whole_value_leakage": 0.3226,
+        "gold_supported_spans": 1773,
+        "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+        "negatives_flagged_of_120": null,
+        "negatives_blocked": null
+      },
+      "gds_strict": {
+        "profile": "strict (default)",
+        "result_file": "docs/evidence/v6/holdout_v6/gds_strict.json",
+        "negatives_file": "docs/evidence/v6/holdout_v6/negatives-gds_strict.json",
+        "exact_precision": 0.4734,
+        "exact_recall": 0.5572,
+        "exact_f1": 0.5119,
+        "whole_value_leakage": 0.2324,
+        "gold_supported_spans": 1773,
+        "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+        "negatives_flagged_of_120": null,
+        "negatives_blocked": null
+      },
+      "product_union": {
+        "profile": "ML with standard policy",
+        "result_file": "docs/evidence/v6/holdout_v6/product_union.json",
+        "negatives_file": "docs/evidence/v6/holdout_v6/negatives-product_union.json",
+        "exact_precision": 0.526,
+        "exact_recall": 0.6435,
+        "exact_f1": 0.5789,
+        "whole_value_leakage": 0.2267,
+        "gold_supported_spans": 1773,
+        "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+        "negatives_flagged_of_120": null,
+        "negatives_blocked": null
+      },
+      "product_union_strict": {
+        "profile": "ML with strict policy (enhanced)",
+        "result_file": "docs/evidence/v6/holdout_v6/product_union_strict.json",
+        "negatives_file": "docs/evidence/v6/holdout_v6/negatives-product_union_strict.json",
+        "exact_precision": 0.4748,
+        "exact_recall": 0.6435,
+        "exact_f1": 0.5465,
+        "whole_value_leakage": 0.1365,
+        "gold_supported_spans": 1773,
+        "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+        "negatives_flagged_of_120": null,
+        "negatives_blocked": null
+      }
+    },
+    "commands": [
+      "python eval/external/openpii_acquire.py <data-dir> --holdout-v6",
+      "PYTHONPATH=<repo> GDS_NER_MODEL_DIR=<model-dir> python eval/external/run_external.py <data-dir> <gds|gds_strict|product_union|product_union_strict> holdout_v6 <out.json>",
+      "python eval/external/run_negatives.py <data-dir>/negatives.jsonl <system> <out.json>"
+    ]
+  }
+}

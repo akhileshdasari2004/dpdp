@@ -14,11 +14,11 @@ This guide runs GDPR Shield on your own machine, on loopback only. It uses synth
 ```bash
 python3.12 -m venv .venv
 . .venv/bin/activate
-pip install -r requirements.lock.txt
+pip install -r requirements.lock.txt -r requirements-models.lock.txt
 pip install -e . --no-deps
 ```
 
-`requirements.lock.txt` pins every dependency, including the three spaCy models (`en_core_web_md`, `de_core_news_md`, `fr_core_news_md`). If you prefer not to use the lock file, install the packages listed in `pyproject.toml` and then run `python -m spacy download en_core_web_md` (and the German and French equivalents). Detection will not start unless all three models are present, because each language is loaded at start-up.
+`requirements.lock.txt` pins the 67 runtime packages the gateway needs. `requirements-models.lock.txt` pins the three spaCy models (`en_core_web_md`, `de_core_news_md`, `fr_core_news_md`) by release URL and SHA-256. Install both, as above. To run the tests, use `requirements-dev.lock.txt` in place of `requirements.lock.txt`: `pip install -r requirements-dev.lock.txt -r requirements-models.lock.txt`, then `pytest`. If you prefer not to use the lock files, install the packages listed in `pyproject.toml` and then run `python -m spacy download en_core_web_md` (and the German and French equivalents). Detection will not start unless all three models are present, because each language is loaded at start-up.
 
 ## 2. Create keys
 
