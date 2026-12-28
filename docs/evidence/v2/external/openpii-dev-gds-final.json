@@ -1,0 +1,136 @@
+{
+  "system": "gds",
+  "split": "dev",
+  "dataset_sha256": "0dd6f566a4e5a04a55088da086442f27aa15e4e78f3155b8ca930baae621724c",
+  "documents": 600,
+  "languages": [
+    "de",
+    "en",
+    "fr"
+  ],
+  "supported_types": [
+    "PERSON",
+    "LOCATION",
+    "EMAIL_ADDRESS",
+    "PHONE_NUMBER",
+    "CREDIT_CARD"
+  ],
+  "label_mismatches_in_offsets": 0,
+  "exact_micro": {
+    "gold": 1902,
+    "predicted": 1915,
+    "true_positive": 1058,
+    "precision": 0.5525,
+    "recall": 0.5563,
+    "f1": 0.5544
+  },
+  "exact_macro_f1": 0.501,
+  "lenient_iou05_micro": {
+    "gold": 1902,
+    "predicted": 1915,
+    "true_positive": 1260,
+    "precision": 0.658,
+    "recall": 0.6625,
+    "f1": 0.6602
+  },
+  "lenient_iou05_macro_f1": 0.5831,
+  "per_type_exact": {
+    "CREDIT_CARD": {
+      "gold": 131,
+      "predicted": 8,
+      "true_positive": 7,
+      "precision": 0.875,
+      "recall": 0.0534,
+      "f1": 0.1007
+    },
+    "EMAIL_ADDRESS": {
+      "gold": 362,
+      "predicted": 363,
+      "true_positive": 359,
+      "precision": 0.989,
+      "recall": 0.9917,
+      "f1": 0.9903
+    },
+    "LOCATION": {
+      "gold": 516,
+      "predicted": 572,
+      "true_positive": 198,
+      "precision": 0.3462,
+      "recall": 0.3837,
+      "f1": 0.364
+    },
+    "PERSON": {
+      "gold": 622,
+      "predicted": 625,
+      "true_positive": 336,
+      "precision": 0.5376,
+      "recall": 0.5402,
+      "f1": 0.5389
+    },
+    "PHONE_NUMBER": {
+      "gold": 271,
+      "predicted": 347,
+      "true_positive": 158,
+      "precision": 0.4553,
+      "recall": 0.583,
+      "f1": 0.5113
+    }
+  },
+  "per_language_exact": {
+    "de": {
+      "gold": 645,
+      "predicted": 688,
+      "true_positive": 409,
+      "precision": 0.5945,
+      "recall": 0.6341,
+      "f1": 0.6137
+    },
+    "en": {
+      "gold": 709,
+      "predicted": 601,
+      "true_positive": 348,
+      "precision": 0.579,
+      "recall": 0.4908,
+      "f1": 0.5313
+    },
+    "fr": {
+      "gold": 548,
+      "predicted": 626,
+      "true_positive": 301,
+      "precision": 0.4808,
+      "recall": 0.5493,
+      "f1": 0.5128
+    }
+  },
+  "leakage_supported_spans": {
+    "gold": 1902,
+    "whole_value_not_covered": 638,
+    "no_overlap": 473,
+    "partial_only": 165,
+    "whole_value_leak_rate": 0.3354,
+    "no_overlap_rate": 0.2487,
+    "per_language_not_covered_rate": {
+      "de": 0.2884,
+      "en": 0.3949,
+      "fr": 0.3139
+    }
+  },
+  "unsupported_gold_labels_not_scored": {
+    "AGE": 215,
+    "BUILDINGNUM": 208,
+    "DATE": 565,
+    "DRIVERLICENSENUM": 112,
+    "GENDER": 106,
+    "IDCARDNUM": 132,
+    "PASSPORTNUM": 85,
+    "SEX": 104,
+    "SOCIALNUM": 114,
+    "TAXNUM": 103,
+    "TITLE": 312,
+    "ZIPCODE": 210
+  },
+  "latency_ms": {
+    "p50": 12.41,
+    "p95": 29.03
+  }
+}

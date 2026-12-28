@@ -1,0 +1,94 @@
+{
+  "source": "ai4privacy/pii-masking-openpii-1m",
+  "revision": "ecfdc547f4a0955600cfe6ab98ba2a162207fcc0",
+  "url": "https://huggingface.co/datasets/ai4privacy/pii-masking-openpii-1m/resolve/ecfdc547f4a0955600cfe6ab98ba2a162207fcc0/data/validation.jsonl",
+  "licence_on_card": "CC-BY-4.0",
+  "licence_tag_on_hub": "other (metadata mismatch with card; card used)",
+  "attribution": "Ai4Privacy / Ai Suisse SA",
+  "window_bytes": 4194304,
+  "seed": 20270101,
+  "per_language": 200,
+  "files": {
+    "eval": {
+      "file": "openpii_eval.jsonl",
+      "sha256": "f0df417081ee28a50d996c9f9ffe8e515c497cfad81f0a412b58c462422ff5ac",
+      "documents": 600,
+      "windows": {
+        "de": {
+          "offset": 100000000,
+          "bytes_downloaded": 4194304,
+          "rows_parsed": 1145,
+          "rows_in_language": 1145,
+          "rows_without_mask_in_window": 0,
+          "rows_selected": 200,
+          "language_counts_in_window": {
+            "de": 1145
+          }
+        },
+        "en": {
+          "offset": 300000000,
+          "bytes_downloaded": 4194304,
+          "rows_parsed": 1430,
+          "rows_in_language": 1430,
+          "rows_without_mask_in_window": 0,
+          "rows_selected": 200,
+          "language_counts_in_window": {
+            "en": 1430
+          }
+        },
+        "fr": {
+          "offset": 500000000,
+          "bytes_downloaded": 4194304,
+          "rows_parsed": 1571,
+          "rows_in_language": 1571,
+          "rows_without_mask_in_window": 0,
+          "rows_selected": 200,
+          "language_counts_in_window": {
+            "fr": 1571
+          }
+        }
+      }
+    },
+    "dev": {
+      "file": "openpii_dev.jsonl",
+      "sha256": "0dd6f566a4e5a04a55088da086442f27aa15e4e78f3155b8ca930baae621724c",
+      "documents": 600,
+      "windows": {
+        "de": {
+          "offset": 120000000,
+          "bytes_downloaded": 4194304,
+          "rows_parsed": 1139,
+          "rows_in_language": 1139,
+          "rows_without_mask_in_window": 0,
+          "rows_selected": 200,
+          "language_counts_in_window": {
+            "de": 1139
+          }
+        },
+        "en": {
+          "offset": 260000000,
+          "bytes_downloaded": 4194304,
+          "rows_parsed": 1140,
+          "rows_in_language": 1140,
+          "rows_without_mask_in_window": 0,
+          "rows_selected": 200,
+          "language_counts_in_window": {
+            "en": 1140
+          }
+        },
+        "fr": {
+          "offset": 470000000,
+          "bytes_downloaded": 4194304,
+          "rows_parsed": 1374,
+          "rows_in_language": 1374,
+          "rows_without_mask_in_window": 0,
+          "rows_selected": 200,
+          "language_counts_in_window": {
+            "fr": 1374
+          }
+        }
+      }
+    }
+  },
+  "overlap_dev_eval": 0
+}
