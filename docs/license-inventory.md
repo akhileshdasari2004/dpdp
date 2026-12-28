@@ -103,6 +103,21 @@ Recommended strategy, to preserve commercial options:
 4. **Ship a third-party notices file** that lists every model and its licence, including the LGPL-LR text and the CC BY 4.0 attribution if the candidate models are adopted. `THIRD_PARTY_NOTICES.md` already covers the Python packages.
 5. **Do not describe the product as licence-clean** until items marked **review** are closed.
 
+## 6. Optional NER model (not shipped, not in the image, not in the lock)
+
+Used only by `GDS_PROFILE=ml`, with a local copy named by `GDS_NER_MODEL_DIR`. The project does not redistribute it.
+
+| Item | Value | Source |
+|---|---|---|
+| Model | `Davlan/distilbert-base-multilingual-cased-ner-hrl` | manifest `profiles.ml.optional_model` |
+| Pinned hub commit | `d421f57d5b1d36b375408588669e9340f9b11a89` (confirmed on the public model page, 2026-12-28) | same |
+| Weights SHA-256 | `c702d2d069b66236f57552155c90b50b0b89a7762190b423ded3910ef953ac29` (checked against the local copy, 2026-12-28) | same |
+| Licence | AFL-3.0. The model page's licence tag reads `afl-3.0`. | model page, 2026-12-28 |
+| Training data | The model card lists no training datasets, so its data terms cannot be checked from the card. Threat T-79 records the risk that the data carries research-only terms. | `docs/threat-model.md` T-79 |
+| Status | Owner decision open (T-79, T-91). The model is off by default. | `docs/threat-model.md` |
+
+Not recorded here yet: the licences of `torch` (2.16.0) and `transformers` (4.57.6), which `requirements-optional-ner.txt` pins. Add them to section 2 before the ML profile is adopted.
+
 ## 7. Open items before launch (licence)
 
 | # | Item | Owner | Blocking? |
@@ -113,5 +128,7 @@ Recommended strategy, to preserve commercial options:
 | L-4 | Decide D2 (project licence). Recommendation: Apache-2.0 plus contributor agreement | Owner | Yes, for any release |
 | L-5 | Re-run the dependency inventory on a clean build, including transitive licences | Engineering | Yes, before release |
 | L-6 | Decide whether to adopt a French NER alternative after a frozen evaluation | Owner + engineering | No, but needed if the LGPL-LR review is negative |
+| L-7 | Decide whether to adopt the optional model (T-79: training-data terms), and record the licences of torch and transformers in section 2 if adopted | Owner | Yes, before the ML profile is offered to anyone else |
+| L-8 | A `LICENSE` file (Apache-2.0 text) has been tracked since the initial commit `4c3db7d`, although decision D2 is open and `CLAUDE.md` says not to add one until D2 is decided. Keep it (after deciding D2) or remove it | Owner | Yes, for any release |
 
 This document is an engineering inventory. It is not legal advice, and it does not state that any licence is satisfied or breached.

@@ -54,7 +54,7 @@ The lock file pins the spaCy models to their release URLs. I do not redistribute
 
 ### Optional detector
 
-`GDS_NER_MODEL_DIR` enables a second detector for person and place names. It needs `requirements-optional-ner.txt` (torch and transformers) and a local copy of the model. I did not bundle the model, and the default install does not change.
+`GDS_NER_MODEL_DIR` enables a second detector for person and place names. It needs `requirements-optional-ner.txt` (torch and transformers) and a local copy of the model. I did not bundle the model, and the default install does not change. See [docs/optional-ml-model.md](docs/optional-ml-model.md) for installation, licence, resource use and failure behaviour.
 
 The frozen strict configuration needs it. Its training data has terms that may restrict some uses, and I have not resolved that. The licence status is in [docs/license-inventory.md](docs/license-inventory.md). The measured effect is in the results below.
 
@@ -137,7 +137,7 @@ The small model sometimes drops the brackets around a placeholder, or writes its
 
 ### Tests
 
-The full suite passed in a fresh environment built from the lock file: 329 passed, 6 skipped. The six skips need the withheld `synthetic_v1` dataset.
+On 2026-12-28 the full suite passed in a fresh environment built from the lock file: 360 passed, 6 skipped. The six skips need the withheld `synthetic_v1` dataset.
 
 ## Known gaps
 
@@ -149,7 +149,8 @@ The full suite passed in a fresh environment built from the lock file: 329 passe
 - The optional model has a licence question that I have not resolved, and it adds a large dependency set.
 - DNS rebinding is not handled by the provider allowlist.
 - The rate limiter is in memory, so it is per process.
-- The Docker image builds and runs on an arm64 Mac under Colima. It refuses to start without spaCy models. With the models mounted from outside the image, all 34 main route checks and all 6 demo-profile checks pass. On 2026-12-28 the final code, mounted over the image, also passes the profile checks. I have not run it on amd64 or on Linux. See [docs/release-notes-v4.md](docs/release-notes-v4.md). See [docs/docker-verification.md](docs/docker-verification.md) and [docs/model-provisioning.md](docs/model-provisioning.md).
+- The release candidate image (`gds-shield:v4.0.0-rc.1`) is built from `requirements.lock.txt` and runs on an arm64 Mac under Colima. It refuses to start without spaCy models. With the models mounted from outside the image, the strict default passes all 34 main route checks and 4 profile checks, demo mode passes all 6 demo checks, and the standard profile passes its 4 profile checks. I have not run it on amd64 or on Linux. See [docs/release-notes-v4.0.0-rc.1.md](docs/release-notes-v4.0.0-rc.1.md), [docs/docker-verification.md](docs/docker-verification.md) and [docs/model-provisioning.md](docs/model-provisioning.md).
+- A `LICENSE` file (Apache-2.0 text) has been tracked since the initial commit, although the project licence decision (D2) is still open. See item L-8 in [docs/license-inventory.md](docs/license-inventory.md).
 - I tuned against the development set. The challenge set and two diagnostic sets are not independent of me.
 - I withheld the datasets from this release. They contain key-shaped strings I have not reviewed for publication, and one challenge set has defective card values.
 - Evidence exports state their own limitations. They are not a legal assessment.

@@ -1,8 +1,9 @@
 # Release notes: v4 candidate (detection profiles and container verification)
 
 Status: candidate on PR #2 (branch `detection-v4`). Not merged. Not approved for production, pilot or public release. The
-project's licence is not decided (D2), so no licence file is included. This release makes no compliance or certification
-claim.
+project's licence is not decided (D2). This release makes no compliance or certification claim.
+
+> **Superseded, 2026-12-28.** The release candidate is now `v4.0.0-rc.1`; see [release-notes-v4.0.0-rc.1.md](release-notes-v4.0.0-rc.1.md). Two statements above are wrong: a `LICENSE` file (Apache-2.0 text) has been tracked since the initial commit `4c3db7d`, and decision D2 is still open. The container was later rebuilt from the lock file. The figures in this document are unchanged.
 
 ## Highlights
 

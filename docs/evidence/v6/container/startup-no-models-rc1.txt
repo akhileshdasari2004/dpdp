@@ -1,0 +1,36 @@
+Defaulting to user installation because normal site-packages is not writeable
+Collecting en-core-web-md==3.8.0
+  Downloading https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl (33.5 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 33.5/33.5 MB 12.2 MB/s eta 0:00:00
+Installing collected packages: en-core-web-md
+Successfully installed en-core-web-md-3.8.0
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+[38;5;2m✔ Download and installation successful[0m
+You can now load the package via spacy.load('en_core_web_md')
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/app/gds/__main__.py", line 18, in <module>
+    main()
+  File "/app/gds/__main__.py", line 13, in main
+    app = create_app(settings)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "/app/gds/app.py", line 95, in create_app
+    detector = Detector(ner_model=ner_model)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/gds/detection.py", line 218, in __init__
+    nlp_engine = provider.create_engine()
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/presidio_analyzer/nlp_engine/nlp_engine_provider.py", line 128, in create_engine
+    engine.load()
+  File "/usr/local/lib/python3.12/site-packages/presidio_analyzer/nlp_engine/spacy_nlp_engine.py", line 75, in load
+    self.nlp[model["lang_code"]] = spacy.load(model["model_name"])
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/spacy/__init__.py", line 81, in load
+    return util.load_model(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/spacy/util.py", line 531, in load_model
+    raise IOError(Errors.E050.format(name=name))
+OSError: [E050] Can't find model 'en_core_web_md'. It doesn't seem to be a Python package or a valid path to a data directory.
