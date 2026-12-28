@@ -137,6 +137,48 @@ def acquire_final(out_dir: Path) -> None:
     print("final", len(docs), manifest["sha256"][:16], "overlaps", overlaps)
 
 
+# Holdout v4 (frozen-configuration v4). Its own seed and byte windows, chosen so that no window overlaps the
+# development, evaluation or earlier final windows. Generated once, after the configuration was frozen
+# (docs/frozen-configuration-v4.md). Its document overlap with every earlier file must be zero.
+HOLDOUT_V4_SEED = 20290101
+HOLDOUT_V4_OFFSETS = {"de": 150_000_000, "en": 275_000_000, "fr": 490_000_000}
+
+
+def acquire_holdout_v4(out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rng = random.Random(f"{HOLDOUT_V4_SEED}-holdout-v4")
+    rows, stats = build(HOLDOUT_V4_OFFSETS, rng)
+    docs = [to_eval_doc(r) for r in rows]
+    path = out_dir / "openpii_holdout_v4.jsonl"
+    with path.open("w", encoding="utf-8") as handle:
+        for doc in sorted(docs, key=lambda d: (d["language"], str(d["uid"]))):
+            handle.write(json.dumps(doc, ensure_ascii=False) + "\n")
+    holdout_uids = {str(d["uid"]) for d in docs}
+    earlier = {}
+    for name in ("openpii_dev.jsonl", "openpii_eval.jsonl", "openpii_final.jsonl"):
+        earlier_path = out_dir / name
+        if earlier_path.exists():
+            earlier[name] = {str(json.loads(line)["uid"]) for line in earlier_path.read_text(encoding="utf-8").splitlines() if line.strip()}
+    overlaps = {name: len(holdout_uids & uids) for name, uids in earlier.items()}
+    manifest = {
+        "source": "ai4privacy/pii-masking-openpii-1m",
+        "revision": REVISION,
+        "licence_on_card": "CC-BY-4.0",
+        "attribution": "Ai4Privacy / Ai Suisse SA",
+        "seed": HOLDOUT_V4_SEED,
+        "offsets": HOLDOUT_V4_OFFSETS,
+        "window_bytes": WINDOW_BYTES,
+        "per_language": PER_LANGUAGE,
+        "file": path.name,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "documents": len(docs),
+        "windows": stats,
+        "overlap_with_earlier_files": overlaps,
+    }
+    (out_dir / "acquisition_manifest_holdout_v4.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print("holdout v4", len(docs), manifest["sha256"][:16], "overlaps", overlaps)
+
+
 def main(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest: dict = {
@@ -181,5 +223,7 @@ def main(out_dir: Path) -> None:
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "--final":
         acquire_final(Path(sys.argv[1]))
+    elif len(sys.argv) > 2 and sys.argv[2] == "--holdout-v4":
+        acquire_holdout_v4(Path(sys.argv[1]))
     else:
         main(Path(sys.argv[1]))

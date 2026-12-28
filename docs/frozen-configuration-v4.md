@@ -41,7 +41,11 @@ Standard profile unchanged. The default policy and default detector do not chang
 ## 4. Holdout protocol
 
 - New sample `openpii_holdout_v4`, drawn from the same dataset revision as the earlier samples.
-- Seed `20290101`. Byte offsets chosen so that no window overlaps an earlier window: de 150,000,000; en 335,000,000; fr 525,000,000. Earlier windows: dev (120M, 260M, 470M), eval (100M, 300M, 500M), final (130M, 285M, 480M).
+- Seed `20290101`. Byte offsets chosen so that no window overlaps an earlier window: de 150,000,000; en 275,000,000; fr 490,000,000. Earlier windows: dev (120M, 260M, 470M), eval (100M, 300M, 500M), final (130M, 285M, 480M).
+
+### Amendment before measurement (2026-12-28)
+
+The first attempt used en 335,000,000 and fr 525,000,000. The dataset is stored in language blocks, and those two windows fell in other language blocks (es and hr). The sample came out as 200 German documents and no English or French. That file was moved aside as `discarded_openpii_holdout_v4_offsets_335M_525M.jsonl`. It was never evaluated and no label in it was read. The offsets were replaced by en 275,000,000 and fr 490,000,000, which sit in the English and French blocks and overlap no earlier window. The seed, the rest of the protocol and the frozen configuration are unchanged.
 - The sample must have zero document overlap with the development, evaluation and earlier final samples, and it is recorded in an acquisition manifest with its SHA-256.
 - Each configuration is run once on the holdout. Nothing is changed after that run. Results are reported whatever they show.
 - The negative corpus is reused for the benign check, as in section 2.
