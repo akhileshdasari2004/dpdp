@@ -149,7 +149,7 @@ The full suite passed in a fresh environment built from the lock file: 329 passe
 - The optional model has a licence question that I have not resolved, and it adds a large dependency set.
 - DNS rebinding is not handled by the provider allowlist.
 - The rate limiter is in memory, so it is per process.
-- I could not build the Docker image, because I have no container runtime on this machine.
+- The Docker image builds and runs on an arm64 Mac under Colima. It refuses to start without spaCy models. With the models mounted from outside the image, all 34 main route checks and all 6 demo-profile checks pass. I have not run it on amd64 or on Linux. See [docs/docker-verification.md](docs/docker-verification.md) and [docs/model-provisioning.md](docs/model-provisioning.md).
 - I tuned against the development set. The challenge set and two diagnostic sets are not independent of me.
 - I withheld the datasets from this release. They contain key-shaped strings I have not reviewed for publication, and one challenge set has defective card values.
 - Evidence exports state their own limitations. They are not a legal assessment.

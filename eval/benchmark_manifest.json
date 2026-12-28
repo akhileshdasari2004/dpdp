@@ -1,10 +1,10 @@
 {
-  "revision": 6,
-  "created_utc": "2026-12-28T10:03:43Z",
-  "supersedes": "eval/benchmark_manifest_rev5.json (kept unchanged as historical revision 5; the code hash it pins is superseded)",
-  "revision_reason": "Revision 5 pinned the v2-hardening gds/*.py. Revision 6 pins the frozen-configuration v4 source: uncertain-candidate detection (UNVALIDATED_NUMBER, UNVALIDATED_PHONE, strict profile only, default off), the policy flag uncertain_detections, and the gateway wiring. The standard profile and its development result are unchanged. docs/frozen-configuration-v4.md records the frozen configuration. Stored results are not overwritten.",
+  "revision": 7,
+  "created_utc": "2026-12-28T11:26:48Z",
+  "supersedes": "eval/benchmark_manifest_rev6.json (kept unchanged as historical revision 6; its code hash pins commit 751f336)",
+  "revision_reason": "Revision 6 pinned gds/*.py at commit 751f336. Revision 7 changes gds/app.py only in demo routing: the /demo routes are registered only when GDS_DEMO_MODE=1, as architecture 3.1 requires. The detection core (detection.py, recognizers.py, ner_model.py, policy.py, normalise.py) is byte-identical to revision 6, recorded as detection_core_sha256. The policy files are unchanged. pyproject.toml declares phonenumbers, which was already installed transitively at the same version. Stored results are not overwritten.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "a4f469f7b3771f92d5e365111fbc86d5c5a712886ed8c54039cacffcc8e597e3",
+  "code_sha256": "875dc36b5a62b76650f64535aee009d1f8363f29d5fa78975948f57e4d1e55c6",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "policy_file": "policy/policy.yaml",
   "policy_sha256": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
@@ -53,5 +53,14 @@
     "fresh_v3, heldout_v1, heldout_v2 (separate manifests; run with eval/run_heldout.py)"
   ],
   "strict_policy_file": "policy/policy-strict.yaml",
-  "strict_policy_sha256": "1dc666b8785bf15d962b14ffbde45009ff9864ad9950474bbc1cc284aa695927"
+  "strict_policy_sha256": "1dc666b8785bf15d962b14ffbde45009ff9864ad9950474bbc1cc284aa695927",
+  "detection_core_sha256": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_files": [
+    "gds/detection.py",
+    "gds/recognizers.py",
+    "gds/ner_model.py",
+    "gds/policy.py",
+    "gds/normalise.py"
+  ],
+  "detection_core_sha256_revision_6": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8"
 }

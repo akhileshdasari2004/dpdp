@@ -151,7 +151,7 @@ def test_summary_is_metadata_only(demo_client) -> None:
 def test_normal_developer_mode_still_serves_console_and_admin(client, admin_headers) -> None:
     assert client.get("/ui/index.html").status_code == 200
     assert client.get("/admin/policy", headers=admin_headers).status_code == 200
-    assert client.post("/demo/scenarios/EN-01/run").status_code == 200  # demo endpoints exist in both modes
+    assert client.post("/demo/scenarios/EN-01/run").status_code == 404  # demo endpoints exist only in demo mode
 
 
 @pytest.mark.parametrize("scenario_id", [s.scenario_id for s in __import__("gds.demo", fromlist=["SCENARIOS"]).SCENARIOS
@@ -181,3 +181,10 @@ def test_blocked_scenario_still_reports_what_was_detected_and_its_action(demo_cl
     body = demo_client.post("/demo/scenarios/EN-03/run").json()["error"]
     assert body["original_text"].startswith("Please charge card")
     assert any(e["type"] == "CREDIT_CARD" and e["action"] == "block" for e in body["entities"])
+
+
+def test_demo_routes_are_absent_in_developer_mode(client) -> None:
+    # Architecture 3.1: only the listed routes exist. The /demo routes belong to the demo profile only.
+    assert client.get("/demo/scenarios").status_code == 404
+    assert client.get("/demo/summary").status_code == 404
+    assert client.post("/demo/scenarios/EN-01/run").status_code == 404

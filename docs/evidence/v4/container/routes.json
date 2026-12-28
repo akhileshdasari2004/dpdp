@@ -1,0 +1,282 @@
+{
+  "checked_utc": "2026-12-28T11:24:17Z",
+  "base": "http://127.0.0.1:8080",
+  "mode": "main",
+  "passed": 34,
+  "total": 34,
+  "checks": [
+    {
+      "name": "GET /health without a key",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "GET /v1/models without a key",
+      "expected_status": 401,
+      "status": 401,
+      "expected_code": "unauthorised",
+      "code": "unauthorised",
+      "pass": true
+    },
+    {
+      "name": "GET /v1/models with the admin key",
+      "expected_status": 403,
+      "status": 403,
+      "expected_code": "forbidden",
+      "code": "forbidden",
+      "pass": true
+    },
+    {
+      "name": "GET /v1/models with the client key",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "POST /v1/chat/completions without a key",
+      "expected_status": 401,
+      "status": 401,
+      "expected_code": "unauthorised",
+      "code": "unauthorised",
+      "pass": true
+    },
+    {
+      "name": "POST /v1/chat/completions with the admin key",
+      "expected_status": 403,
+      "status": 403,
+      "expected_code": "forbidden",
+      "code": "forbidden",
+      "pass": true
+    },
+    {
+      "name": "POST /v1/chat/completions with stream=true",
+      "expected_status": 400,
+      "status": 400,
+      "expected_code": "streaming_not_supported",
+      "code": "streaming_not_supported",
+      "pass": true
+    },
+    {
+      "name": "POST /v1/chat/completions, email in text (mask, 200)",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "POST /v1/chat/completions, card number (block, 422)",
+      "expected_status": 422,
+      "status": 422,
+      "expected_code": null,
+      "code": "blocked_by_policy",
+      "pass": true
+    },
+    {
+      "name": "POST /v1/embeddings is never forwarded",
+      "expected_status": 404,
+      "status": 404,
+      "expected_code": "unsupported_route",
+      "code": "unsupported_route",
+      "pass": true
+    },
+    {
+      "name": "POST /v1/responses is never forwarded",
+      "expected_status": 404,
+      "status": 404,
+      "expected_code": "unsupported_route",
+      "code": "unsupported_route",
+      "pass": true
+    },
+    {
+      "name": "GET /admin/policy without a key",
+      "expected_status": 401,
+      "status": 401,
+      "expected_code": "unauthorised",
+      "code": "unauthorised",
+      "pass": true
+    },
+    {
+      "name": "GET /admin/policy with the client key",
+      "expected_status": 403,
+      "status": 403,
+      "expected_code": "forbidden",
+      "code": "forbidden",
+      "pass": true
+    },
+    {
+      "name": "GET /admin/policy with the admin key",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "GET /admin/policy/versions",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "PUT /admin/policy with invalid YAML",
+      "expected_status": 422,
+      "status": 422,
+      "expected_code": "policy_invalid",
+      "code": "policy_invalid",
+      "pass": true
+    },
+    {
+      "name": "PUT /admin/policy with the current policy (new version)",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "POST /admin/playground/analyze without a key",
+      "expected_status": 401,
+      "status": 401,
+      "expected_code": "unauthorised",
+      "code": "unauthorised",
+      "pass": true
+    },
+    {
+      "name": "POST /admin/playground/analyze with the admin key",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "POST /admin/playground/run with the admin key",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "POST /admin/evaluation/run (dataset withheld)",
+      "expected_status": 409,
+      "status": 409,
+      "expected_code": "evaluation_dataset_withheld",
+      "code": "evaluation_dataset_withheld",
+      "pass": true
+    },
+    {
+      "name": "GET /admin/evaluation/runs",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "POST /admin/evidence/export with end before start",
+      "expected_status": 422,
+      "status": 422,
+      "expected_code": "invalid_range",
+      "code": "invalid_range",
+      "pass": true
+    },
+    {
+      "name": "POST /admin/evidence/export (writes to /app/data)",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "GET /admin/audit",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "GET /ui/index.html (static UI)",
+      "expected_status": 200,
+      "status": 200,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "DELETE /health (method not allowed)",
+      "expected_status": 405,
+      "status": 405,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "GET /no-such-route",
+      "expected_status": 404,
+      "status": 404,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "GET /demo/scenarios with demo mode off",
+      "expected_status": 404,
+      "status": 404,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "chunked request body is refused",
+      "expected_status": 411,
+      "status": 411,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "duplicate Content-Length is refused",
+      "expected_status": 400,
+      "status": 400,
+      "expected_code": null,
+      "code": null,
+      "pass": true
+    },
+    {
+      "name": "non-JSON content type is refused",
+      "expected_status": 415,
+      "status": 415,
+      "expected_code": null,
+      "code": "unsupported_media_type",
+      "pass": true
+    },
+    {
+      "name": "oversize body is refused",
+      "expected_status": 413,
+      "status": 413,
+      "expected_code": null,
+      "code": "request_too_large",
+      "pass": true
+    },
+    {
+      "name": "rate limit applies to the client key",
+      "expected_status": 429,
+      "status": 429,
+      "expected_code": "rate_limited",
+      "code": "rate_limited",
+      "pass": true,
+      "requests_before_429": 38
+    }
+  ]
+}
