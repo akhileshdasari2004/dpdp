@@ -1,8 +1,8 @@
 # GDPR Shield gateway image.
-# STATUS: UNVERIFIED BUILD. No container runtime is installed on the build machine, so this image has not been built
-# or run. Phase 6 corrected the start command: the previous `uvicorn gds.app:app` fails with
-# 'Attribute "app" not found in module "gds.app"' because gds.app exposes the create_app factory, not an app object.
-# The start command below is the package entry point, which was run locally. The Docker build is unverified: no container runtime was available in development.
+# STATUS (2026-12-28): the image BUILDS on arm64 (Colima 0.10.3, Docker 29.5.2, legacy builder).
+# It starts, and it refuses to start the detector without spaCy models: it exits with status 1 and
+# 'Can't find model en_core_web_md'. The gateway's routes have NOT been exercised in the container,
+# because no models are included. See docs/docker-verification.md.
 #
 # Model weights are NOT included. spaCy models have licences that must be reviewed before redistribution
 # (see docs/license-inventory.md; fr_core_news_md is LGPL-LR). The image therefore has no NLP models and
