@@ -5,12 +5,13 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+import phonenumbers
 from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
 from presidio_analyzer.nlp_engine import NlpEngineProvider
 from presidio_analyzer.predefined_recognizers import CreditCardRecognizer
 
 from gds.normalise import normalise_with_map, to_original_span
-from gds.recognizers import LANGUAGES, build_custom_recognizers
+from gds.recognizers import LANGUAGES, build_custom_recognizers, luhn_valid
 
 # Only these entity types are reported. Presidio returns others (URL, DATE_TIME, ...) which we ignore.
 ENTITIES = [
@@ -164,6 +165,45 @@ def strict_credential_spans(normalised: str) -> list[tuple[int, int]]:
     return spans
 
 
+# Uncertain detections (policy uncertain_detections, strict profile only). These are candidates that a validator
+# rejects: a digit run of card length that fails the Luhn check, and a phone-shaped run that the phone library does
+# not accept for the language's region. They are masked, never blocked, so that an ordinary number cannot refuse a
+# request. They score below every validated detection, so an identified value always keeps its own type.
+UNVALIDATED_NUMBER = "UNVALIDATED_NUMBER"
+UNVALIDATED_PHONE = "UNVALIDATED_PHONE"
+UNCERTAIN_SCORE = 0.5
+CARD_LIKE_RE = re.compile(r"(?<![\w+])(?:\d[ \-]?){12,18}\d(?![\w])")
+PHONE_LIKE_RE = re.compile(r"(?<![\w+])\+?\d(?:[ .\-/()]?\d){6,17}(?![\w])")
+DATE_LIKE_RE = re.compile(r"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[./]\d{1,2}[./]\d{2,4}")
+REGION_BY_LANGUAGE = {"en": "GB", "de": "DE", "fr": "FR"}
+
+
+def _phone_is_valid(raw: str, language: str) -> bool:
+    digits = re.sub(r"\D", "", raw)
+    if not 8 <= len(digits) <= 15:
+        return False
+    try:
+        number = phonenumbers.parse(raw, None if raw.lstrip().startswith("+") else REGION_BY_LANGUAGE.get(language, "GB"))
+    except phonenumbers.NumberParseException:
+        return False
+    return phonenumbers.is_valid_number(number)
+
+
+def uncertain_candidates(normalised: str, language: str) -> list[tuple[str, int, int]]:
+    """Return (type, start, end) for card-length digit runs that fail Luhn and phone-shaped runs that fail validation."""
+    out: list[tuple[str, int, int]] = []
+    for m in CARD_LIKE_RE.finditer(normalised):
+        digits = re.sub(r"\D", "", m.group(0))
+        if 13 <= len(digits) <= 19 and not luhn_valid(digits):
+            out.append((UNVALIDATED_NUMBER, m.start(), m.end()))
+    for m in PHONE_LIKE_RE.finditer(normalised):
+        raw = m.group(0)
+        if DATE_LIKE_RE.fullmatch(raw) or _phone_is_valid(raw, language):
+            continue
+        out.append((UNVALIDATED_PHONE, m.start(), m.end()))
+    return out
+
+
 class Detector:
     def __init__(self, entities: list[str] | None = None, ner_model=None) -> None:
         self.entities = list(entities or ENTITIES)
@@ -197,6 +237,7 @@ class Detector:
         allow_list: frozenset[str] = frozenset(),
         thresholds: dict[str, float] | None = None,
         strict_credentials: bool = False,
+        uncertain: bool = False,
     ) -> list[Detection]:
         """`thresholds` overrides `min_score` per entity type (for example, phone numbers without context)."""
         thresholds = thresholds or {}
@@ -276,5 +317,17 @@ class Detector:
                         value=value,
                         language=language,
                     )
+                )
+        if uncertain:
+            for kind, n_start, n_end in uncertain_candidates(normalised, language):
+                start, end = to_original_span(origin, n_start, n_end)
+                value = text[start:end]
+                if value.strip().lower() in allow_list:
+                    continue
+                if any(start < d.end and d.start < end for d in detections):
+                    continue  # a validated or model detection keeps its own type; uncertain candidates only fill gaps
+                detections.append(
+                    Detection(entity_type=kind, start=start, end=end, score=UNCERTAIN_SCORE, value=value,
+                              language=language, source="uncertain")
                 )
         return resolve_overlaps(detections)

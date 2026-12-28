@@ -1,10 +1,10 @@
 {
-  "revision": 5,
-  "created_utc": "2026-12-28T08:33:29Z",
-  "supersedes": "eval/benchmark_manifest_rev4.json (kept unchanged as historical revision 4; the code hash it pins is superseded)",
-  "revision_reason": "Revision 4 pinned the Phase 6 gds/*.py. The v2-hardening branch changes gds/: per-request placeholder nonces, strict credential blocking, provider egress allowlist, framing checks, per-key rate limiting, and an optional alternative NER union (off unless GDS_NER_MODEL_DIR is set). Detection of the standard policy is measured again under this code. Stored results are not overwritten.",
+  "revision": 6,
+  "created_utc": "2026-12-28T10:03:43Z",
+  "supersedes": "eval/benchmark_manifest_rev5.json (kept unchanged as historical revision 5; the code hash it pins is superseded)",
+  "revision_reason": "Revision 5 pinned the v2-hardening gds/*.py. Revision 6 pins the frozen-configuration v4 source: uncertain-candidate detection (UNVALIDATED_NUMBER, UNVALIDATED_PHONE, strict profile only, default off), the policy flag uncertain_detections, and the gateway wiring. The standard profile and its development result are unchanged. docs/frozen-configuration-v4.md records the frozen configuration. Stored results are not overwritten.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "087b4e013b69994a5cd71cdde3d71491a190c74555cf15557c3d03f62fc6d781",
+  "code_sha256": "a4f469f7b3771f92d5e365111fbc86d5c5a712886ed8c54039cacffcc8e597e3",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "policy_file": "policy/policy.yaml",
   "policy_sha256": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
@@ -51,5 +51,7 @@
   "unverified_by_this_manifest": [
     "challenge_v1 and challenge_v1_1 (frozen, separate manifests; run with eval/run_challenge.py)",
     "fresh_v3, heldout_v1, heldout_v2 (separate manifests; run with eval/run_heldout.py)"
-  ]
+  ],
+  "strict_policy_file": "policy/policy-strict.yaml",
+  "strict_policy_sha256": "1dc666b8785bf15d962b14ffbde45009ff9864ad9950474bbc1cc284aa695927"
 }

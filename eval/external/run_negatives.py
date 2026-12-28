@@ -1,7 +1,9 @@
 """Run a detector over the clean negative corpus and report false-positive masking and benign blocks.
 
-Usage: python eval/external/run_negatives.py <negatives.jsonl> <gds|presidio> <out.json>
-For gds, the policy in policy/policy.yaml decides whether a finding would block the request.
+Usage: python eval/external/run_negatives.py <negatives.jsonl> <system> <out.json>
+Systems that wrap the production detector (gds, gds_strict, product_union, product_union_strict) take their policy
+file and detection flags from the policy, as the gateway does: policy/policy.yaml for the standard profile and
+policy/policy-strict.yaml for the strict profile. Other systems only report findings.
 """
 
 from __future__ import annotations
@@ -15,26 +17,31 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval" / "external"))
 
-from run_external import GdsDetector, Hybrid, HybridUnion, NerOnly, VanillaPresidio  # noqa: E402
+from run_external import (GdsDetector, GdsStrictDetector, Hybrid, HybridUnion, NerOnly, ProductUnion,  # noqa: E402
+                          ProductUnionStrict, VanillaPresidio)
 
 SYSTEMS = {"gds": GdsDetector, "presidio": VanillaPresidio, "ner": NerOnly, "hybrid": Hybrid,
-           "hybrid_union": HybridUnion}
+           "hybrid_union": HybridUnion, "product_union": ProductUnion,
+           "gds_strict": GdsStrictDetector, "product_union_strict": ProductUnionStrict}
+POLICY_SYSTEMS = {"gds": "policy.yaml", "product_union": "policy.yaml",
+                  "gds_strict": "policy-strict.yaml", "product_union_strict": "policy-strict.yaml"}
 
 
 def main(corpus: Path, system: str, out: Path) -> None:
     docs = [json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines() if line.strip()]
     detector = SYSTEMS[system]()
     policy = None
-    if system == "gds":  # policy decisions are only defined for the production detector
+    if system in POLICY_SYSTEMS:
         from gds.policy import decide, parse_policy_yaml
-        policy, _ = parse_policy_yaml((ROOT / "policy" / "policy.yaml").read_text(encoding="utf-8"))
+        policy, _ = parse_policy_yaml((ROOT / "policy" / POLICY_SYSTEMS[system]).read_text(encoding="utf-8"))
     flagged, blocked, by_type, by_language = 0, 0, Counter(), Counter()
     flagged_docs = []
     for doc in docs:
-        if system == "gds":
-            found = detector.detector.analyze(doc["text"], doc["language"], min_score=policy.min_score,
-                                              allow_list=policy.normalised_allow_list(),
-                                              thresholds=policy.entity_min_scores)
+        if policy is not None:
+            found = detector.detector.analyze(
+                doc["text"], doc["language"], min_score=policy.min_score,
+                allow_list=policy.normalised_allow_list(), thresholds=policy.entity_min_scores,
+                strict_credentials=policy.strict_credentials, uncertain=policy.uncertain_detections)
             decision = decide(found, policy)
             if decision.blocked:
                 blocked += 1
@@ -46,13 +53,15 @@ def main(corpus: Path, system: str, out: Path) -> None:
             for d in found:
                 by_type[d.entity_type] += 1
             flagged_docs.append({"uid": doc["uid"], "types": sorted({d.entity_type for d in found})})
+    has_policy = policy is not None
     result = {
         "system": system,
+        "policy_file": POLICY_SYSTEMS.get(system),
         "documents": len(docs),
         "documents_with_any_supported_finding": flagged,
         "false_positive_masking_rate": round(flagged / len(docs), 4),
-        "documents_blocked_by_policy": blocked if system == "gds" else None,
-        "benign_block_rate": round(blocked / len(docs), 4) if system == "gds" else None,
+        "documents_blocked_by_policy": blocked if has_policy else None,
+        "benign_block_rate": round(blocked / len(docs), 4) if has_policy else None,
         "findings_by_type": dict(by_type),
         "documents_flagged_by_language": dict(by_language),
         "flagged_document_ids": flagged_docs,

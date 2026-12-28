@@ -29,6 +29,9 @@ class Policy(BaseModel):
     # When true, credential-shaped strings (known key prefixes, or key=value with a secret-like key) are detected
     # without the entropy filter, so low-entropy test keys are blocked too. Strict profile only.
     strict_credentials: bool = False
+    # When true, card-length digit runs that fail the Luhn check and phone-shaped runs that fail validation are
+    # masked as UNVALIDATED_NUMBER and UNVALIDATED_PHONE. Strict profile only; they are never blocked.
+    uncertain_detections: bool = False
 
     def action_for(self, entity_type: str) -> Action:
         return self.entities.get(entity_type, self.default_action)

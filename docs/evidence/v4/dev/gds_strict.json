@@ -1,0 +1,223 @@
+{
+  "system": "gds_strict",
+  "split": "dev",
+  "model_load_seconds": null,
+  "peak_rss_mb_after_run": 684.1,
+  "dataset_sha256": "0dd6f566a4e5a04a55088da086442f27aa15e4e78f3155b8ca930baae621724c",
+  "documents": 600,
+  "languages": [
+    "de",
+    "en",
+    "fr"
+  ],
+  "supported_types": [
+    "PERSON",
+    "LOCATION",
+    "EMAIL_ADDRESS",
+    "PHONE_NUMBER",
+    "CREDIT_CARD"
+  ],
+  "label_mismatches_in_offsets": 0,
+  "exact_micro": {
+    "gold": 1902,
+    "predicted": 2185,
+    "true_positive": 1058,
+    "precision": 0.4842,
+    "recall": 0.5563,
+    "f1": 0.5177
+  },
+  "exact_macro_f1": 0.501,
+  "lenient_iou05_micro": {
+    "gold": 1902,
+    "predicted": 2185,
+    "true_positive": 1260,
+    "precision": 0.5767,
+    "recall": 0.6625,
+    "f1": 0.6166
+  },
+  "lenient_iou05_macro_f1": 0.5831,
+  "per_type_exact": {
+    "CREDIT_CARD": {
+      "gold": 131,
+      "predicted": 8,
+      "true_positive": 7,
+      "precision": 0.875,
+      "recall": 0.0534,
+      "f1": 0.1007
+    },
+    "EMAIL_ADDRESS": {
+      "gold": 362,
+      "predicted": 363,
+      "true_positive": 359,
+      "precision": 0.989,
+      "recall": 0.9917,
+      "f1": 0.9903
+    },
+    "LOCATION": {
+      "gold": 516,
+      "predicted": 572,
+      "true_positive": 198,
+      "precision": 0.3462,
+      "recall": 0.3837,
+      "f1": 0.364
+    },
+    "PERSON": {
+      "gold": 622,
+      "predicted": 625,
+      "true_positive": 336,
+      "precision": 0.5376,
+      "recall": 0.5402,
+      "f1": 0.5389
+    },
+    "PHONE_NUMBER": {
+      "gold": 271,
+      "predicted": 347,
+      "true_positive": 158,
+      "precision": 0.4553,
+      "recall": 0.583,
+      "f1": 0.5113
+    },
+    "UNVALIDATED_NUMBER": {
+      "gold": 0,
+      "predicted": 159,
+      "true_positive": 0,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null
+    },
+    "UNVALIDATED_PHONE": {
+      "gold": 0,
+      "predicted": 111,
+      "true_positive": 0,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null
+    }
+  },
+  "per_language_exact": {
+    "de": {
+      "gold": 645,
+      "predicted": 787,
+      "true_positive": 409,
+      "precision": 0.5197,
+      "recall": 0.6341,
+      "f1": 0.5712
+    },
+    "en": {
+      "gold": 709,
+      "predicted": 680,
+      "true_positive": 348,
+      "precision": 0.5118,
+      "recall": 0.4908,
+      "f1": 0.5011
+    },
+    "fr": {
+      "gold": 548,
+      "predicted": 718,
+      "true_positive": 301,
+      "precision": 0.4192,
+      "recall": 0.5493,
+      "f1": 0.4755
+    }
+  },
+  "leakage_supported_spans": {
+    "gold": 1902,
+    "whole_value_not_covered": 442,
+    "no_overlap": 274,
+    "partial_only": 168,
+    "whole_value_leak_rate": 0.2324,
+    "no_overlap_rate": 0.1441,
+    "per_language_not_covered_rate": {
+      "de": 0.1674,
+      "en": 0.299,
+      "fr": 0.2226
+    }
+  },
+  "unsupported_gold_labels_not_scored": {
+    "AGE": 215,
+    "BUILDINGNUM": 208,
+    "DATE": 565,
+    "DRIVERLICENSENUM": 112,
+    "GENDER": 106,
+    "IDCARDNUM": 132,
+    "PASSPORTNUM": 85,
+    "SEX": 104,
+    "SOCIALNUM": 114,
+    "TAXNUM": 103,
+    "TITLE": 312,
+    "ZIPCODE": 210
+  },
+  "unsupported_coverage_by_label": {
+    "AGE": {
+      "gold": 215,
+      "covered": 0,
+      "covered_rate": 0.0
+    },
+    "BUILDINGNUM": {
+      "gold": 208,
+      "covered": 69,
+      "covered_rate": 0.3317
+    },
+    "DATE": {
+      "gold": 565,
+      "covered": 0,
+      "covered_rate": 0.0
+    },
+    "DRIVERLICENSENUM": {
+      "gold": 112,
+      "covered": 70,
+      "covered_rate": 0.625
+    },
+    "GENDER": {
+      "gold": 106,
+      "covered": 19,
+      "covered_rate": 0.1792
+    },
+    "IDCARDNUM": {
+      "gold": 132,
+      "covered": 0,
+      "covered_rate": 0.0
+    },
+    "PASSPORTNUM": {
+      "gold": 85,
+      "covered": 0,
+      "covered_rate": 0.0
+    },
+    "SEX": {
+      "gold": 104,
+      "covered": 21,
+      "covered_rate": 0.2019
+    },
+    "SOCIALNUM": {
+      "gold": 114,
+      "covered": 86,
+      "covered_rate": 0.7544
+    },
+    "TAXNUM": {
+      "gold": 103,
+      "covered": 59,
+      "covered_rate": 0.5728
+    },
+    "TITLE": {
+      "gold": 312,
+      "covered": 44,
+      "covered_rate": 0.141
+    },
+    "ZIPCODE": {
+      "gold": 210,
+      "covered": 8,
+      "covered_rate": 0.0381
+    }
+  },
+  "uncertain_predictions": {
+    "predicted": 270,
+    "overlapping_any_gold": 270,
+    "useful_rate": 1.0
+  },
+  "latency_ms": {
+    "p50": 8.54,
+    "p95": 19.96,
+    "mean": 10.06,
+    "docs_per_second": 99.37
+  }
+}
