@@ -1,0 +1,10 @@
+Build of gds-shield:v4.0.0-rc.2 (recorded 2026-12-28)
+Context: git write-tree of the staged release tree, exported with git archive (see image-tree.txt for the copied paths).
+Command: docker build -t gds-shield:v4.0.0-rc.2 .  (legacy builder)
+Image ID: sha256:514eeb6314abd4441242b7fe15efd2ef4719993e1518089a8a2cca3768b5beb0
+Size reported by docker images: 584MB
+Daemon: 29.5.2, Ubuntu 24.04.4 LTS
+Build log final lines:
+ ---> 514eeb6314ab
+Successfully built 514eeb6314ab
+Successfully tagged gds-shield:v4.0.0-rc.2

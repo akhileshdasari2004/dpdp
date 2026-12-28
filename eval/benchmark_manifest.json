@@ -1,8 +1,8 @@
 {
-  "revision": 9,
-  "created_utc": "2026-12-28T13:22:06Z",
-  "supersedes": "eval/benchmark_manifest_rev8.json (kept unchanged as historical revision 8; earlier revisions are kept as files)",
-  "revision_reason": "Revision 9 adds the untouched external holdout v6 (docs/holdout-v6-protocol.md, docs/holdout-v6-results.md) and records release candidate v4.0.0-rc.1: a container that installs the pins in requirements.lock.txt. No file under gds/ or policy/ changed since revision 8. code_sha256, detection_core_sha256 and both policy hashes are identical to revision 8.",
+  "revision": 10,
+  "created_utc": "2026-12-28T13:48:23Z",
+  "supersedes": "eval/benchmark_manifest_rev9.json (kept unchanged as historical revision 9; earlier revisions are kept as files)",
+  "revision_reason": "Release candidate v4.0.0-rc.2. Runtime-only lock, separate development and models locks, the Apache-2.0 licence decision, a regenerated notices file, and an image rebuilt from the release source tree. No file under gds/ or policy/ changed, so code_sha256, detection_core_sha256 and the policy hashes are the revision 8 values.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
   "code_sha256": "c8f9a3dc0a895855cad7a8afc074d750f4f0424d82b5aa766f3a4e7b63223888",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
@@ -63,16 +63,19 @@
   },
   "dependency_versions_recorded_by": "eval/reproduce.py (importlib.metadata) in each output record",
   "container_dependencies": {
-    "image": "gds-shield:v4.0.0-rc.1",
-    "image_id": "sha256:a45e407c9231b50cc9d8cfe51ced2d7a93ecb955dc4e82a3731a02c65d33948c",
-    "install": "requirements.lock.txt: 70 pins installed with --no-deps; the three spaCy model URL lines are removed first; pip check run after install",
-    "pins_installed": 70,
-    "pip_freeze": "docs/evidence/v6/container/pip-freeze-rc1.txt",
+    "image": "gds-shield:v4.0.0-rc.2",
+    "image_id": "sha256:514eeb6314abd4441242b7fe15efd2ef4719993e1518089a8a2cca3768b5beb0",
+    "build_record": "docs/evidence/rc2/build-summary.txt",
+    "source_tree_record": "docs/evidence/rc2/image-tree.txt (tree ids of the paths the Dockerfile copies)",
+    "install": "requirements.lock.txt (67 runtime pins) installed with --no-deps; the runtime lock has no model URL lines, so nothing is filtered; pip check run after install",
+    "pins_installed": 67,
+    "pip_freeze": "docs/evidence/rc2/container/pip-freeze-rc2.txt (67 pins plus the project package)",
+    "pip_check": "docs/evidence/rc2/container/pip-check-rc2.txt",
     "models_in_image": "none",
     "previous_image": {
-      "image": "gds-shield:detection-v4",
-      "image_id": "sha256:5f0e8636dcb90b46165e37ac24fb1bc3493dc224a29cbf0fa348447853dae88c",
-      "install": "pip install . (unpinned lower bounds); historical, kept"
+      "image": "gds-shield:v4.0.0-rc.1",
+      "image_id": "sha256:a45e407c9231b50cc9d8cfe51ced2d7a93ecb955dc4e82a3731a02c65d33948c",
+      "install": "requirements.lock.txt of rc.1: 70 pins including pytest, with the three model URL lines filtered out; historical, kept"
     }
   },
   "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev4_2026-12-22.json",
@@ -111,7 +114,10 @@
     "reviewer harness (named gds_reviewer_smoke.py and gds_reviewer_baseline.json in docs/acceptance-report-v2.md): no file in the repository history, the working tree or Spotlight",
     "reviewer harness: no files were supplied for v4.0.0-rc.1; no commit on any branch contains a file with 'reviewer' in its path, so the criterion stays unverified",
     "container tests for v4.0.0-rc.1 ran on arm64 under Colima only; amd64 and Linux were not tested",
-    "the ML profile was measured in an environment outside the release lock file (torch 2.16.0, transformers 4.57.6 from requirements-optional-ner.txt)"
+    "the ML profile was measured in an environment outside the release lock file (torch 2.16.0, transformers 4.57.6 from requirements-optional-ner.txt)",
+    "The container image was built and checked on arm64 under Colima only. No amd64 or Linux host was tested.",
+    "The independent reviewer harness has not been supplied or run. The reviewer criterion is unverified.",
+    "The owner's right to license the project's own code under Apache-2.0 is not verified by this manifest."
   ],
   "strict_policy_note": "policy/policy-strict.yaml",
   "detection_core_sha256": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
@@ -127,11 +133,12 @@
   "detection_core_unchanged_in_revision_8": true,
   "detection_core_method": "sha256 over each listed file: the path as listed, then the file bytes, in list order (verified against the revision 7 value)",
   "release_candidate": {
-    "version": "v4.0.0-rc.1",
+    "version": "v4.0.0-rc.2",
     "package_version": "0.1.0 (unchanged, so the code hash stays at revision 8)",
-    "branch": "release-candidate-v4",
-    "tag": "v4.0.0-rc.1 (annotated; see the release notes)",
-    "release_notes": "docs/release-notes-v4.0.0-rc.1.md"
+    "branch": "release-candidate-v4-rc2",
+    "tag": "v4.0.0-rc.2 (annotated; points at the release commit, see the release notes)",
+    "release_notes": "docs/release-notes-v4.0.0-rc.2.md",
+    "previous_candidate": "v4.0.0-rc.1 (tag not moved; its image and notes are unchanged)"
   },
   "external_holdout_v6": {
     "protocol": "docs/holdout-v6-protocol.md",
@@ -223,5 +230,32 @@
       "PYTHONPATH=<repo> GDS_NER_MODEL_DIR=<model-dir> python eval/external/run_external.py <data-dir> <gds|gds_strict|product_union|product_union_strict> holdout_v6 <out.json>",
       "python eval/external/run_negatives.py <data-dir>/negatives.jsonl <system> <out.json>"
     ]
+  },
+  "dependency_locks": {
+    "requirements.lock.txt": {
+      "purpose": "runtime; the container image",
+      "pins": 67,
+      "sha256": "cbc41d6bbeeceebdc2d9523537c2522ac75a22113bba1911e90722cf01e86f01"
+    },
+    "requirements-dev.lock.txt": {
+      "purpose": "development, tests and CI tools (includes every runtime pin at the same version)",
+      "pins": 88,
+      "sha256": "4a7946f22519be4de659eae47bc3dd2c8307a93ca8fb449ff6d158c32029833b"
+    },
+    "requirements-models.lock.txt": {
+      "purpose": "spaCy models by release URL and SHA-256; not in the image",
+      "entries": 3,
+      "sha256": "819f44ae5e7d5c90c8290ba2e6d7da9ee93ea52d6fd46e8f4805363457f5390f"
+    },
+    "requirements-dev.in": {
+      "purpose": "input for requirements-dev.lock.txt",
+      "sha256": "4dc190ba745f87b128bbc6e61baf36859c0712fa0b9440a52663936f472d9474"
+    },
+    "regeneration": "see the header of each lock file"
+  },
+  "licence": {
+    "project": "Apache-2.0 (owner decision D2, 2026-12-28); LICENSE compared byte for byte with apache.org",
+    "table_script": "eval/licence_table.py",
+    "records": "docs/evidence/rc2/locks/licence-runtime.md, docs/evidence/rc2/locks/licence-models.md"
   }
 }

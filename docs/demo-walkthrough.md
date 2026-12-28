@@ -85,11 +85,10 @@ Run these from the repository folder. Use your own keys; do not paste them into 
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/pip install -r requirements.lock.txt
+.venv/bin/pip install -r requirements.lock.txt -r requirements-models.lock.txt
 ```
 
-The lock file downloads the spaCy models from GitHub. That step needs network access and was not run in Phase 6, so the
-install is NOT VERIFIED on a fresh machine.
+The models lock file downloads the spaCy models from GitHub, so the install needs network access. On 2026-12-28 both lock files were installed into fresh environments created with uv on macOS arm64, and the test suite passed there (360 passed, 6 skipped). That is not a test on a fresh machine.
 
 Restricted public-demo profile (port 8090):
 

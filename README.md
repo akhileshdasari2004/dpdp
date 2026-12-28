@@ -43,26 +43,45 @@ The full steps, including the two keys you have to create, are in [docs/quick-st
 
 ```bash
 python3.12 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.lock.txt
+pip install -r requirements.lock.txt -r requirements-models.lock.txt
 pip install -e . --no-deps
 export GDS_CLIENT_API_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(32))')"
 export GDS_ADMIN_API_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(32))')"
 python -m gds   # listens on 127.0.0.1:8080
 ```
 
-The lock file pins the spaCy models to their release URLs. I do not redistribute the models. The French model, `fr_core_news_md`, is LGPL-LR, and the notes are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+`requirements.lock.txt` pins the 67 runtime packages the gateway needs. `requirements-models.lock.txt` pins the three spaCy language models by release URL and SHA-256. The container image contains the runtime pins only, and the models are supplied from outside it. `requirements-dev.lock.txt` adds pytest and the CI security tools. To run the tests:
 
-### Optional detector
+```bash
+pip install -r requirements-dev.lock.txt -r requirements-models.lock.txt
+pytest
+```
 
-`GDS_NER_MODEL_DIR` enables a second detector for person and place names. It needs `requirements-optional-ner.txt` (torch and transformers) and a local copy of the model. I did not bundle the model, and the default install does not change. See [docs/optional-ml-model.md](docs/optional-ml-model.md) for installation, licence, resource use and failure behaviour.
+I do not redistribute the models. The French model, `fr_core_news_md`, is LGPL-LR, and the notes are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-The frozen strict configuration needs it. Its training data has terms that may restrict some uses, and I have not resolved that. The licence status is in [docs/license-inventory.md](docs/license-inventory.md). The measured effect is in the results below.
+### Optional detector (experimental, disabled by default)
 
-### Detection v4
+Setting `GDS_PROFILE=ml` together with `GDS_NER_MODEL_DIR` enables a second detector for person and place names. It is experimental and off by default: the default profile is `strict`, and it does not load the model. The optional path needs `requirements-optional-ner.txt` (torch and transformers) and a local copy of the model. I do not ship or redistribute the model. Its training-data terms are unresolved (threat T-79), so it stays experimental until they are. See [docs/optional-ml-model.md](docs/optional-ml-model.md) for installation, licence, resource use and failure behaviour.
 
-The frozen configuration is the strict profile with the optional model attached. I chose it on the development split with a rule written in advance, and I measured it once on a new 600-document holdout. The details, including what I changed along the way, are in [docs/detection-v4-report.md](docs/detection-v4-report.md) and [docs/frozen-configuration-v4.md](docs/frozen-configuration-v4.md).
+The enhanced configuration, which is the optional model with the strict policy, is the only measured configuration that uses it. Its results are in the v6 table below.
 
-| Holdout (600 documents, untouched) | Default | Frozen (strict + optional model) |
+### Latest untouched holdout (v6)
+
+Holdout v6 is a 600-document external sample, drawn after the v4 and v5 samples, with no overlap with any earlier sample. I measured each configuration once. The pre-declared criteria are in [docs/holdout-v6-protocol.md](docs/holdout-v6-protocol.md), and the full results are in [docs/holdout-v6-results.md](docs/holdout-v6-results.md).
+
+| Configuration (600 documents, 1,773 supported spans) | Whole-value leakage | Exact precision | Exact F1 | Benign texts blocked (of 120) |
+|---|---|---|---|---|
+| Standard profile (compatibility) | 32.26% | 0.5332 | 0.5450 | 0 |
+| Strict profile (default) | 23.24% | 0.4734 | 0.5119 | 0 |
+| Enhanced: optional model with the strict policy (experimental) | 13.65% | 0.4748 | 0.5465 | 0 |
+
+The default profile leaves 23.24% of supported spans uncovered on this sample. That is a reduction, not a solution. The strict profile flags 16 of the 120 clean texts, and the standard profile flags 11.
+
+### Detection v4 (historical holdout, kept for the record)
+
+The v4 frozen configuration was the strict profile with the optional model attached. I chose it on the development split with a rule written in advance, and I measured it once on a new 600-document holdout. The details, including what I changed along the way, are in [docs/detection-v4-report.md](docs/detection-v4-report.md) and [docs/frozen-configuration-v4.md](docs/frozen-configuration-v4.md).
+
+| Holdout v4 (600 documents, untouched) | Default | Frozen (strict + optional model) |
 |---|---|---|
 | Whole-value leakage, supported spans | 32.2% | 13.8% |
 | Complete miss | 23.8% | 2.6% |
@@ -137,7 +156,7 @@ The small model sometimes drops the brackets around a placeholder, or writes its
 
 ### Tests
 
-On 2026-12-28 the full suite passed in a fresh environment built from the lock file: 360 passed, 6 skipped. The six skips need the withheld `synthetic_v1` dataset.
+On 2026-12-28 the full suite passed in a fresh environment built from `requirements-dev.lock.txt` and `requirements-models.lock.txt`: 360 passed, 6 skipped. The six skips need the withheld `synthetic_v1` dataset.
 
 ## Known gaps
 
@@ -146,11 +165,11 @@ On 2026-12-28 the full suite passed in a fresh environment built from the lock f
 - Names and places in provider replies are not redacted under the standard profile. The default strict profile redacts them.
 - A low-entropy key-shaped string is forwarded under the standard profile. The default strict profile blocks it.
 - Phone numbers that fail format validation are missed.
-- The optional model has a licence question that I have not resolved, and it adds a large dependency set.
+- The optional model is experimental and off by default. Its training-data terms are unresolved, and it adds a large dependency set.
 - DNS rebinding is not handled by the provider allowlist.
 - The rate limiter is in memory, so it is per process.
-- The release candidate image (`gds-shield:v4.0.0-rc.1`) is built from `requirements.lock.txt` and runs on an arm64 Mac under Colima. It refuses to start without spaCy models. With the models mounted from outside the image, the strict default passes all 34 main route checks and 4 profile checks, demo mode passes all 6 demo checks, and the standard profile passes its 4 profile checks. I have not run it on amd64 or on Linux. See [docs/release-notes-v4.0.0-rc.1.md](docs/release-notes-v4.0.0-rc.1.md), [docs/docker-verification.md](docs/docker-verification.md) and [docs/model-provisioning.md](docs/model-provisioning.md).
-- A `LICENSE` file (Apache-2.0 text) has been tracked since the initial commit, although the project licence decision (D2) is still open. See item L-8 in [docs/license-inventory.md](docs/license-inventory.md).
+- The release candidate image (`gds-shield:v4.0.0-rc.2`) installs its 67 runtime pins from `requirements.lock.txt`. It contains no spaCy models and refuses to start without them, so the models are mounted from outside the image. It has been built and checked on an arm64 Mac under Colima only. I have not run it on amd64 or on Linux. Check results and limitations are in [docs/release-notes-v4.0.0-rc.2.md](docs/release-notes-v4.0.0-rc.2.md), [docs/docker-verification.md](docs/docker-verification.md) and [docs/model-provisioning.md](docs/model-provisioning.md).
+- Third-party licence evidence comes from package metadata and the licence files installed with each package. Re-check it before any public release. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - I tuned against the development set. The challenge set and two diagnostic sets are not independent of me.
 - I withheld the datasets from this release. They contain key-shaped strings I have not reviewed for publication, and one challenge set has defective card values.
 - Evidence exports state their own limitations. They are not a legal assessment.
@@ -182,7 +201,7 @@ docs/         architecture, threat model, benchmark summary, quick start, licenc
 
 ## Licence
 
-Apache License 2.0. The [LICENSE](LICENSE) file is the unmodified official text. Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This repository contains no model weights.
+The project is licensed under the Apache License 2.0. The owner decided this for release candidate v4.0.0-rc.2 (decision D2). The [LICENSE](LICENSE) file is the unmodified official text. Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This repository contains no model weights.
 
 ## Feedback
 

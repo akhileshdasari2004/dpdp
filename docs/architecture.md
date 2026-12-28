@@ -338,8 +338,7 @@ Writes go to 0600 files in a 0700 directory. A failed write removes both partial
 ### 10.4 Container start
 
 The Dockerfile starts the package entry point (`python -m gds`) with `GDS_BIND=0.0.0.0` set inside the container.
-The image is not built in this environment, so it is NOT VERIFIED. `requirements.lock.txt` pins the Python dependencies
-and the spaCy model URLs with hashes; a fresh install was not run (NOT VERIFIED).
+The release image `gds-shield:v4.0.0-rc.2` was built and checked on 2026-12-28 (arm64, Colima); see `docs/release-notes-v4.0.0-rc.2.md`. It installs the 67 runtime pins in `requirements.lock.txt` with `--no-deps`. The spaCy models are supplied from outside the image, and the spaCy model wheels are pinned by URL and SHA-256 in `requirements-models.lock.txt`.
 
 ### 10.5 Revised data-flow note
 
@@ -399,4 +398,4 @@ client ──► framing checks (411 / 400 bad_framing / 415 / 413)
 ### 11.3 Deployment notes
 
 - The core dependency set is unchanged. The optional model needs `requirements-optional-ner.txt` (torch 2.16.0, transformers 4.57.6, both tested) and a local copy of the model directory.
-- Docker: the image has not been built in Phase 7, because no container runtime is installed (see `docs/release-validation-v3.md`).
+- Docker: the image has not been built in Phase 7, because no container runtime is installed (see `docs/release-validation-v3.md`). Later builds are recorded in the release notes for each release candidate.
