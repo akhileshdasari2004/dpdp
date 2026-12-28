@@ -82,6 +82,44 @@ ANCHORED_TYPES = frozenset({
 })
 
 
+# Honorifics and greetings are not part of a person's name in the gold labels (for example "Dr Sofce Manzanares",
+# "Hallo Guglielmina"). They are removed from the start of a PERSON span only.
+PERSON_PREFIX = re.compile(
+    r"^(?:(?:mr|mrs|ms|dr|prof|fr|sen|bgm|herr|frau|hallo|hi|hello|dear|sehr|geehrte[rn]?|liebe[rn]?|guten|"
+    r"tag|morgen|meister|sir|madam|madame|mme|mlle|monsieur|sr|mag|ing|bonjour|salut|cher|chère|gentile|signor)"
+    r"\.?\s+)+",
+    re.IGNORECASE,
+)
+
+
+def _trim_model_span(text: str, start: int, end: int) -> tuple[int, int] | None:
+    """Trim whitespace-separated tokens that contain digits from both ends of a spaCy span.
+
+    A model often joins a place or name to a house number ("Pfifenrain 5"). The digits are not part of the
+    name, so they are dropped. A digit inside the span, between letters, marks an identifier, so the span
+    is rejected. Returns None when no letters remain.
+    """
+    tokens = [(m.start() + start, m.end() + start) for m in re.finditer(r"\S+", text[start:end])]
+    while tokens and any(c.isdigit() for c in text[tokens[0][0]:tokens[0][1]]):
+        tokens.pop(0)
+    while tokens and any(c.isdigit() for c in text[tokens[-1][0]:tokens[-1][1]]):
+        tokens.pop()
+    if not tokens:
+        return None
+    if any(any(c.isdigit() for c in text[a:b]) for a, b in tokens):
+        return None
+    if not any(c.isalpha() for c in text[tokens[0][0]:tokens[-1][1]]):
+        return None
+    return tokens[0][0], tokens[-1][1]
+
+
+def _skip_person_prefix(text: str, start: int, end: int) -> int:
+    match = PERSON_PREFIX.match(text[start:end])
+    if not match:
+        return start
+    return start + match.end()
+
+
 def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
     """Keep one span per region. Anchored identifiers beat NER and generic hits; then score, then length.
 
@@ -151,9 +189,19 @@ class Detector:
         for result in raw:
             if result.score < thresholds.get(result.entity_type, min_score):
                 continue
-            if result.entity_type in NER_TYPES and not any(c.isalpha() for c in normalised[result.start:result.end]):
-                continue  # a name, place or organisation has letters; digit-only NER spans are errors
-            start, end = to_original_span(origin, result.start, result.end)
+            ner_start = result.start
+            from_model = str((result.recognition_metadata or {}).get("recognizer_name", "")).startswith("Spacy")
+            ner_end = result.end
+            if from_model and result.entity_type in NER_TYPES:
+                trimmed = _trim_model_span(normalised, result.start, result.end)
+                if trimmed is None:
+                    continue  # no letters, or a digit inside the name: an identifier, not a name
+                ner_start, ner_end = trimmed
+                if result.entity_type == "PERSON":
+                    ner_start = _skip_person_prefix(normalised, ner_start, ner_end)
+                    if ner_start >= ner_end:
+                        continue
+            start, end = to_original_span(origin, ner_start, ner_end)
             value = text[start:end]
             if value.strip().lower() in allow_list:
                 continue

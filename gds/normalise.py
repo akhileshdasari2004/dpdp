@@ -9,6 +9,9 @@ from __future__ import annotations
 import unicodedata
 
 ZERO_WIDTH = frozenset({"\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"})
+# Non-breaking, figure and en dashes are common in pasted text. NFKC leaves U+2010 to U+2012 unchanged, so a
+# word such as "Event‑Buch" split into two tokens. Each maps to one ASCII hyphen, so offsets are preserved.
+DASH_VARIANTS = frozenset({"\u2010", "\u2011", "\u2012"})
 
 
 def normalise_with_map(text: str) -> tuple[str, list[int]]:
@@ -17,6 +20,10 @@ def normalise_with_map(text: str) -> tuple[str, list[int]]:
     origin: list[int] = []
     for index, char in enumerate(text):
         if char in ZERO_WIDTH:
+            continue
+        if char in DASH_VARIANTS:
+            out.append("-")
+            origin.append(index)
             continue
         for normalised in unicodedata.normalize("NFKC", char):
             out.append(normalised)

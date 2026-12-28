@@ -20,6 +20,7 @@ Coverage is deliberately limited:
 
 from __future__ import annotations
 
+import datetime
 import re
 
 import phonenumbers
@@ -219,7 +220,7 @@ SEP = r"[ .\-\u00a0]?"  # optional separator between digit groups (NBSP is also 
 
 # Context words are matched case-insensitively; the value part stays case-sensitive where it matters.
 DOB_CONTEXT = (
-    r"(?i:date\s+of\s+birth|date\s+de\s+naissance|geburtsdatum|geboren\s+am|geb\.?\s*am|geb\.|born\s+on|born|"
+    r"(?i:date\s+of\s+birth|date\s+de\s+naissance|geburtsdatum|geb\.?-?\s*datum|geboren\s+am|geb\.?\s*am|geb\.|born\s+on|born|"
     r"n[ée]e?\s+le|dob|d\.o\.b\.?|geboortedatum|fecha\s+de\s+nacimiento)"
 )
 TAX_CONTEXT = (
@@ -318,6 +319,10 @@ POSTCODE_CITY_DE_FR = (
     r"\b(?P<value>\d{5}\s+(?!(?:Euro|EUR|USD|Dollar|Franken|Prozent|Uhr|Stück|Mal|Tage|Jahre)\b)"
     r"[A-ZÄÖÜÀ-Ý][A-Za-zÀ-ÿäöüß\-]+(?:\s[A-ZÄÖÜÀ-Ý][A-Za-zÀ-ÿäöüß\-]+)?)\b"
 )
+# Four-digit postcodes (Switzerland, Austria, Belgium) followed by a locality. Only the locality is the span.
+POSTCODE4_CITY = (
+    r"(?<![\d.,])\d{4}\s+(?P<value>[A-ZÄÖÜÀ-Ý][A-Za-zÀ-ÿäöüß\-]+(?:\s[A-ZÄÖÜÀ-Ý][A-Za-zÀ-ÿäöüß\-]+)?)(?![\wÀ-ÿ])"
+)
 UK_POSTCODE = r"\b(?P<value>[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2})\b"
 
 # Major European cities. Used only as a LOCATION hint; a city written in a sentence that NER labels as an
@@ -334,8 +339,12 @@ GAZETTEER = r"(?<![\wÀ-ÿ])(?P<value>" + CITY_GAZETTEER + r")(?![\wÀ-ÿ])"
 
 # Written dates of birth ("geboren am 14. März 1985", "né le 14 mars 1985", "born on 14 March 1985").
 WRITTEN_DOB = (
-    r"\s*[:=]?\s*(?P<value>\d{1,2}(?:er)?\.?\s+" + MONTHS + r"\s+\d{4}|" + MONTHS + r"\s+\d{1,2},?\s+\d{4})\b"
+    r"\s*[:=]?\s*(?:(?i:le|am|on|le\s+jour)\s+)?(?P<value>\d{1,2}(?:er)?\.?\s+" + MONTHS + r"\s+\d{4}|" + MONTHS + r"\s+\d{1,2},?\s+\d{4})\b"
 )
+# Numeric dates after a DOB context word: 07/09/1992, 17.02.1988, 17-02-1988, 1992-09-07. The context word is
+# required. A bare numeric date is not a date of birth.
+NUMERIC_DATE = r"(?P<value>\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2})(?!\d)"
+NUMERIC_DOB = r"\s*(?:(?i:is|ist|est)\s+)?[:=]?\s*(?:(?i:le)\s+)?" + NUMERIC_DATE
 WRITTEN_DOB_SUFFIX = (
     r"(?P<value>\d{1,2}(?:er)?\.?\s+" + MONTHS + r"\s+\d{4})\s+(?i:geboren|né|née|born)\b"
 )
@@ -382,6 +391,24 @@ PERSON_NAME = r"(?P<value>[A-ZÄÖÜÀ-Ý][\w'’\-]+(?:\s+[A-ZÄÖÜÀ-Ý][\w'�
 PERSON_ANCHORED = PERSON_CONTEXT + r"(?:\s+(?i:name|heißt|heisst|s'appelle|is|ist|est))?\s*[:,]?\s*" + PERSON_NAME
 
 
+def numeric_dob_valid(value: str) -> bool:
+    """Accept only dates that exist: day 1 to 31, month 1 to 12, and a year from 1900 to 2100."""
+    parts = re.split(r"[./-]", value)
+    if len(parts) != 3:
+        return False
+    if len(parts[0]) == 4:  # yyyy-mm-dd
+        year, month, day = parts
+    else:  # dd?mm?yyyy
+        day, month, year = parts
+    if len(year) == 2:  # two-digit years: check day and month only
+        return 1 <= int(day) <= 31 and 1 <= int(month) <= 12
+    try:
+        datetime.date(int(year), int(month), int(day))  # rejects 31 February and similar
+    except ValueError:
+        return False
+    return 1900 <= int(year) <= 2100
+
+
 def build_custom_recognizers() -> list[EntityRecognizer]:
     """Recognizers registered for every supported language (identifiers are language-independent)."""
     specs: list[EntityRecognizer] = []
@@ -400,12 +427,17 @@ def build_custom_recognizers() -> list[EntityRecognizer]:
         specs.append(SpanRegexRecognizer("LOCATION", STREET_EN, score=0.9, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", POSTCODE_CITY_DE_FR, score=0.9, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", UK_POSTCODE, score=0.9, language=language))
+        specs.append(SpanRegexRecognizer("LOCATION", POSTCODE4_CITY, score=0.8, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", GAZETTEER, score=0.9, language=language))
         specs.append(SpanRegexRecognizer(
             "DATE_OF_BIRTH", DOB_CONTEXT + WRITTEN_DOB, score=0.8, language=language, flags=re.IGNORECASE,
         ))
         specs.append(SpanRegexRecognizer(
             "DATE_OF_BIRTH", WRITTEN_DOB_SUFFIX, score=0.75, language=language, flags=re.IGNORECASE,
+        ))
+        specs.append(SpanRegexRecognizer(
+            "DATE_OF_BIRTH", DOB_CONTEXT + NUMERIC_DOB, score=0.75, language=language, flags=re.IGNORECASE,
+            validator=numeric_dob_valid,
         ))
         specs.append(SpanRegexRecognizer(
             "CREDIT_CARD", CARD_NUMBER, score=0.9, language=language, validator=card_number_valid,
@@ -433,7 +465,7 @@ def build_custom_recognizers() -> list[EntityRecognizer]:
         specs.append(SpanRegexRecognizer(
             "DATE_OF_BIRTH",
             DOB_CONTEXT + r"\s*[:=]?\s*(?P<value>\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2})\b",
-            score=0.7, language=language,
+            score=0.7, language=language, validator=numeric_dob_valid,
         ))
         specs.append(SpanRegexRecognizer(
             "NL_BSN",

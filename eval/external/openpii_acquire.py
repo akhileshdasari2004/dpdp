@@ -1,0 +1,140 @@
+"""Acquire a fixed, capped, deterministic sample of ai4privacy/pii-masking-openpii-1m (validation split).
+
+Why this design:
+- The file is 920 MB and is sorted by language in large blocks, so a random sample would need the whole file.
+- The download is capped: fixed byte windows of WINDOW_BYTES at fixed offsets, pinned to one dataset commit.
+- Windows for the development split and the untouched evaluation split never overlap.
+- Partial lines at window edges are dropped. Rows are filtered to en, de and fr (the languages this project supports).
+- Sampling inside the windows uses a fixed seed. Hashes of every output file and the selected row IDs are recorded.
+
+The licence stated on the dataset card is CC-BY-4.0, attribution "Ai4Privacy / Ai Suisse SA". The Hugging Face
+metadata tag reads "other". The card is the source used for the licence decision. Raw text is NOT committed.
+Run: python eval/external/openpii_acquire.py <output-dir>
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import random
+import sys
+import urllib.request
+from collections import Counter
+from pathlib import Path
+
+REVISION = "ecfdc547f4a0955600cfe6ab98ba2a162207fcc0"
+URL = f"https://huggingface.co/datasets/ai4privacy/pii-masking-openpii-1m/resolve/{REVISION}/data/validation.jsonl"
+WINDOW_BYTES = 4 * 1024 * 1024
+SEED = 20270101
+PER_LANGUAGE = 200
+LANGUAGES = ("en", "de", "fr")
+# Byte offsets are fixed. Evaluation and development windows must not overlap.
+EVAL_OFFSETS = {"de": 100_000_000, "en": 300_000_000, "fr": 500_000_000}
+# Chosen by probing: the blocks for these languages are at these offsets (the file is sorted by language).
+DEV_OFFSETS = {"de": 120_000_000, "en": 260_000_000, "fr": 470_000_000}
+
+
+def fetch_window(offset: int) -> bytes:
+    request = urllib.request.Request(URL, headers={"Range": f"bytes={offset}-{offset + WINDOW_BYTES - 1}"})
+    with urllib.request.urlopen(request, timeout=180) as response:
+        return response.read()
+
+
+def parse_rows(blob: bytes, first_window: bool) -> list[dict]:
+    lines = blob.split(b"\n")
+    if not first_window:
+        lines = lines[1:]  # the first line may be cut in the middle
+    lines = lines[:-1]  # the last line is always cut
+    rows = []
+    for raw in lines:
+        if not raw.strip():
+            continue
+        try:
+            rows.append(json.loads(raw))
+        except json.JSONDecodeError:
+            continue  # counted in the manifest as dropped
+    return rows
+
+
+def sample(rows: list[dict], n: int, rng: random.Random) -> list[dict]:
+    if len(rows) <= n:
+        return rows
+    return rng.sample(rows, n)
+
+
+def build(split_offsets: dict[str, int], rng: random.Random) -> tuple[list[dict], dict]:
+    selected, stats = [], {}
+    for language, offset in split_offsets.items():
+        blob = fetch_window(offset)
+        rows = parse_rows(blob, first_window=(offset == 0))
+        in_language = [r for r in rows if r.get("language") == language]
+        negatives = [r for r in in_language if not r.get("privacy_mask")]
+        picked = sample(in_language, PER_LANGUAGE, rng)
+        selected.extend(picked)
+        stats[language] = {
+            "offset": offset,
+            "bytes_downloaded": len(blob),
+            "rows_parsed": len(rows),
+            "rows_in_language": len(in_language),
+            "rows_without_mask_in_window": len(negatives),
+            "rows_selected": len(picked),
+            "language_counts_in_window": dict(Counter(r.get("language") for r in rows).most_common(5)),
+        }
+    return selected, stats
+
+
+def to_eval_doc(row: dict) -> dict:
+    return {
+        "uid": row.get("uid"),
+        "language": row["language"],
+        "text": row["source_text"],
+        "labels": [
+            {"label": m["label"], "start": m["start"], "end": m["end"], "value": m["value"]}
+            for m in row.get("privacy_mask", [])
+        ],
+    }
+
+
+def main(out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    manifest: dict = {
+        "source": "ai4privacy/pii-masking-openpii-1m",
+        "revision": REVISION,
+        "url": URL,
+        "licence_on_card": "CC-BY-4.0",
+        "licence_tag_on_hub": "other (metadata mismatch with card; card used)",
+        "attribution": "Ai4Privacy / Ai Suisse SA",
+        "window_bytes": WINDOW_BYTES,
+        "seed": SEED,
+        "per_language": PER_LANGUAGE,
+        "files": {},
+    }
+    for split, offsets in (("eval", EVAL_OFFSETS), ("dev", DEV_OFFSETS)):
+        rng = random.Random(f"{SEED}-{split}")
+        rows, stats = build(offsets, rng)
+        docs = [to_eval_doc(r) for r in rows]
+        path = out_dir / f"openpii_{split}.jsonl"
+        with path.open("w", encoding="utf-8") as handle:
+            for doc in sorted(docs, key=lambda d: (d["language"], str(d["uid"]))):
+                handle.write(json.dumps(doc, ensure_ascii=False) + "\n")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        manifest["files"][split] = {
+            "file": path.name,
+            "sha256": digest,
+            "documents": len(docs),
+            "uids": sorted(str(d["uid"]) for d in docs),
+            "windows": stats,
+        }
+        print(split, len(docs), digest[:16])
+    # Development and evaluation must not share a row.
+    dev_uids = set(manifest["files"]["dev"]["uids"])
+    eval_uids = set(manifest["files"]["eval"]["uids"])
+    manifest["overlap_dev_eval"] = len(dev_uids & eval_uids)
+    manifest["files"]["dev"].pop("uids")
+    manifest["files"]["eval"].pop("uids")
+    (out_dir / "acquisition_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print("overlap", manifest["overlap_dev_eval"])
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))
