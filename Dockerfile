@@ -1,8 +1,9 @@
 # GDPR Shield gateway image.
-# STATUS (2026-12-28): the image BUILDS on arm64 (Colima 0.10.3, Docker 29.5.2, legacy builder).
-# It refuses to start the detector without spaCy models (fail closed). With the models mounted at run time,
-# the route and profile checks pass against the final code mounted over this image. The image itself was not
-# rebuilt from the final commit. See docs/release-notes-v4.md and docs/docker-verification.md.
+# STATUS (release candidate v4.0.0-rc.1, 2026-12-28): built on arm64 (Colima 0.10.3, Docker 29.5.2, legacy builder).
+# The dependency install uses requirements.lock.txt (70 pins, verified with pip check and by comparing the image's
+# installed set with the lock). The image contains no spaCy models: it refuses to start the detector without them
+# (fail closed). With the models mounted at run time, the route and profile checks pass on this image. Checks and
+# records: docs/release-notes-v4.0.0-rc.1.md and docs/evidence/v6/container/. Not tested on amd64 or Linux.
 #
 # Model weights are NOT included. spaCy models have licences that must be reviewed before redistribution
 # (see docs/license-inventory.md; fr_core_news_md is LGPL-LR). The image therefore has no NLP models and
@@ -12,10 +13,17 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md requirements.lock.txt ./
 COPY gds ./gds
 COPY policy ./policy
-RUN pip install --no-cache-dir .
+# Install exactly the 70 pins in requirements.lock.txt, with no dependency resolution. The three spaCy model lines
+# (name @ URL) are removed first: model wheels are operator-supplied and are never part of the image (see
+# docs/license-inventory.md). pip check then confirms that the installed set satisfies every declared dependency.
+RUN grep -v ' @ ' requirements.lock.txt > /tmp/requirements.image.txt \
+ && pip install --no-cache-dir --no-deps -r /tmp/requirements.image.txt \
+ && rm /tmp/requirements.image.txt \
+ && pip install --no-cache-dir --no-deps . \
+ && pip check
 
 RUN useradd --create-home --uid 10001 gds && mkdir -p /app/data && chown gds /app/data
 USER gds

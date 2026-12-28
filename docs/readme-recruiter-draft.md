@@ -1,3 +1,5 @@
+<!-- Draft for the repository root. It replaces README.md only after the owner approves, and its links are relative to the root. -->
+
 # GDPR Shield
 
 A self-hostable gateway that finds personal data in text, masks or blocks it, and only then forwards the request to an AI
@@ -29,21 +31,21 @@ production product, and it makes no compliance claim.
 
 ## Results
 
-Measured on holdout v5: 600 synthetic-style documents, 1,514 supported gold spans. Measured once, then reproduced from the final code.
+Measured on a new, untouched holdout (v6): 600 synthetic-style documents, 1,773 supported gold spans. Measured once. The earlier v5 sample gave the same default leakage, 23.2%.
 
 | Profile | Whole-value leakage | Clean texts flagged (of 120) | Clean texts blocked |
 |---|---|---|---|
-| standard | 32.6% | 11 | 0 |
+| standard | 32.3% | 11 | 0 |
 | strict (default) | 23.2% | 16 | 0 |
-| strict with optional model | 14.5% | 16 | 0 |
+| strict with optional model | 13.7% | 16 | 0 |
 
 The leakage figure is the share of supported personal-data spans that no masking span covers. The strict profile lowers it by
 masking card-length and phone-shaped numbers that fail validation, at the cost of more false positives on clean text. Exact
 precision and recall are lower under strict, partly because the benchmark's typed matching does not credit those masks. The
-full analysis is in [benchmark-comparison-v4.md](benchmark-comparison-v4.md). Detection takes a median of about 6 ms per document
-under the default profile, and about 26 to 29 ms with the optional model.
+full analysis is in [benchmark-comparison-v4.md](docs/benchmark-comparison-v4.md). Detection takes a median of about 7 ms per document
+under the default profile, and about 31 to 33 ms with the optional model (single runs, indicative).
 
-These numbers come from synthetic and development data. They are not an accuracy claim for production traffic.
+These numbers come from synthetic data. They are not an accuracy claim for production traffic.
 
 ## Run it locally
 
@@ -55,13 +57,13 @@ export GDS_ADMIN_API_KEY="$(python -c 'import secrets;print(secrets.token_urlsaf
 python -m gds                 # listens on 127.0.0.1:8080, profile strict
 ```
 
-The spaCy models are installed separately with `scripts/provision_models.sh`. See [model-provisioning.md](model-provisioning.md).
+The spaCy models are installed separately with `scripts/provision_models.sh`. See [model-provisioning.md](docs/model-provisioning.md).
 Tests run with `python -m pytest`.
 
 ## Status and limits
 
 - Prototype. Not reviewed by counsel. Not approved for production or pilot use.
-- No licence is granted yet. The licence decision is open.
+- No licence is granted yet. The licence decision is open, and a `LICENSE` file from the initial commit is subject to it.
 - Tested on Apple silicon (arm64) with Colima. Not tested on amd64 or Linux.
 - The optional model has unresolved training-data terms, so it is not shipped.
 - The measured leakage on the default profile is still 23.2%. It is reduced, not solved.
@@ -71,5 +73,6 @@ Tests run with `python -m pytest`.
 - [Detection profiles](docs/detection-profiles.md): what each profile does, how to choose one, and the trade-offs
 - [Architecture diagram](docs/architecture-diagram.md)
 - [Benchmark comparison](docs/benchmark-comparison-v4.md)
-- [Release notes](docs/release-notes-v4.md): behaviour changes, verification and residual risks
+- [Release notes, v4.0.0-rc.1](docs/release-notes-v4.0.0-rc.1.md): commands, verification, measured results and known limitations
+- [Optional ML model](docs/optional-ml-model.md): installation, licence, resource use and failure behaviour
 - [Threat model and architecture](docs/architecture.md)

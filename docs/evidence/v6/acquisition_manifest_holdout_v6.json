@@ -1,0 +1,92 @@
+{
+  "source": "ai4privacy/pii-masking-openpii-1m",
+  "revision": "ecfdc547f4a0955600cfe6ab98ba2a162207fcc0",
+  "licence_on_card": "CC-BY-4.0",
+  "attribution": "Ai4Privacy / Ai Suisse SA",
+  "seed": 20310101,
+  "offsets": {
+    "de": 140000000,
+    "en": 240000000,
+    "fr": 445000000
+  },
+  "earlier_windows_checked": {
+    "dev": {
+      "de": 120000000,
+      "en": 260000000,
+      "fr": 470000000
+    },
+    "eval": {
+      "de": 100000000,
+      "en": 300000000,
+      "fr": 500000000
+    },
+    "final": {
+      "de": 130000000,
+      "en": 285000000,
+      "fr": 480000000
+    },
+    "holdout_v4": {
+      "de": 150000000,
+      "en": 275000000,
+      "fr": 490000000
+    },
+    "holdout_v5": {
+      "de": 158000000,
+      "en": 309000000,
+      "fr": 507000000
+    },
+    "discarded_v4": {
+      "de": 150000000,
+      "en": 335000000,
+      "fr": 525000000
+    }
+  },
+  "window_bytes": 4194304,
+  "per_language": 200,
+  "file": "openpii_holdout_v6.jsonl",
+  "sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+  "documents": 600,
+  "windows": {
+    "de": {
+      "offset": 140000000,
+      "bytes_downloaded": 4194304,
+      "rows_parsed": 1372,
+      "rows_in_language": 1372,
+      "rows_without_mask_in_window": 0,
+      "rows_selected": 200,
+      "language_counts_in_window": {
+        "de": 1372
+      }
+    },
+    "en": {
+      "offset": 240000000,
+      "bytes_downloaded": 4194304,
+      "rows_parsed": 1095,
+      "rows_in_language": 1095,
+      "rows_without_mask_in_window": 0,
+      "rows_selected": 200,
+      "language_counts_in_window": {
+        "en": 1095
+      }
+    },
+    "fr": {
+      "offset": 445000000,
+      "bytes_downloaded": 4194304,
+      "rows_parsed": 1544,
+      "rows_in_language": 1544,
+      "rows_without_mask_in_window": 0,
+      "rows_selected": 200,
+      "language_counts_in_window": {
+        "fr": 1544
+      }
+    }
+  },
+  "overlap_with_earlier_files": {
+    "openpii_dev.jsonl": 0,
+    "openpii_eval.jsonl": 0,
+    "openpii_final.jsonl": 0,
+    "openpii_holdout_v4.jsonl": 0,
+    "openpii_holdout_v5.jsonl": 0,
+    "discarded_openpii_holdout_v4_offsets_335M_525M.jsonl": 0
+  }
+}

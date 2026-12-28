@@ -1,0 +1,18 @@
+Start-up refusals, image gds-shield:v4.0.0-rc.1 (installed from requirements.lock.txt). Recorded 2026-12-28.
+Each case runs docker run --rm; the exit status is read from docker. Keys come from an env file and are not shown.
+
+case: GDS_PROFILE=ml with no GDS_NER_MODEL_DIR
+exit status: 1
+last line: gds.config.ConfigError: GDS_PROFILE=ml requires GDS_NER_MODEL_DIR; the optional model is not optional for this profile
+
+case: GDS_PROFILE=ml with a model directory that does not exist
+exit status: 1
+last line: gds.ner_model.NerUnavailable: optional NER packages are not installed
+
+case: GDS_PROFILE=bogus
+exit status: 1
+last line: gds.config.ConfigError: GDS_PROFILE must be one of: strict, standard, ml
+
+case: GDS_NER_MODEL_DIR set with the default profile
+exit status: 1
+last line: gds.config.ConfigError: GDS_NER_MODEL_DIR is set but GDS_PROFILE is not ml; set GDS_PROFILE=ml to use the model
