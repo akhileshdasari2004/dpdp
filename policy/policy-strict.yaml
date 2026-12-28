@@ -1,0 +1,17 @@
+# Strict profile (example). Load it through the admin policy route; it is not the default.
+# Differences from policy.yaml: provider replies are also scanned for names, places and organisations,
+# and those types are masked in replies. Expect more false positives in replies than the standard profile.
+mode: enforce
+default_action: mask
+min_score: 0.5
+reply_scan_ner_types: true
+entity_min_scores:
+  PHONE_NUMBER: 0.4
+entities:
+  IBAN_CODE: mask
+  PERSON: mask
+  LOCATION: mask
+  ORGANIZATION: mask
+  EMAIL_ADDRESS: mask
+  PHONE_NUMBER: mask
+  IP_ADDRESS: mask

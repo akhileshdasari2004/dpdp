@@ -21,6 +21,8 @@ Coverage is deliberately limited:
 from __future__ import annotations
 
 import re
+
+import phonenumbers
 from collections.abc import Callable
 
 from presidio_analyzer import EntityRecognizer, RecognizerResult
@@ -339,11 +341,60 @@ WRITTEN_DOB_SUFFIX = (
 )
 
 
+# ---- v2 additions: reserved-domain e-mail, + phone candidates, context-anchored person names -----------------
+# Presidio's e-mail check rejects RFC 2606 reserved TLDs (.test, .example, .invalid, .localhost), so addresses
+# written with them were forwarded. The pattern is syntactic: it does not look up DNS or match listed addresses.
+EMAIL_RESERVED_TLD = (
+    r"(?<![\w.+\-])(?P<value>[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9\-]+\.)+(?:test|example|invalid|localhost))(?![\w\-])"
+)
+# A phone label followed by an international number. The label makes the candidate conservative, so no
+# plausibility test is needed beyond the digit count.
+PHONE_LABELLED_PLUS = (
+    r"(?i:phone|telefon|tel\.?|t[ée]l[ée]phone|mobile|handy|portable)\s*[:#.]?\s*"
+    r"(?P<value>\+\d[\d \u00a0\u2009.\-()]{6,22}\d)"
+)
+# An international number with no label. It must also pass libphonenumber's "possible" check, which accepts
+# numbers in a valid national range even when they are not assigned (for example the UK drama range 7700 900xxx).
+PHONE_PLUS_UNLABELLED = r"(?<![\w+])(?P<value>\+\d{1,3}(?:[ \u00a0\u2009.\-]?\d{1,5}){2,6})(?!\d)"
+
+
+def phone_digit_count_ok(value: str) -> bool:
+    return 8 <= len(re.sub(r"\D", "", value)) <= 15
+
+
+def phone_plus_possible(value: str) -> bool:
+    if not phone_digit_count_ok(value):
+        return False
+    try:
+        number = phonenumbers.parse(value, None)
+    except phonenumbers.NumberParseException:
+        return False
+    return phonenumbers.is_possible_number(number)
+
+
+# Context words in EN, DE and FR, followed by an optional label and one to three capitalised words. Only the
+# context-free shape of a name is used; no names are listed. The span covers only the name.
+PERSON_CONTEXT = (
+    r"(?i:customer|client|kunde|kundin|candidate|candidat|applicant|bewerber|bewerberin|le\s+client|"
+    r"der\s+kunde|la\s+cliente|cliente)"
+)
+PERSON_NAME = r"(?P<value>[A-ZÄÖÜÀ-Ý][\w'’\-]+(?:\s+[A-ZÄÖÜÀ-Ý][\w'’\-]+){1,2})"
+PERSON_ANCHORED = PERSON_CONTEXT + r"(?:\s+(?i:name|heißt|heisst|s'appelle|is|ist|est))?\s*[:,]?\s*" + PERSON_NAME
+
+
 def build_custom_recognizers() -> list[EntityRecognizer]:
     """Recognizers registered for every supported language (identifiers are language-independent)."""
     specs: list[EntityRecognizer] = []
     for language in LANGUAGES:
         specs.append(GroupedIbanRecognizer(language))
+        specs.append(SpanRegexRecognizer("EMAIL_ADDRESS", EMAIL_RESERVED_TLD, score=0.85, language=language))
+        specs.append(SpanRegexRecognizer(
+            "PHONE_NUMBER", PHONE_LABELLED_PLUS, score=0.7, language=language, validator=phone_digit_count_ok,
+        ))
+        specs.append(SpanRegexRecognizer(
+            "PHONE_NUMBER", PHONE_PLUS_UNLABELLED, score=0.45, language=language, validator=phone_plus_possible,
+        ))
+        specs.append(SpanRegexRecognizer("PERSON", PERSON_ANCHORED, score=0.8, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", STREET_DE, score=0.9, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", STREET_FR, score=0.9, language=language))
         specs.append(SpanRegexRecognizer("LOCATION", STREET_EN, score=0.9, language=language))

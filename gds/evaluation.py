@@ -32,15 +32,24 @@ def _iou(a: tuple[int, int], b: tuple[int, int]) -> float:
 
 
 def _lenient_matches(gold: list[Span], predicted: list[Span]) -> int:
-    """One-to-one matching: same type and IoU >= threshold."""
+    """One-to-one matching: same type and IoU >= threshold.
+
+    Each gold span takes the still-unmatched prediction with the highest IoU, so one prediction
+    can never count for two gold spans. This is greedy, not an optimal assignment.
+    """
     left = list(predicted)
     matches = 0
     for g_type, g_start, g_end in gold:
+        best_index, best_iou = -1, 0.0
         for index, (p_type, p_start, p_end) in enumerate(left):
-            if p_type == g_type and _iou((g_start, g_end), (p_start, p_end)) >= IOU_THRESHOLD:
-                matches += 1
-                left.pop(index)
-                break
+            if p_type != g_type:
+                continue
+            overlap = _iou((g_start, g_end), (p_start, p_end))
+            if overlap >= IOU_THRESHOLD and overlap > best_iou:
+                best_index, best_iou = index, overlap
+        if best_index >= 0:
+            matches += 1
+            left.pop(best_index)
     return matches
 
 
@@ -54,8 +63,12 @@ def _prf(counts: dict[str, int], lenient: bool) -> dict[str, Any]:
     predicted = counts["predicted"]
     precision = tp / predicted if predicted else None
     recall = tp / gold if gold else None
-    if precision is None or recall is None:
-        f1 = None
+    if not gold:
+        f1 = None  # no gold spans: F1 is undefined and the type is not "supported"
+    elif not predicted:
+        # Gold spans exist but nothing was predicted: precision is undefined and recall is 0,
+        # so F1 is 0. The type must still count toward macro-F1 (it was silently skipped before).
+        f1 = 0.0
     elif precision + recall == 0:
         f1 = 0.0
     else:
