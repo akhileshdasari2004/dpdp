@@ -77,7 +77,7 @@ class FakeDetector:
     def __init__(self, predictions):
         self.predictions = predictions
 
-    def analyze(self, text, language, min_score, allow_list, thresholds, strict_credentials=False):
+    def analyze(self, text, language, min_score, allow_list, thresholds, strict_credentials=False, uncertain=False):
         return [FakeDetection(*p) for p in self.predictions.get(text, [])]
 
 

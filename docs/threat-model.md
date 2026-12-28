@@ -261,3 +261,11 @@ Status values follow the earlier phases: **mitigated** (a test or a measurement 
 | T-88 | The secret-scan baseline hides a new secret if its hashed value was already recorded. | Baseline is reviewed by hand (114 entries, all test fixtures, hashes or policy keywords, 0 new). Re-scanned in CI with `detect-secrets-hook --baseline`. | accepted |
 
 Still open from earlier phases, with the new evidence recorded against each: T-45 and T-74 (names and places in provider replies) are not redacted under the standard profile. Under the strict profile, reply scanning covers NER types, shown in demo D5, where a name the model produced was returned as `[REDACTED:PERSON]`. T-73 (phone numbers that fail validation) is unchanged.
+
+## Phase 8 additions (T-89 to T-91, 2026-12-28, branch detection-v4)
+
+| ID | Threat | Control or evidence | Status |
+|---|---|---|---|
+| T-89 | The strict profile masks benign numbers that fail validation (order numbers, reference codes), so ordinary text is changed. | Masked, never blocked. On the 120 clean texts it flags 16 (default 11) and blocks none. Precision of the uncertain masks is measured on the holdout (docs/detection-v4-report.md). | accepted (measured) |
+| T-90 | Card values that fail Luhn are masked as UNVALIDATED_NUMBER, so the type-level CREDIT_CARD recall stays at 0.09. A reviewer reading the type scores could conclude that cards are not covered. | The leakage metric counts masked coverage. The type-level score is reported unchanged, and the report states both. | accepted (documented) |
+| T-91 | The frozen configuration needs the optional model, whose training-data licence is unresolved (T-79). Enabling it without that decision would ship a licence risk. | Off by default. The frozen record names the model, its hub commit and the weights hash. | open (owner decision) |

@@ -15,7 +15,7 @@ NAME = "Max Mustermann"  # synthetic name used only in tests
 
 
 class NameDetector:
-    def analyze(self, text, language, min_score, allow_list, thresholds, strict_credentials=False):
+    def analyze(self, text, language, min_score, allow_list, thresholds, strict_credentials=False, uncertain=False):
         found = []
         start = text.find(NAME)
         if start >= 0:

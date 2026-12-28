@@ -84,3 +84,8 @@ controls:
     gdpr_refs:
       - "Art. 5(2) accountability"
       - "Art. 35 data protection impact assessment (input only)"
+  - id: C-17
+    title: Uncertain candidates (card-length digits that fail Luhn, phone-shaped numbers that fail validation) are masked, never blocked, in the strict profile
+    gdpr_refs:
+      - "Art. 25 data protection by design and by default"
+      - "Art. 32 security of processing"

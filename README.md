@@ -4,7 +4,7 @@ I built this to answer one question: what would reach a language model if my app
 
 It is a small gateway that sits between an application and an OpenAI-style chat endpoint. It looks for personal data in English, German and French text, decides for each entity type whether to allow, mask or block it, and sends only what is left to the model.
 
-This is an experiment, not a product. It does not make an application GDPR-compliant. The numbers below come from stored runs in this repository. One development set was used for tuning, and the untouched sample was used once, for the final measurement only.
+This is an experiment, not a product. It does not make an application GDPR-compliant. The numbers below come from stored runs in this repository. The development set was used for tuning. Each untouched sample was used once, for its own measurement, and was then retired.
 
 ## What it does
 
@@ -18,7 +18,7 @@ This is an experiment, not a product. It does not make an application GDPR-compl
 
 There are two providers. The mock provider labels its output `[MOCK PROVIDER, no model used]`, so nobody mistakes it for a model. The Ollama adapter talks to a local model.
 
-There is also an optional second detector. It adds person and place names from a multilingual token-classification model, and it is off unless you set `GDS_NER_MODEL_DIR`. Section "Optional detector" explains it.
+The detector also has a strict profile. It masks card-length numbers and phone-shaped numbers that fail validation, and it never blocks them. It also has an optional second detector, which adds person and place names from a multilingual token-classification model. The second detector is off unless you set `GDS_NER_MODEL_DIR`. Sections "Optional detector" and "Detection v4" explain them.
 
 ## How a request moves through it
 
@@ -56,13 +56,26 @@ The lock file pins the spaCy models to their release URLs. I do not redistribute
 
 `GDS_NER_MODEL_DIR` enables a second detector for person and place names. It needs `requirements-optional-ner.txt` (torch and transformers) and a local copy of the model. I did not bundle the model, and the default install does not change.
 
-I do not recommend turning it on yet. Its training data has terms that may restrict some uses, and I have not resolved that. The licence status is in [docs/license-inventory.md](docs/license-inventory.md). The measured effect is in the results below.
+The frozen strict configuration needs it. Its training data has terms that may restrict some uses, and I have not resolved that. The licence status is in [docs/license-inventory.md](docs/license-inventory.md). The measured effect is in the results below.
+
+### Detection v4
+
+The frozen configuration is the strict profile with the optional model attached. I chose it on the development split with a rule written in advance, and I measured it once on a new 600-document holdout. The details, including what I changed along the way, are in [docs/detection-v4-report.md](docs/detection-v4-report.md) and [docs/frozen-configuration-v4.md](docs/frozen-configuration-v4.md).
+
+| Holdout (600 documents, untouched) | Default | Frozen (strict + optional model) |
+|---|---|---|
+| Whole-value leakage, supported spans | 32.2% | 13.8% |
+| Complete miss | 23.8% | 2.6% |
+| Exact F1 | 0.528 | 0.513 |
+| Benign texts blocked (of 120) | 0 | 0 |
+
+The leakage figure is lower, and it is not zero. Card and phone values that fail validation are masked, not identified by type, so the type-level recall for cards does not change.
 
 ## Results
 
 Every number here comes from a stored run. The stored records, with their dataset and code hashes, are in `docs/evidence/v3/` and `docs/results/`.
 
-### Detection, untouched sample
+### Detection, v2 final sample (used once; no longer untouched)
 
 I measured five detection setups on a 600-document synthetic sample (`openpii` family, seed 20280101, no overlap with the development or evaluation files). The selection rule was written down before this run. Nothing was tuned on this sample.
 
@@ -84,7 +97,7 @@ How to read this:
 
 The selection rule was: pick the setup with the lowest whole-value leakage among those with benign false positives no higher than the current detector and exact F1 at least the current detector's. It selects the hybrid union. The hybrid union measured on the untouched sample matches the development-split choice.
 
-**The leakage problem is not solved.** With the default configuration, 32.5% of supported spans are still not covered, and that is the number that matters for a release decision. The optional union lowers it to 23.6%. It does not reach zero, and I do not claim it does.
+**The leakage problem is not solved.** With the default configuration, 32.5% of supported spans were not covered on this sample. The optional union lowered that to 23.6%. The v4 holdout above is the current measurement, and it does not reach zero either.
 
 ### Benign documents
 
@@ -98,7 +111,7 @@ On 120 clean texts that I wrote, the detector flags some ordinary text.
 | Hybrid | 3 of 120 (2.5%) | not measured |
 | Hybrid union | 11 of 120 (9.2%) | 0 of 120 |
 
-### Blocking on the untouched sample
+### Blocking on the v2 final sample
 
 With the default configuration, the policy blocks 19 of 600 documents (3.2%). All 19 blocks are for credit card numbers. The union configuration blocks the same 19. Neither configuration blocks any clean text.
 
@@ -128,8 +141,8 @@ The full suite passed in a fresh environment built from the lock file: 329 passe
 
 ## Known gaps
 
-- Under the default configuration, 32.5% of supported spans in the untouched sample are not covered by one prediction. With the optional union, it is 23.6%.
-- 55.9% of the gold spans in the untouched sample carry labels that this comparison does not score. Their exposure is not measured.
+- Under the default configuration, 32.2% of supported spans on the v4 holdout are not covered by one prediction. The frozen strict configuration reduces that to 13.8%, and it needs the optional model.
+- Unsupported labels make up most of the gold spans. Coverage of them varies from 0% (dates, age, passport) to 75% (tax number). Their exposure is only partly measured.
 - Names and places in provider replies are not redacted under the standard profile. The strict profile redacts them.
 - A low-entropy key-shaped string is forwarded under the standard profile. The strict profile blocks it.
 - Phone numbers that fail format validation are missed.
