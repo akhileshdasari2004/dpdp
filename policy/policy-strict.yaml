@@ -1,16 +1,19 @@
-# Strict profile. Load it through the admin policy route; it is not the default.
+# Strict profile. This is the default profile (GDS_PROFILE=strict, or unset). See docs/detection-profiles.md.
 # Non-weakening rule (enforced by tests/test_policy_strict.py): every entity action here is at least as strict
 # as in policy.yaml (allow < mask < block), min_score and entity thresholds are not higher, the allow list is a
 # subset, and reply scanning is on. Differences from the standard profile:
 #   - provider replies are also scanned for names, places and organisations, and those are masked;
 #   - credential-shaped strings are blocked even when their entropy is low (strict_credentials);
 #   - ORGANIZATION and the business identifiers (SIREN, SIRET, BIC) are masked, not allowed.
+#   - uncertain candidates (card-length digits that fail Luhn, phone-shaped numbers that fail validation)
+#     are masked as UNVALIDATED_NUMBER and UNVALIDATED_PHONE. They are masked, never blocked (uncertain_detections).
 # Expect more false positives than the standard profile.
 mode: enforce
 default_action: mask
 min_score: 0.5
 reply_scan_ner_types: true
 strict_credentials: true
+uncertain_detections: true
 entity_min_scores:
   PHONE_NUMBER: 0.4
 entities:
@@ -35,3 +38,5 @@ entities:
   IT_FISCAL_CODE: mask
   UK_NINO: mask
   PASSPORT_NUMBER: mask
+  UNVALIDATED_NUMBER: mask
+  UNVALIDATED_PHONE: mask

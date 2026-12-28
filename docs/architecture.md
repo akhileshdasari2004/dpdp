@@ -264,7 +264,7 @@ dpdp/
 │   └── evidence/                 build.py, templates/, control_map.yaml
 ├── eval/
 │   └── datasets/                 MANIFEST.json records (datasets withheld)
-├── policy/policy.yaml            default policy
+├── policy/                       policy-strict.yaml (default profile), policy.yaml (standard)
 ├── tests/                        unit, api, recognizers, privacy (AC tests)
 ├── web/                          Next.js app (static export)
 ├── Dockerfile

@@ -53,6 +53,17 @@ def validate_provider_url(url: str, allowed_hosts: frozenset[str] = frozenset())
     return url
 
 
+# Detection profiles. "strict" is the default (no optional model). "standard" is kept as an explicit compatibility
+# option. "ml" is strict plus the optional NER model, and it refuses to start without GDS_NER_MODEL_DIR, so the model
+# is never silently absent. Each entry is (policy file, requires the optional model).
+PROFILES: dict[str, tuple[str, bool]] = {
+    "strict": ("policy/policy-strict.yaml", False),
+    "standard": ("policy/policy.yaml", False),
+    "ml": ("policy/policy-strict.yaml", True),
+}
+DEFAULT_PROFILE = "strict"
+
+
 @dataclass(frozen=True)
 class Settings:
     client_api_key: str
@@ -60,7 +71,8 @@ class Settings:
     bind_host: str = "127.0.0.1"
     bind_port: int = 8080
     db_path: Path = REPO_ROOT / "data" / "gds.sqlite3"
-    policy_path: Path = REPO_ROOT / "policy" / "policy.yaml"
+    profile: str = DEFAULT_PROFILE
+    policy_path: Path = REPO_ROOT / "policy" / "policy-strict.yaml"
     export_dir: Path = REPO_ROOT / "data" / "exports"
     eval_dataset_path: Path = REPO_ROOT / "eval" / "datasets" / "synthetic_v1.jsonl"
     eval_manifest_path: Path = REPO_ROOT / "eval" / "datasets" / "MANIFEST.json"
@@ -90,6 +102,15 @@ class Settings:
             raise ConfigError("GDS_ALLOW_PRIVATE_PROVIDER_HOSTS was removed; use GDS_PROVIDER_ALLOWED_HOSTS")
         allowed_hosts = parse_allowed_hosts(env.get("GDS_PROVIDER_ALLOWED_HOSTS", ""))
         ollama_url = validate_provider_url(env.get("GDS_OLLAMA_BASE_URL", "http://127.0.0.1:11434"), allowed_hosts)
+        profile = env.get("GDS_PROFILE", DEFAULT_PROFILE).strip() or DEFAULT_PROFILE
+        if profile not in PROFILES:
+            raise ConfigError("GDS_PROFILE must be one of: " + ", ".join(PROFILES))
+        policy_file, needs_model = PROFILES[profile]
+        ner_model_dir = env.get("GDS_NER_MODEL_DIR") or None
+        if needs_model and ner_model_dir is None:
+            raise ConfigError("GDS_PROFILE=ml requires GDS_NER_MODEL_DIR; the optional model is not optional for this profile")
+        if ner_model_dir is not None and not needs_model:
+            raise ConfigError("GDS_NER_MODEL_DIR is set but GDS_PROFILE is not ml; set GDS_PROFILE=ml to use the model")
         base = cls(client_api_key=client_key, admin_api_key=admin_key)
         return cls(
             client_api_key=client_key,
@@ -97,12 +118,13 @@ class Settings:
             bind_host=env.get("GDS_BIND", "127.0.0.1"),
             bind_port=int(env.get("GDS_PORT", "8080")),
             db_path=Path(env.get("GDS_DB_PATH", str(base.db_path))),
-            policy_path=Path(env.get("GDS_POLICY_PATH", str(base.policy_path))),
+            profile=profile,
+            policy_path=Path(env.get("GDS_POLICY_PATH", str(REPO_ROOT / policy_file))),
             export_dir=Path(env.get("GDS_EXPORT_DIR", str(base.export_dir))),
             ollama_base_url=ollama_url,
             ollama_model=env.get("GDS_OLLAMA_MODEL", base.ollama_model),
             provider_allowed_hosts=allowed_hosts,
             rate_limit_per_minute=int(env.get("GDS_RATE_LIMIT_PER_MINUTE", "120")),
-            ner_model_dir=env.get("GDS_NER_MODEL_DIR") or None,
+            ner_model_dir=ner_model_dir,
             demo_mode=env.get("GDS_DEMO_MODE", "0") == "1",
         )

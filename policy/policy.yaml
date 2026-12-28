@@ -1,4 +1,5 @@
-# Default policy (version is assigned by the store, not here).
+# Standard profile (GDS_PROFILE=standard). A compatibility option. The default profile is strict (policy-strict.yaml).
+# The version is assigned by the store, not here.
 # Actions: allow | mask | block. Unknown entity types use default_action.
 mode: enforce
 default_action: mask

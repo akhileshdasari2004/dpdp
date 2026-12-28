@@ -1,0 +1,39 @@
+{
+  "checked_utc": "2026-12-28T11:24:16Z",
+  "base": "http://127.0.0.1:8081",
+  "mode": "demo",
+  "passed": 6,
+  "total": 6,
+  "checks": [
+    {
+      "name": "demo: GET /demo/scenarios is served",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "demo: GET /demo/summary is served",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "demo: GET /ui/demo.html is served",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "demo: /admin/* is not reachable",
+      "pass": true,
+      "detail": "status 404"
+    },
+    {
+      "name": "demo: /v1/chat/completions is not reachable",
+      "pass": true,
+      "detail": "status 404"
+    },
+    {
+      "name": "demo: the operator console is not served",
+      "pass": true,
+      "detail": "status 307"
+    }
+  ]
+}

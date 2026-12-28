@@ -1,0 +1,33 @@
+{
+  "base": "http://127.0.0.1:18081",
+  "policy_file": "policy.yaml",
+  "active_policy_sha256": "01c0340f31095f3d4c77025ba4e1f693c8c11ceb557ae70ef0e0acc99c86e45d",
+  "expected_policy_sha256": "01c0340f31095f3d4c77025ba4e1f693c8c11ceb557ae70ef0e0acc99c86e45d",
+  "all_pass": true,
+  "checks": [
+    {
+      "check": "active policy is the expected profile file",
+      "status": 200,
+      "pass": true,
+      "expected_policy": "policy.yaml"
+    },
+    {
+      "check": "card number is blocked",
+      "status": 422,
+      "error_code": "blocked_by_policy",
+      "pass": true
+    },
+    {
+      "check": "low-entropy test key is forwarded",
+      "status": 200,
+      "error_code": null,
+      "pass": true
+    },
+    {
+      "check": "example e-mail is masked, not blocked",
+      "status": 200,
+      "error_code": null,
+      "pass": true
+    }
+  ]
+}

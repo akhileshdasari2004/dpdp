@@ -1,0 +1,118 @@
+{
+  "system": "product_union_strict",
+  "policy_file": "policy-strict.yaml",
+  "documents": 120,
+  "documents_with_any_supported_finding": 16,
+  "false_positive_masking_rate": 0.1333,
+  "documents_blocked_by_policy": 0,
+  "benign_block_rate": 0.0,
+  "findings_by_type": {
+    "UNVALIDATED_PHONE": 5,
+    "PERSON": 2,
+    "LOCATION": 6,
+    "PHONE_NUMBER": 3
+  },
+  "documents_flagged_by_language": {
+    "en": 6,
+    "de": 9,
+    "fr": 1
+  },
+  "flagged_document_ids": [
+    {
+      "uid": "neg-en-001",
+      "types": [
+        "UNVALIDATED_PHONE"
+      ]
+    },
+    {
+      "uid": "neg-en-009",
+      "types": [
+        "UNVALIDATED_PHONE"
+      ]
+    },
+    {
+      "uid": "neg-en-017",
+      "types": [
+        "UNVALIDATED_PHONE"
+      ]
+    },
+    {
+      "uid": "neg-en-024",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-en-025",
+      "types": [
+        "UNVALIDATED_PHONE"
+      ]
+    },
+    {
+      "uid": "neg-en-033",
+      "types": [
+        "UNVALIDATED_PHONE"
+      ]
+    },
+    {
+      "uid": "neg-de-004",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-008",
+      "types": [
+        "PHONE_NUMBER"
+      ]
+    },
+    {
+      "uid": "neg-de-012",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-013",
+      "types": [
+        "PHONE_NUMBER"
+      ]
+    },
+    {
+      "uid": "neg-de-014",
+      "types": [
+        "PERSON"
+      ]
+    },
+    {
+      "uid": "neg-de-020",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-028",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-de-029",
+      "types": [
+        "PHONE_NUMBER"
+      ]
+    },
+    {
+      "uid": "neg-de-036",
+      "types": [
+        "LOCATION"
+      ]
+    },
+    {
+      "uid": "neg-fr-027",
+      "types": [
+        "LOCATION"
+      ]
+    }
+  ]
+}

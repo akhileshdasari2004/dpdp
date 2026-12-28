@@ -1,13 +1,47 @@
 {
-  "revision": 5,
-  "created_utc": "2026-12-28T08:33:29Z",
-  "supersedes": "eval/benchmark_manifest_rev4.json (kept unchanged as historical revision 4; the code hash it pins is superseded)",
-  "revision_reason": "Revision 4 pinned the Phase 6 gds/*.py. The v2-hardening branch changes gds/: per-request placeholder nonces, strict credential blocking, provider egress allowlist, framing checks, per-key rate limiting, and an optional alternative NER union (off unless GDS_NER_MODEL_DIR is set). Detection of the standard policy is measured again under this code. Stored results are not overwritten.",
+  "revision": 8,
+  "created_utc": "2026-12-28T11:54:55Z",
+  "supersedes": "eval/benchmark_manifest_rev7.json (kept unchanged as historical revision 7; eval/benchmark_manifest_rev6.json is kept as revision 6)",
+  "revision_reason": "Revision 7 pinned gds/*.py before the detection-profile change. Revision 8 changes gds/config.py (GDS_PROFILE: strict is the default, standard is a compatibility option, ml requires GDS_NER_MODEL_DIR and refuses to start without it; a model directory with any other profile is refused) and gds/app.py (startup refusal for ml without an attached model; a warning when the stored policy differs from the profile). Header comments changed in policy/policy.yaml and policy/policy-strict.yaml; the parsed rules are identical to revision 7 (checked). The detection core is byte-identical to revision 7 and recorded as detection_core_sha256. Stored results are not overwritten. Holdout v5 was reproduced from this code and matched the stored record on every metric except timing (docs/evidence/v5/reproduction-2026-12-28/).",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "087b4e013b69994a5cd71cdde3d71491a190c74555cf15557c3d03f62fc6d781",
+  "code_sha256": "c8f9a3dc0a895855cad7a8afc074d750f4f0424d82b5aa766f3a4e7b63223888",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
+  "default_profile": "strict",
+  "profiles": {
+    "strict": {
+      "status": "default (GDS_PROFILE unset or strict)",
+      "policy_file": "policy/policy-strict.yaml",
+      "policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+      "optional_model": "not used"
+    },
+    "standard": {
+      "status": "compatibility option (GDS_PROFILE=standard)",
+      "policy_file": "policy/policy.yaml",
+      "policy_sha256": "01c0340f31095f3d4c77025ba4e1f693c8c11ceb557ae70ef0e0acc99c86e45d",
+      "optional_model": "not used"
+    },
+    "ml": {
+      "status": "optional (GDS_PROFILE=ml; requires GDS_NER_MODEL_DIR)",
+      "policy_file": "policy/policy-strict.yaml",
+      "policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+      "optional_model": {
+        "name": "Davlan/distilbert-base-multilingual-cased-ner-hrl",
+        "hub_commit": "d421f57d5b1d36b375408588669e9340f9b11a89",
+        "weights_sha256": "c702d2d069b66236f57552155c90b50b0b89a7762190b423ded3910ef953ac29",
+        "licence": "AFL-3.0; training-data terms unresolved (T-79)",
+        "needs": "torch, transformers (not in the preferred stack)"
+      }
+    }
+  },
   "policy_file": "policy/policy.yaml",
-  "policy_sha256": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
+  "policy_sha256": "01c0340f31095f3d4c77025ba4e1f693c8c11ceb557ae70ef0e0acc99c86e45d",
+  "policy_sha256_note": "standard profile; eval/reproduce.py uses this file by default (--profile standard)",
+  "strict_policy_file": "policy/policy-strict.yaml",
+  "strict_policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+  "previous_policy_sha256": {
+    "policy/policy.yaml": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
+    "policy/policy-strict.yaml": "1dc666b8785bf15d962b14ffbde45009ff9864ad9950474bbc1cc284aa695927"
+  },
   "project_version": "0.1.0",
   "python": "3.12.13",
   "dependency_versions": {
@@ -28,15 +62,31 @@
     "pytest": "9.2.0"
   },
   "dependency_versions_recorded_by": "eval/reproduce.py (importlib.metadata) in each output record",
+  "container_dependencies": {
+    "image": "gds-shield:detection-v4",
+    "image_id": "sha256:5f0e8636dcb90b46165e37ac24fb1bc3493dc224a29cbf0fa348447853dae88c",
+    "pip_freeze": "docs/evidence/v4/container/pip-freeze-image-2026-12-28.txt",
+    "note": "The image installs unpinned dependencies (pyproject.toml uses lower bounds). Its fastapi (0.169.1) and some other packages differ from the development environment (fastapi 0.168.4). See docs/release-notes-v4.md."
+  },
   "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev4_2026-12-22.json",
+  "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
   "benchmarks": {
     "synthetic_v1": {
       "status": "development; tuned on; not an independent accuracy claim",
       "dataset": "eval/datasets/synthetic_v1.jsonl",
       "dataset_manifest": "eval/datasets/MANIFEST.json",
       "dataset_sha256": "5017bdb18be4e10aa00b38e528fa0b37a9029a57b83f5e0da2172a48a876d5e8",
-      "generator": "eval/generate.py --seed 20261222"
+      "generator": "eval/generate.py --seed 20261222",
+      "note_rev8": "eval/datasets/synthetic_v1.jsonl is not in the release tree; reproduction is not runnable here (publication review pending)"
     }
+  },
+  "external_holdout_v5": {
+    "protocol": "docs/holdout-v5-protocol.md",
+    "dataset_file": "openpii_holdout_v5.jsonl (stored outside the repository)",
+    "dataset_sha256": "92de38affe5826ee523d927a08bc827c42e310c3c32c2af094987cc2c62d9ff7",
+    "evidence": "docs/evidence/v5/",
+    "reproduction": "docs/evidence/v5/reproduction-2026-12-28/",
+    "status": "used. Measured once, reproduced once more, and used to choose the default profile. It is not a clean holdout for any future claim."
   },
   "historical_records": {
     "synthetic_v1_phase31_exact_f1_0.912": {
@@ -50,6 +100,20 @@
   },
   "unverified_by_this_manifest": [
     "challenge_v1 and challenge_v1_1 (frozen, separate manifests; run with eval/run_challenge.py)",
-    "fresh_v3, heldout_v1, heldout_v2 (separate manifests; run with eval/run_heldout.py)"
-  ]
+    "fresh_v3, heldout_v1, heldout_v2 (separate manifests; run with eval/run_heldout.py)",
+    "reviewer harness (named gds_reviewer_smoke.py and gds_reviewer_baseline.json in docs/acceptance-report-v2.md): no file in the repository history, the working tree or Spotlight"
+  ],
+  "strict_policy_note": "policy/policy-strict.yaml",
+  "detection_core_sha256": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_files": [
+    "gds/detection.py",
+    "gds/recognizers.py",
+    "gds/ner_model.py",
+    "gds/policy.py",
+    "gds/normalise.py"
+  ],
+  "detection_core_sha256_revision_6": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_sha256_revision_7": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_unchanged_in_revision_8": true,
+  "detection_core_method": "sha256 over each listed file: the path as listed, then the file bytes, in list order (verified against the revision 7 value)"
 }

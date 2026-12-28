@@ -84,6 +84,32 @@ class GdsDetector:
             text, language, min_score=MIN_SCORE, allow_list=frozenset(), thresholds=THRESHOLDS)]
 
 
+class GdsStrictDetector:
+    """The strict profile's detection: uncertain candidates and strict credential shapes enabled.
+    The predictions include UNVALIDATED_* types, which count as predictions in precision and as coverage in leakage."""
+
+    name = "gds_strict"
+
+    def __init__(self, ner_model=None) -> None:
+        from gds.detection import Detector
+        self.detector = Detector(entities=list(SUPPORTED), ner_model=ner_model)
+
+    def analyze(self, text, language):
+        return [Det(d.entity_type, d.start, d.end) for d in self.detector.analyze(
+            text, language, min_score=MIN_SCORE, allow_list=frozenset(), thresholds=THRESHOLDS,
+            strict_credentials=True, uncertain=True)]
+
+
+class ProductUnionStrict(GdsStrictDetector):
+    """The strict profile's detection with the optional NER union attached (requires GDS_NER_MODEL_DIR)."""
+
+    name = "product_union_strict"
+
+    def __init__(self) -> None:
+        from gds.ner_model import NerModel
+        super().__init__(ner_model=NerModel(os.environ["GDS_NER_MODEL_DIR"]))
+
+
 class VanillaPresidio:
     """Presidio default recognizers and the same spaCy models. No project recognizers, no normalisation."""
 
@@ -224,6 +250,15 @@ class ProductUnion:
             text, language, min_score=MIN_SCORE, allow_list=frozenset(), thresholds=THRESHOLDS)]
 
 
+def unsupported_spans(doc: dict) -> list[tuple[str, int, int]]:
+    """Gold spans whose label the detector does not claim to cover, with their positions (for coverage only)."""
+    out = []
+    for m in doc["labels"]:
+        if m["label"] not in NAME_LABELS and m["label"] not in LABEL_TO_TYPE:
+            out.append((m["label"], m["start"], m["end"]))
+    return out
+
+
 def covered(gold, predicted):
     return any(p.start <= gold[1] and gold[2] <= p.end for p in predicted)
 
@@ -235,13 +270,16 @@ def overlapped(gold, predicted):
 def run(data_dir: Path, system: str, split: str, out: Path) -> None:
     docs = [json.loads(line) for line in (data_dir / f"openpii_{split}.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     detector = {"gds": GdsDetector, "presidio": VanillaPresidio, "ner": NerOnly, "hybrid": Hybrid,
-                "hybrid_union": HybridUnion, "product_union": ProductUnion}[system]()
+                "hybrid_union": HybridUnion, "product_union": ProductUnion,
+                "gds_strict": GdsStrictDetector, "product_union_strict": ProductUnionStrict}[system]()
     per_type = defaultdict(lambda: {"gold": 0, "predicted": 0, "tp_exact": 0, "tp_lenient": 0})
     per_lang = defaultdict(lambda: {"gold": 0, "predicted": 0, "tp_exact": 0, "tp_lenient": 0})
     micro = {"gold": 0, "predicted": 0, "tp_exact": 0, "tp_lenient": 0}
     leak = {"gold": 0, "whole_value_not_covered": 0, "no_overlap": 0, "partial_only": 0}
     per_lang_leak = defaultdict(lambda: {"gold": 0, "not_covered": 0})
     unsupported_total: Counter = Counter()
+    unsupported_cover: dict = defaultdict(lambda: {"gold": 0, "covered": 0})
+    uncertain_stats = {"predicted": 0, "overlapping_any_gold": 0}
     latencies = []
     mismatch = 0
     for doc in docs:
@@ -265,6 +303,16 @@ def run(data_dir: Path, system: str, split: str, out: Path) -> None:
                 bucket["predicted"] += len(p_type)
                 bucket["tp_exact"] += exact
                 bucket["tp_lenient"] += lenient
+        for label, u_start, u_end in unsupported_spans(doc):
+            unsupported_cover[label]["gold"] += 1
+            if any(p.start <= u_end and u_start <= p.end for p in predicted):
+                unsupported_cover[label]["covered"] += 1
+        all_gold = list(gold) + [(lbl, a, b) for lbl, a, b in unsupported_spans(doc)]
+        for p in predicted:
+            if p.entity_type.startswith("UNVALIDATED_"):
+                uncertain_stats["predicted"] += 1
+                if any(p.start < g[2] and g[1] < p.end for g in all_gold):
+                    uncertain_stats["overlapping_any_gold"] += 1
         for g in gold:
             leak["gold"] += 1
             per_lang_leak[language]["gold"] += 1
@@ -302,6 +350,15 @@ def run(data_dir: Path, system: str, split: str, out: Path) -> None:
             "per_language_not_covered_rate": {l: round(v["not_covered"] / v["gold"], 4) for l, v in sorted(per_lang_leak.items()) if v["gold"]},
         },
         "unsupported_gold_labels_not_scored": dict(sorted(unsupported_total.items())),
+        "unsupported_coverage_by_label": {
+            label: {**v, "covered_rate": round(v["covered"] / v["gold"], 4) if v["gold"] else None}
+            for label, v in sorted(unsupported_cover.items())
+        },
+        "uncertain_predictions": {
+            **uncertain_stats,
+            "useful_rate": round(uncertain_stats["overlapping_any_gold"] / uncertain_stats["predicted"], 4)
+            if uncertain_stats["predicted"] else None,
+        },
         "latency_ms": {"p50": round(statistics.median(latencies), 2), "p95": round(sorted(latencies)[int(0.95 * (len(latencies) - 1))], 2),
                        "mean": round(statistics.fmean(latencies), 2), "docs_per_second": round(len(latencies) / (sum(latencies) / 1000), 2)},
     }
