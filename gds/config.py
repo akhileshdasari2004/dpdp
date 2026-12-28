@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ipaddress
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,22 +16,41 @@ class ConfigError(RuntimeError):
     """Raised when configuration is missing or unsafe. Never includes key values."""
 
 
-def validate_provider_url(url: str, allow_private: bool) -> str:
-    """Only http(s) URLs. Hosts must be local unless the operator explicitly allows private ranges."""
+def parse_allowed_hosts(value: str) -> frozenset[str]:
+    """GDS_PROVIDER_ALLOWED_HOSTS: comma-separated host names or IP literals. No wildcards, no ports, no schemes."""
+    hosts = set()
+    for item in value.split(","):
+        item = item.strip().lower()
+        if not item:
+            continue
+        if any(ch in item for ch in "*/:@ ") and not item.startswith("["):
+            raise ConfigError("GDS_PROVIDER_ALLOWED_HOSTS entries must be bare host names or IP addresses")
+        hosts.add(item)
+    return frozenset(hosts)
+
+
+def validate_provider_url(url: str, allowed_hosts: frozenset[str] = frozenset()) -> str:
+    """Egress allowlist for the provider URL.
+
+    - http(s) only, with a host, and no user name or password in the URL.
+    - Loopback hosts (localhost, 127.0.0.1, ::1) are always allowed.
+    - Any other host must be listed explicitly in GDS_PROVIDER_ALLOWED_HOSTS. Private ranges and DNS names are
+      not allowed by pattern: a name is allowed only if it is listed.
+    - A non-loopback host must use https, so request text is never sent in clear.
+    """
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ConfigError("provider URL must be an http(s) URL with a host")
+    if parsed.username is not None or parsed.password is not None:
+        raise ConfigError("provider URL must not contain credentials")
     host = parsed.hostname.lower()
     if host in LOCAL_HOSTS:
         return url
-    if allow_private:
-        try:
-            ip = ipaddress.ip_address(host)
-            if ip.is_private or ip.is_loopback:
-                return url
-        except ValueError:
-            return url  # a DNS name inside the operator's own network
-    raise ConfigError("provider host must be local unless GDS_ALLOW_PRIVATE_PROVIDER_HOSTS=1")
+    if host not in allowed_hosts:
+        raise ConfigError("provider host is not in GDS_PROVIDER_ALLOWED_HOSTS")
+    if parsed.scheme != "https":
+        raise ConfigError("a non-local provider must be reached over https")
+    return url
 
 
 @dataclass(frozen=True)
@@ -51,7 +69,8 @@ class Settings:
     provider_timeout_s: float = 30.0
     max_provider_reply_bytes: int = 512_000
     max_body_bytes: int = 256_000
-    allow_private_provider_hosts: bool = False
+    rate_limit_per_minute: int = 120  # per client key; refused with 429 above this
+    provider_allowed_hosts: frozenset[str] = frozenset()
     demo_mode: bool = False  # restricted public demonstration; see gds/demo.py
 
     @classmethod
@@ -65,10 +84,11 @@ class Settings:
         if client_key == admin_key:
             raise ConfigError("client and admin keys must be different")
 
-        allow_private = env.get("GDS_ALLOW_PRIVATE_PROVIDER_HOSTS", "0") == "1"
-        ollama_url = validate_provider_url(
-            env.get("GDS_OLLAMA_BASE_URL", "http://127.0.0.1:11434"), allow_private
-        )
+        if env.get("GDS_ALLOW_PRIVATE_PROVIDER_HOSTS", "0") == "1":
+            # Replaced by GDS_PROVIDER_ALLOWED_HOSTS. Refused rather than silently ignored, so an old config fails.
+            raise ConfigError("GDS_ALLOW_PRIVATE_PROVIDER_HOSTS was removed; use GDS_PROVIDER_ALLOWED_HOSTS")
+        allowed_hosts = parse_allowed_hosts(env.get("GDS_PROVIDER_ALLOWED_HOSTS", ""))
+        ollama_url = validate_provider_url(env.get("GDS_OLLAMA_BASE_URL", "http://127.0.0.1:11434"), allowed_hosts)
         base = cls(client_api_key=client_key, admin_api_key=admin_key)
         return cls(
             client_api_key=client_key,
@@ -80,6 +100,7 @@ class Settings:
             export_dir=Path(env.get("GDS_EXPORT_DIR", str(base.export_dir))),
             ollama_base_url=ollama_url,
             ollama_model=env.get("GDS_OLLAMA_MODEL", base.ollama_model),
-            allow_private_provider_hosts=allow_private,
+            provider_allowed_hosts=allowed_hosts,
+            rate_limit_per_minute=int(env.get("GDS_RATE_LIMIT_PER_MINUTE", "120")),
             demo_mode=env.get("GDS_DEMO_MODE", "0") == "1",
         )

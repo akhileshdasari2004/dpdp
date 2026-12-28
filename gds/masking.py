@@ -9,10 +9,15 @@ and are not authorisation on their own; map membership is the authorisation.
 from __future__ import annotations
 
 import re
+import secrets
 
 from gds.detection import Detection
 
-PLACEHOLDER_RE = re.compile(r"<([A-Z][A-Z_]*)_(\d+)>")
+# A placeholder is <TYPE_N_NONCE>. The nonce is 48 random bits drawn per request, so a provider cannot predict
+# a placeholder for a value it has not seen, and a placeholder copied from another request does not match this
+# request's map. Placeholders are not secrets; map membership is the authorisation.
+NONCE_HEX_LEN = 12
+PLACEHOLDER_RE = re.compile(r"<([A-Z][A-Z_]*)_(\d+)_([0-9a-f]{%d})>" % NONCE_HEX_LEN)
 UNRESOLVED_MARKER = "[UNRESOLVED]"
 
 
@@ -21,7 +26,10 @@ class MapClosedError(RuntimeError):
 
 
 class RequestMap:
-    def __init__(self) -> None:
+    def __init__(self, nonce: str | None = None) -> None:
+        self.nonce = nonce if nonce is not None else secrets.token_hex(NONCE_HEX_LEN // 2)
+        if not re.fullmatch(r"[0-9a-f]{%d}" % NONCE_HEX_LEN, self.nonce):
+            raise ValueError("nonce must be %d lowercase hex characters" % NONCE_HEX_LEN)
         self._forward: dict[tuple[str, str], str] = {}
         self._reverse: dict[str, str] = {}
         self._counters: dict[str, int] = {}
@@ -52,7 +60,7 @@ class RequestMap:
         key = (entity_type, value)
         if key not in self._forward:
             self._counters[entity_type] = self._counters.get(entity_type, 0) + 1
-            placeholder = f"<{entity_type}_{self._counters[entity_type]}>"
+            placeholder = f"<{entity_type}_{self._counters[entity_type]}_{self.nonce}>"
             self._forward[key] = placeholder
             self._reverse[placeholder] = value
         return self._forward[key]

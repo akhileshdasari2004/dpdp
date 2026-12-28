@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import re
 import uuid
 from datetime import date, datetime, time as dtime, timezone
 from pathlib import Path
@@ -16,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gds import __version__
 from gds.config import Settings
+from gds.ratelimit import TokenBucketLimiter
 from gds.demo import RunLimiter, is_demo_path_allowed, scenario_by_id, SCENARIOS
 from gds.detection import Detector
 from gds.evaluation import run_evaluation
@@ -99,6 +101,7 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
     )
     app.state.gateway = gateway
     app.state.store = store
+    client_limiter = TokenBucketLimiter(settings.rate_limit_per_minute)
 
     # errors ---------------------------------------------------------------------
     @app.exception_handler(GatewayError)
@@ -139,12 +142,20 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def _limit_body(request: Request, call_next):  # noqa: ANN001
-        length = request.headers.get("content-length")
-        # The size cap reads Content-Length. A chunked body has no such header and would bypass the cap, so it is
-        # refused before anything is read (fail closed). An HTTP/1.1 request with neither header has an empty body.
+        # Framing checks run before anything is read. The size cap depends on one well-formed Content-Length, so
+        # anything ambiguous is refused: several Content-Length headers, a value that is not plain digits, or a
+        # chunked body (no length at all). An HTTP/1.1 request with neither header has an empty body.
         if request.headers.get("transfer-encoding"):
             return JSONResponse(status_code=411, content={"error": {"code": "length_required"}})
-        if length and length.isdigit() and int(length) > settings.max_body_bytes:
+        lengths = request.headers.getlist("content-length")
+        if len(lengths) > 1 or (lengths and not re.fullmatch(r"[0-9]{1,12}", lengths[0].strip())):
+            return JSONResponse(status_code=400, content={"error": {"code": "bad_framing"}})
+        length = lengths[0].strip() if lengths else ""
+        if request.method in ("POST", "PUT", "PATCH") and length not in ("", "0"):
+            content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+            if content_type != "application/json":
+                return JSONResponse(status_code=415, content={"error": {"code": "unsupported_media_type"}})
+        if length and int(length) > settings.max_body_bytes:
             store.insert_audit(
                 request_id=uuid.uuid4().hex,
                 ts_utc=utc_now(),
@@ -178,6 +189,14 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
     def client_dependency(route: str):
         def check(request: Request) -> None:
             _authorise(request, "client", route)
+            # Rate limit after authentication, keyed on a digest of the client key. Refused requests are audited
+            # with a fixed code and never reach detection or a provider.
+            allowed, retry_after = client_limiter.allow(_supplied_key(request))
+            if not allowed:
+                gateway.audit_simple(uuid.uuid4().hex, route, 429, "rate_limited")
+                raise GatewayError(
+                    429, "rate_limited", {"retry_after_s": int(retry_after) + 1}
+                )
 
         return check
 

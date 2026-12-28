@@ -142,6 +142,25 @@ def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
     return sorted(kept, key=lambda d: d.start)
 
 
+# Strict credential matching (policy strict_credentials). These do not check entropy: a key such as
+# sk_test_0000... is still a credential shape. Prefix forms and key=value forms only.
+STRICT_PREFIX_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:sk[-_](?:live|test|proj)[-_][A-Za-z0-9_\-]{6,}|sk-[A-Za-z0-9_\-]{8,}"
+    r"|ghp_[A-Za-z0-9]{6,}|github_pat_[A-Za-z0-9_]{6,}|AKIA[0-9A-Z]{8,}|xox[baprs]-[0-9A-Za-z\-]{6,}"
+    r"|glpat-[A-Za-z0-9_\-]{6,})(?![A-Za-z0-9])"
+)
+STRICT_KV_RE = re.compile(
+    r"(?i:\b(?:api[ _-]?key|api[ _-]?token|access[ _-]?token|secret|token))\s*(?:is|=|:)\s*[\"']?"
+    r"(?P<value>[A-Za-z0-9_\-]{8,})(?![A-Za-z0-9_\-])"
+)
+
+
+def strict_credential_spans(normalised: str) -> list[tuple[int, int]]:
+    spans = [m.span() for m in STRICT_PREFIX_RE.finditer(normalised)]
+    spans += [m.span("value") for m in STRICT_KV_RE.finditer(normalised)]
+    return spans
+
+
 class Detector:
     def __init__(self, entities: list[str] | None = None) -> None:
         self.entities = list(entities or ENTITIES)
@@ -172,6 +191,7 @@ class Detector:
         min_score: float = 0.0,
         allow_list: frozenset[str] = frozenset(),
         thresholds: dict[str, float] | None = None,
+        strict_credentials: bool = False,
     ) -> list[Detection]:
         """`thresholds` overrides `min_score` per entity type (for example, phone numbers without context)."""
         thresholds = thresholds or {}
@@ -215,4 +235,20 @@ class Detector:
                     language=language,
                 )
             )
+        if strict_credentials:
+            for n_start, n_end in strict_credential_spans(normalised):
+                start, end = to_original_span(origin, n_start, n_end)
+                value = text[start:end]
+                if value.strip().lower() in allow_list:
+                    continue
+                detections.append(
+                    Detection(
+                        entity_type="API_KEY_LIKE",
+                        start=start,
+                        end=end,
+                        score=0.95,
+                        value=value,
+                        language=language,
+                    )
+                )
         return resolve_overlaps(detections)

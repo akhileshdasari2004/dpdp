@@ -146,6 +146,7 @@ class Gateway:
             language,
             min_score=policy.min_score,
             allow_list=allow,
+            strict_credentials=policy.strict_credentials,
             thresholds=policy.entity_min_scores,
         )
         protected = request_map.issued_spans(text)
@@ -212,6 +213,7 @@ class Gateway:
                     language,
                     min_score=policy.min_score,
                     allow_list=allow,
+                    strict_credentials=policy.strict_credentials,
                     thresholds=policy.entity_min_scores,
                 )
                 per_message.append((message, language, detections))
@@ -353,6 +355,7 @@ class Gateway:
             language,
             min_score=policy.min_score,
             allow_list=policy.normalised_allow_list(),
+            strict_credentials=policy.strict_credentials,
             thresholds=policy.entity_min_scores,
         )
         decision = decide(detections, policy)

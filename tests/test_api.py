@@ -1,4 +1,5 @@
 import json
+import re
 
 from tests.conftest import ADMIN_KEY, CLIENT_KEY
 
@@ -70,7 +71,8 @@ def test_mask_then_restore_round_trip(client, client_headers, app):
     assert EMAIL in restored and IBAN in restored  # caller gets the original back
     provider_view = seen[-1]
     assert EMAIL not in provider_view and IBAN not in provider_view  # provider never saw them
-    assert "<EMAIL_ADDRESS_1>" in provider_view and "<IBAN_CODE_1>" in provider_view
+    assert re.search(r"<EMAIL_ADDRESS_1_[0-9a-f]{12}>", provider_view)
+    assert re.search(r"<IBAN_CODE_1_[0-9a-f]{12}>", provider_view)
     assert response.headers["X-GDS-Provider"] == "mock"
     assert "X-GDS-Request-Id" in response.headers
 
@@ -124,7 +126,7 @@ def test_playground_analyze_shows_values_but_does_not_call_provider(client, admi
         "/admin/playground/analyze", json={"text": f"mail {EMAIL}"}, headers=admin_headers
     ).json()
     assert data["entities"][0]["value"] == EMAIL
-    assert data["masked_text"] == "mail <EMAIL_ADDRESS_1>"
+    assert re.fullmatch(r"mail <EMAIL_ADDRESS_1_[0-9a-f]{12}>", data["masked_text"])
 
 
 def test_playground_run_returns_provider_view(client, admin_headers):
