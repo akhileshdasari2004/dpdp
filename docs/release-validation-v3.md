@@ -1,6 +1,6 @@
 # Release validation report (v2-hardening, 2026-12-28)
 
-This report covers the detection work, the security work and the delivery checks for branch `v2-hardening`. It is local only. Nothing has been pushed, and the CI workflow has not run on any hosting platform.
+This report covers the detection work, the security work and the delivery checks for branch `v2-hardening`. The branch was merged into `main` as PR #1 (merge commit `678c6de`). The CI workflow ran on GitHub for that branch (run 52268539368), and both of its jobs passed. The Docker image has not been built.
 
 Every number below comes from a stored file in `docs/evidence/v3/`, `docs/results/` or `docs/evidence/v2/`. Where a check was not run, the report says so.
 
@@ -133,12 +133,14 @@ Limits of these tests: DNS rebinding is not tested and is not handled (T-83). Th
 | Dependency vulnerability audit (`pip-audit -r requirements.lock.txt`) | No known vulnerabilities in the locked packages. The three spaCy models were skipped: they are not on PyPI and cannot be audited this way. | `pip-audit.txt` in the scratch folder |
 | Secret scan (`detect-secrets`, version 1.5.0) over every tracked text file | 114 entries in `.secrets.baseline`, all reviewed: test fixtures, SHA-256 hashes in evidence files, policy keywords. The three token-shaped entries in `tests/test_recognizers_phase31.py` are synthetic (`ghp_aaaa…`, the AWS documentation example key, `glpat-EXAMPLE…`). The scan exits 0 against the baseline. | `.secrets.baseline` (committed) |
 | Secret scan with gitleaks or trufflehog | Not run. Neither is installed. | none |
-| CI workflow (`.github/workflows/ci.yml`) | Rewritten: a `test` job (install, spaCy models, pytest, pip-audit) and a `credential-scan` job (detect-secrets against the baseline). The YAML parses. The workflow has **not** run on GitHub, because nothing was pushed. | none |
+| CI workflow (`.github/workflows/ci.yml`) on GitHub, PR #1, run 52268539368 | **Passed.** The `test` job (install, spaCy models, pytest, pip-audit) and the `credential-scan` job (detect-secrets against the baseline) both completed with success. | GitHub Actions run 52268539368 |
 | Docker image build and runtime | **Not run.** No container runtime is installed, and CLAUDE.md requires approval before installing one. | none |
 | Reproduction under manifest revision 5 | Reproduced on `synthetic_v1` (F1 0.9368). Dataset is not in this repository, so the run used a scratch copy with the development datasets. | `docs/results/synthetic_v1_reproduced_rev5_2026-12-28.json` |
 | Reviewer harness | **Not done.** The reviewer files were not found in the searches made in earlier rounds. | none |
 
-Pending decisions for the owner: push the branch to a remote so CI runs there; the licence and training-data question for the optional model (T-79); whether the strict credential block should become the default (D4); and the open items in `docs/publication-review.md`.
+The merge order: PR #1 was merged while the `test` job was still in progress, at the owner's request. The merge was pinned to head commit `bba0417`, the commit reviewed. The `test` job then finished with success.
+
+Pending decisions for the owner: the licence and training-data question for the optional model (T-79); whether the strict credential block should become the default (D4); and the open items in `docs/publication-review.md`.
 
 ## 7. Remaining risks
 
@@ -153,7 +155,7 @@ Ranked by how much they matter for a release decision.
 7. **Per-process rate limiting (T-84).** A restart or a second worker resets the budget.
 8. **Phone numbers (T-73).** Failing validation, missed.
 9. **Small local model.** Drops placeholder brackets and invents text (T-87). Not a value leak, but it weakens the restored reply.
-10. **Untested platforms.** The Docker image is unbuilt. CI has not run remotely. The release is tested on one machine.
+10. **Untested platforms.** The Docker image is unbuilt. CI ran once on GitHub, for PR #1, and passed. The release is otherwise tested on one machine.
 11. **Dataset withholding.** The datasets are not in this repository, so an outside party cannot reproduce the numbers from the repository alone. Hashes and manifests are recorded.
 12. **Non-independent sets.** `challenge_v1_1`, `heldout_v1`, `heldout_v2` and `synthetic_v1` were used for tuning or diagnosis. Only the untouched sample of this round is independent of the choices made.
 
@@ -170,12 +172,12 @@ This is a checklist, not a percentage. Each criterion is scored against the evid
 | 5 | Clean install reproduces the full test run | Met (329 passed, 6 skipped) | Section 6 |
 | 6 | Dependency audit of the lock file | Partial (spaCy models not auditable) | Section 6 |
 | 7 | Secret scan with a triaged baseline | Partial (detect-secrets only; no gitleaks) | Section 6 |
-| 8 | CI executed on the hosting platform | Not met (not pushed) | Section 6 |
+| 8 | CI executed on the hosting platform | Met (run 52268539368: both jobs passed) | Section 6 |
 | 9 | Docker image built and run | Not met (no runtime) | Section 6 |
 | 10 | Threat model, architecture and GDPR control mapping updated | Met | `docs/threat-model.md` (T-79 to T-88), `docs/architecture.md` section 11, `gds/control_map.yaml` (16 controls) |
 | 11 | Development benchmark reproduced under the current code | Met, with a measured change (0.9375 to 0.9368) | Section 1.5 |
 | 12 | Licence recorded for every model in use | Partial (optional model open; spaCy models as recorded) | `docs/license-inventory.md`, T-79 |
 
-Result: **6 met, 3 partial, 3 not met**, out of 12.
+Result: **7 met, 3 partial, 2 not met**, out of 12.
 
 Every claim above is limited to what was measured. This is not a certification, and it is not a statement that the software is compliant with the GDPR or with any other regulation. Review by a qualified person is needed before any external use.
