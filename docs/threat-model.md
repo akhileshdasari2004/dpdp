@@ -180,7 +180,7 @@ Status after Phase 3 testing. "Mitigated" means a test covers the control. "Open
 
 | ID | Threat | Control | Status | Evidence |
 |---|---|---|---|---|
-| T-45 | Provider invents a person, place or organisation name in its reply and it reaches the client | NER-only types are **not** redacted in replies (`REPLY_UNSCANNED_TYPES`). Reason: NER false positives on ordinary words in live testing. | **Accepted residual risk** | `test_name_in_reply_is_not_redacted_but_structured_value_is`; live run |
+| T-45 | Provider invents a person, place or organisation name in its reply and it reaches the client | Standard profile: NER-only types are **not** redacted in replies (`REPLY_UNSCANNED_TYPES`), because of NER false positives on ordinary words. The default strict profile redacts them, except in the built-in mock's exact echo of the last user message (checked by provider type and whole-reply equality). | **Accepted residual risk** (standard profile) | `test_name_in_reply_is_not_redacted_but_structured_value_is`; live run |
 | T-46 | Provider invents a structured identifier (email, phone, IBAN, card, IP, key) in its reply | Reply scanning. Block-action values stop the response (502). Mask-action values become `[REDACTED:TYPE]`. | Mitigated | `test_new_sensitive_value_in_reply_is_redacted`, `test_blocked_value_in_reply_stops_the_response` |
 | T-47 | Provider echoes a placeholder from another request or a made-up placeholder, so the wrong value is restored | Only placeholders issued by this request's map are restored. Others become `[UNRESOLVED]`. Single-pass restoration. | Mitigated | `test_placeholder_from_another_request_is_not_restored`, `test_only_issued_placeholders_are_restored` |
 | T-48 | Concurrent requests mix values | Per-request map. Map closed in `finally`. | Mitigated (single process only) | `test_concurrent_requests_never_see_each_others_values` |
@@ -191,7 +191,7 @@ Status after Phase 3 testing. "Mitigated" means a test covers the control. "Open
 | T-53 | Context words for date of birth, German tax ID and key-like strings miss common phrasings ("born", "dob:", "tax ref", "key") | None yet. Recorded as a measured gap. | **Open** (DATE_OF_BIRTH 0 detections; DE_TAX_ID recall 0.18; API key recall 0.67) | `docs/results/heldout_v1_tables.md` |
 | T-54 | Full-width digits and grouped spacing in SIRET and similar values are missed | None yet | **Open** (FR_SIRET recall 0.43, cause not fully diagnosed) | same |
 | T-55 | Verbatim leakage check undercounts (partial masking, split values) | Stated as a limitation. The measured leak rate is a floor. | Accepted, documented | the development record (not in this release) section 5 |
-| T-56 | Reply scanning false positives degrade answers | Limited to structured types; NER types excluded. Redaction count recorded per request in the audit table. | Accepted | audit column `reply_redacted_count` |
+| T-56 | Reply scanning false positives degrade answers | Standard profile: limited to structured types. Strict profile (default): names, places and organisations are also redacted, so ordinary words in a real model's reply can be replaced, more often in German and French. Redaction count recorded per request in the audit table. | **Open** for the strict profile; accepted for standard | audit column `reply_redacted_count` |
 | T-57 | Model writes a placeholder-like token the user wrote themselves, and it is replaced by `[UNRESOLVED]` | Accepted. The gateway cannot tell a user's literal `<X_1>` from an issued placeholder. | Accepted, documented | `test_only_issued_placeholders_are_restored` |
 | T-58 | Audit rows for blocked requests cannot be joined to the client response (no request-id header on error responses) | Add the request id to error bodies in a later phase. Not changed in Phase 3. | Open, low | the development record (not in this release) section 3 |
 | T-59 | Ollama model output is unsafe or wrong (quality, not privacy) | Output is treated as untrusted and scanned. Quality is not evaluated. | Accepted | — |
@@ -269,3 +269,9 @@ Still open from earlier phases, with the new evidence recorded against each: T-4
 | T-89 | The strict profile masks benign numbers that fail validation (order numbers, reference codes), so ordinary text is changed. | Masked, never blocked. On the 120 clean texts it flags 16 (default 11) and blocks none. Precision of the uncertain masks is measured on the holdout (docs/detection-v4-report.md). | accepted (measured) |
 | T-90 | Card values that fail Luhn are masked as UNVALIDATED_NUMBER, so the type-level CREDIT_CARD recall stays at 0.09. A reviewer reading the type scores could conclude that cards are not covered. | The leakage metric counts masked coverage. The type-level score is reported unchanged, and the report states both. | accepted (documented) |
 | T-91 | The frozen configuration needs the optional model, whose training-data licence is unresolved (T-79). Enabling it without that decision would ship a licence risk. | Off by default. The frozen record names the model, its hub commit and the weights hash. | open (owner decision) |
+
+## Additions after rc.2 (T-92, 2026-12-29)
+
+| ID | Threat | Control or evidence | Status |
+|---|---|---|---|
+| T-92 | A request without a `language` field is analysed with the wrong model, so ordinary words are masked and a name can be missed. | Language chosen from spaCy stop words that belong to one language only; `language` field overrides. `tests/test_reply_echo_and_language.py`. Short messages with no stop word are still analysed as English. | Reduced, open |

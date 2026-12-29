@@ -37,11 +37,15 @@ class MockProvider:
     """Deterministic and offline. It echoes the (masked) last user message so placeholders round-trip."""
 
     name = "mock"
+    LABEL = "[MOCK PROVIDER, no model used] You wrote: "
+
+    @classmethod
+    def expected_reply(cls, messages: list[ChatMessageIn]) -> str:
+        """The whole reply for these messages: the label and the last user message. The gateway compares with this."""
+        return cls.LABEL + next((m.content for m in reversed(messages) if m.role == "user"), "")
 
     async def chat(self, messages: list[ChatMessageIn], model: str) -> ProviderReply:
-        last_user = next((m.content for m in reversed(messages) if m.role == "user"), "")
-        text = f"[MOCK PROVIDER, no model used] You wrote: {last_user}"
-        return ProviderReply(text=text, model=model)
+        return ProviderReply(text=self.expected_reply(messages), model=model)
 
 
 class OllamaProvider:

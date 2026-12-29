@@ -89,7 +89,7 @@ The map is created in a `try/finally` context manager so that it is cleared on e
 ### 3.3 Detection
 
 - **Engine:** `presidio-analyzer` with one `AnalyzerEngine` per language (`en`, `de`, `fr`), built from an `NlpEngineProvider` configuration that points at spaCy models: `en_core_web_lg` (or `_md` if RAM is limited), `de_core_news_md`, `fr_core_news_md`.
-- **Language selection:** request field `language` if present, otherwise a simple stop-word heuristic over the message. Multi-language messages are scanned with each of the three engines and results are merged by span; overlapping spans keep the highest score.
+- **Language selection:** request field `language` if present, otherwise the language whose stop words occur most in the message, using spaCy's lists reduced to words that belong to one language only. A message with none of them is analysed as English. One engine is used per message, so send `language` when the caller knows it; multi-language messages are not scanned with all three. The reply is scanned in the language of the last message.
 - **Built-in recognizers used:** email, phone, IBAN (checksum), credit card (Luhn), IP, URL, date, plus spaCy NER for PERSON, LOCATION, ORGANIZATION, DATE_TIME.
 - **Custom recognizers (ours, in `gds/recognizers/`):**
   - `DE_TAX_ID` — 11-digit Steueridentifikationsnummer with the published check-digit rule.
@@ -296,7 +296,7 @@ dpdp/
 |---|---|---|
 | A1 | Synchronous or background evaluation runs | Synchronous in MVP; dataset is ~200 documents and runs in seconds (to be measured) |
 | A2 | Map storage: in-process dictionary vs. short-lived store | In-process, request-scoped; single-worker Uvicorn in MVP (multiple workers would not share the map, which is fine because each request is handled in one worker) |
-| A3 | Language detection | Request hint first; stop-word heuristic second; scan all three when uncertain |
+| A3 | Language detection | Request hint first; stop-word heuristic second; English when uncertain (scanning all three masked far more text without personal data) |
 | A4 | Placeholder format | `<TYPE_n>` (readable for the model and the user). Alternative: opaque tokens (safer against model guessing, less readable) |
 | A5 | Whether to expose the admin API to non-localhost networks | Not by default; operator must change bind address explicitly |
 
