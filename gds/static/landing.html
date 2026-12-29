@@ -28,7 +28,7 @@
         <ul>
           <li><a href="demo.html">Interactive demo</a></li>
           <li><a href="index.html#/api">API reference</a></li>
-          <li><a href="index.html">Operator console</a></li>
+          <li><a class="button" href="index.html">Operator console</a></li>
         </ul>
       </nav>
     </div>
@@ -39,56 +39,76 @@
       <h1 id="hero-h">Privacy infrastructure for AI applications.</h1>
       <p class="lede">Inspect, mask and control sensitive data before it reaches a language model.</p>
       <div class="cta-row">
-        <a class="button primary" href="demo.html">Open interactive demo</a>
-        <a class="button" href="index.html#/api">View API documentation</a>
+        <a class="button primary large" href="demo.html">Open interactive demo</a>
+        <a class="button large" href="index.html#/api">View API documentation</a>
       </div>
       <p class="hero-note">The demo runs fixed synthetic scenarios on a simulated provider and calls no language model. It runs on the restricted demo server; the API documentation and operator console are served by the full gateway.</p>
     </section>
 
+    <figure class="preview" aria-labelledby="preview-cap">
+      <div class="crossing">
+        <div class="side">
+          <div class="side-head"><h2>Your application sends</h2><span class="badge">5 values detected</span></div>
+          <div class="doc">Ticket 48213. Requester: <span class="ent mask">Oliver Thornbury</span>, contact <span class="ent mask">oliver.thornbury@example.org</span>, phone <span class="ent mask">+44 20 7946 0958</span>. Refund to <span class="ent mask">IBAN</span> <span class="ent mask">GB82 WEST 1234 5698 7654 32</span>, please confirm.</div>
+        </div>
+        <div class="boundary" aria-hidden="true"><span class="gate"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5v11M13 2.5v11M5.5 8h5M8.5 6l2 2-2 2"/></svg></span></div>
+        <div class="side received">
+          <div class="side-head"><h2>The language model receives</h2><span class="badge mask">5 masked</span></div>
+          <div class="doc mono-doc">Ticket 48213. Requester: <span class="token">&lt;PERSON_1<span class="suffix">_33081424fe5c</span>&gt;</span>, contact <span class="token">&lt;EMAIL_ADDRESS_1<span class="suffix">_33081424fe5c</span>&gt;</span>, phone <span class="token">&lt;PHONE_NUMBER_1<span class="suffix">_33081424fe5c</span>&gt;</span>. Refund to <span class="token">&lt;ORGANIZATION_1<span class="suffix">_33081424fe5c</span>&gt;</span> <span class="token">&lt;IBAN_CODE_1<span class="suffix">_33081424fe5c</span>&gt;</span>, please confirm.</div>
+        </div>
+      </div>
+      <figcaption id="preview-cap">Output of demo scenario EN-01 in this build, with synthetic data. The detector also masked the word “IBAN” as an organisation: detection is not perfect, in either direction.</figcaption>
+    </figure>
+
     <section class="band" aria-labelledby="flow-h">
-      <h2 id="flow-h">Where it sits</h2>
-      <p class="band-lede">Your application calls the gateway instead of the model provider. The gateway decides what each detected value becomes before anything is forwarded.</p>
-      <ol class="flow" aria-label="Request path">
-        <li class="flow-step"><span class="n">01</span><strong>Application</strong><p>Sends an OpenAI-style chat request to the gateway.</p></li>
-        <li class="flow-step hl"><span class="n">02</span><strong>GDPR Shield</strong><p>Normalises the text, detects personal data and records the decision as metadata.</p></li>
-        <li class="flow-step"><span class="n">03</span><strong>Policy enforcement</strong><p>Each detected type is allowed, masked or blocked by a versioned policy.</p></li>
-        <li class="flow-step"><span class="n">04</span><strong>Language model</strong><p>Receives only the masked text. The reply is checked, and placeholders are restored for the caller.</p></li>
+      <header>
+        <h2 id="flow-h">One gateway between your application and the model</h2>
+        <p class="band-lede">Your application calls GDPR Shield instead of the model provider. Each detected value is decided on before anything is forwarded.</p>
+      </header>
+      <ol class="path" aria-label="Request path">
+        <li><strong>Your application</strong><p>Sends an OpenAI-style chat request with a client key, and receives the reply with its own values restored.</p></li>
+        <li class="core"><strong>GDPR Shield</strong>
+          <ol>
+            <li>Normalise the text and detect personal data locally</li>
+            <li>Allow, mask or block each type by versioned policy</li>
+            <li>Replace masked values with request-scoped placeholders</li>
+            <li>Check the reply, restore placeholders, record metadata</li>
+          </ol>
+        </li>
+        <li><strong>Language model</strong><p>Receives only the masked text. A blocked request never reaches it.</p></li>
       </ol>
     </section>
 
     <section class="band" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <div class="cols">
-        <article class="col">
-          <h3>Detection</h3>
-          <p>Names, e-mail addresses, phone numbers, bank and card numbers, IP addresses, dates of birth and selected national identifiers, in English, German and French.</p>
-        </article>
-        <article class="col">
-          <h3>Masking and restore</h3>
-          <p>Each detected value becomes a placeholder before the request leaves your network. Only the placeholders that this request created are restored in the reply.</p>
-        </article>
-        <article class="col">
-          <h3>Policy</h3>
-          <p>Allow, mask or block per type, with a minimum score. Each saved change is a new version, and requests record the version they used.</p>
-        </article>
-        <article class="col">
-          <h3>Audit and evidence</h3>
-          <p>Audit rows hold counts, codes, versions and timings only. Evidence exports cover a date range and state their limits.</p>
-        </article>
-        <article class="col">
-          <h3>Playground and inspector</h3>
-          <p>The operator console shows what would be detected and what a provider would receive, and lists recent requests by metadata.</p>
-        </article>
-        <article class="col">
-          <h3>Developer API</h3>
-          <p>An OpenAI-style chat route, non-streaming in this version. Only the documented routes exist. Any other path returns 404 and is never forwarded.</p>
-        </article>
+      <header><h2 id="does-h">What you control</h2></header>
+      <dl class="spec">
+        <div><dt>Detection</dt><dd>Names, e-mail addresses, phone numbers, bank and card numbers, IP addresses, dates of birth and selected national identifiers, in English, German and French.</dd></div>
+        <div><dt>Policy</dt><dd>Allow, mask or block per type, with a minimum score. Each saved change is a new version, and every request records the version it used.</dd></div>
+        <div><dt>Masking and restore</dt><dd>Masked values become placeholders before the request leaves your network. Only placeholders created by that request are restored in the reply.</dd></div>
+        <div><dt>Audit and evidence</dt><dd>Audit rows hold counts, codes, versions and timings only. Evidence exports cover a date range and state their limits.</dd></div>
+        <div><dt>Operator console</dt><dd>Try text in the Privacy Playground, inspect requests by metadata, edit the policy and export evidence.</dd></div>
+      </dl>
+    </section>
+
+    <section class="band" aria-labelledby="dev-h">
+      <header>
+        <h2 id="dev-h">Change the address your application calls</h2>
+        <p class="band-lede">One OpenAI-style chat route, non-streaming in this version. Any path that is not documented returns 404 and is never forwarded.</p>
+      </header>
+      <div class="code-block">
+        <div class="code-head"><span>cURL, against the offline mock provider</span></div>
+        <pre tabindex="0"><span class="tk-k">curl</span> -sS http://127.0.0.1:8080/v1/chat/completions \
+  -H <span class="tk-s">"Authorization: Bearer $GDS_CLIENT_API_KEY"</span> \
+  -H <span class="tk-s">"Content-Type: application/json"</span> \
+  -d <span class="tk-s">'{"model":"gds-mock","messages":[{"role":"user","content":"Hallo, ich bin Anna Schmidt. IBAN DE89 3704 0044 0532 0130 00."}]}'</span></pre>
       </div>
     </section>
 
     <section class="band" aria-labelledby="results-h">
-      <h2 id="results-h">Measured results, with their limits</h2>
-      <p class="band-lede">The figures below come from a held-out synthetic sample stored in this repository. Denominator: 1,773 supported personal-data spans in 600 synthetic documents. Lower leakage is better. Full tables are in docs/holdout-v6-results.md and the Evaluation Lab.</p>
+      <header>
+        <h2 id="results-h">Measured results, with their limits</h2>
+        <p class="band-lede">The figures below come from a held-out synthetic sample stored in this repository. Denominator: 1,773 supported personal-data spans in 600 synthetic documents. Lower leakage is better. Full tables are in docs/holdout-v6-results.md and the Evaluation Lab.</p>
+      </header>
       <div class="two">
         <div class="table-wrap">
           <table class="eval-table">
@@ -111,7 +131,9 @@
     </section>
 
     <section class="band" aria-labelledby="security-h">
-      <h2 id="security-h">Security model</h2>
+      <header>
+        <h2 id="security-h">Security model</h2>
+      </header>
       <div class="two">
         <ul class="limits">
           <li>Fails closed. An unknown route, an unknown policy, a detector error or a failed audit write leads to a refusal. The raw text is never forwarded as a fallback.</li>
@@ -129,8 +151,10 @@
     </section>
 
     <section class="band" aria-labelledby="run-h">
-      <h2 id="run-h">Run it on your own machine</h2>
-      <p class="band-lede">The gateway listens on 127.0.0.1 by default. It refuses to start unless you set two keys of at least 32 characters each, and they must differ. The project does not distribute the language models. Install them yourself, under their own licences.</p>
+      <header>
+        <h2 id="run-h">Run it on your own machine</h2>
+        <p class="band-lede">The gateway listens on 127.0.0.1 by default. It refuses to start unless you set two keys of at least 32 characters each, and they must differ. The project does not distribute the language models. Install them yourself, under their own licences.</p>
+      </header>
       <pre class="code">export GDS_CLIENT_API_KEY="replace-with-a-long-random-value-of-32-plus-characters"
 export GDS_ADMIN_API_KEY="a-different-long-random-value-of-32-plus-characters"
 python -m gds</pre>

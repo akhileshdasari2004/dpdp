@@ -7,7 +7,6 @@
   // ---------------------------------------------------------------- helpers
   const main = document.getElementById("main");
   const keyInput = document.getElementById("admin-key");
-  const themeInput = document.getElementById("theme");
   const KEY_STORE = "gds-admin-key";
   const THEME_STORE = "gds-theme";
 
@@ -31,10 +30,10 @@
 
   function pageHead(title, lead, actions) {
     return h("header", { class: "page-head" },
-      h("div", { class: "panel-head" },
+      h("div", { class: "titles" },
         h("h1", { text: title, tabindex: "-1" }),
-        actions ? h("div", { class: "actions" }, actions) : null),
-      h("p", { class: "lead", text: lead }));
+        h("p", { class: "lead", text: lead })),
+      actions ? h("div", { class: "actions" }, actions) : null);
   }
 
   function notice(kind, title, body) {
@@ -182,8 +181,9 @@
 
   // ---------------------------------------------------------------- state shared between renders
   let flash = null;             // { kind, title, body } shown once after a re-render
-  const requestFilters = { limit: 200, status: "all", route: "all" };
+  const requestFilters = { limit: 200, outcome: "all", route: "all", search: "" };
   let selectedRequestId = null;
+  let keepSelection = false;    // set when another screen links to one request
   const evidenceForm = { start: "", end: "" };
 
   // ---------------------------------------------------------------- views
@@ -194,16 +194,18 @@
     policy: { title: "Policy Studio", build: buildPolicy },
     evaluation: { title: "Evaluation Lab", build: buildEvaluationView },
     evidence: { title: "Privacy Evidence", build: buildEvidence },
-    api: { title: "API reference", build: buildApiDocs },
+    integrate: { title: "Integration Guide", build: buildIntegration },
+    api: { title: "API Reference", build: buildApiDocs },
   };
 
   const LEADS = {
-    overview: "Counts from the most recent audit rows, the current policy and the latest evaluation run. Metadata only.",
-    playground: "Paste synthetic text to see what is detected and what a provider would receive. Analyse only sends nothing to a provider.",
+    overview: "What the gateway has recorded recently. Metadata only.",
+    playground: "See exactly what leaves your application. Use synthetic text; analysing sends nothing to a provider.",
     requests: "Metadata for recent requests: route, status, provider, counts and timings. The gateway stores no request text, detected values or provider replies.",
     policy: "The YAML policy decides what happens to each detected type. Saving creates a new version. Later requests use it, and earlier versions stay listed.",
     evaluation: "Runs the synthetic development dataset (withheld from this public release) through the current detector and policy. The dataset was used for tuning, so these figures describe development behaviour only.",
     evidence: "Control-evidence export for a date range, built from metadata-only audit rows. Files are written on the server. This is not a certification or a finding of compliance.",
+    integrate: "Point an application at the gateway. Personal data is masked before a provider sees it.",
     api: "The gateway accepts OpenAI-style chat requests on one route. Only the routes listed here exist. Any other path returns 404 and is never forwarded.",
   };
 
@@ -222,20 +224,20 @@
     }
     document.title = "GDPR Shield console: " + view.title;
     const group = GROUPS[key];
-    crumbs.replaceChildren(document.createTextNode((group || "Console") + " / "), h("strong", { text: view.title }));
+    crumbs.replaceChildren(h("span", { class: "group", text: (group || "Console") + " / " }), h("strong", { text: view.title }));
 
     const shell = h("div", { class: "page" }, pageHead(view.title, LEADS[key] || ""));
     const loading = h("p", { class: "loading", role: "status", text: "Loading…" });
     shell.append(loading);
     main.replaceChildren(shell);
 
-    let content;
+    let body;
     authFailed = false;
     try {
-      content = await view.build();
+      body = await view.build();
     } catch (error) {
       authFailed = error instanceof KeyMissing || error.code === "unauthorised" || error.code === "forbidden";
-      content = errorNode(error);
+      body = errorNode(error);
     }
     if (token !== renderToken) return;
     if (authFailed && app.classList.contains("collapsed")) setCollapsed(false);
@@ -245,7 +247,7 @@
       children.push(notice(flash.kind, flash.title, flash.body));
       flash = null;
     }
-    children.push(content);
+    children.push(body);
     shell.replaceChildren(...children);
     main.replaceChildren(shell);
     refreshHealth();
@@ -258,7 +260,7 @@
 
   // Overview -----------------------------------------------------------------------------
   // Every figure below is computed from the audit rows, policy and evaluation endpoints that already exist.
-  // Nothing is extrapolated, and no time series is drawn because the API does not provide one.
+  // The chart buckets the loaded rows by their recorded time. Nothing is extrapolated or filled in.
   function outcomeOf(row) {
     if (row.error_code === "blocked_by_policy") return "blocked";
     if (row.status === 200) return "answered";
@@ -266,19 +268,77 @@
     return "other";
   }
   const OUTCOMES = [
-    { key: "answered", label: "Answered (200)", seg: "seg-ok" },
-    { key: "blocked", label: "Blocked by policy (422)", seg: "seg-warn" },
-    { key: "refused", label: "Refused for authentication", seg: "seg-muted" },
-    { key: "other", label: "Other errors", seg: "seg-danger" },
+    { key: "answered", label: "Answered", badge: "allow" },
+    { key: "blocked", label: "Blocked by policy", badge: "mask" },
+    { key: "refused", label: "Refused key", badge: "" },
+    { key: "other", label: "Other errors", badge: "block" },
   ];
+  function outcomeBadge(row) {
+    const outcome = OUTCOMES.find((o) => o.key === outcomeOf(row));
+    return h("span", { class: "badge " + outcome.badge, text: outcome.label });
+  }
   function percentOf(part, total) {
     return total ? (Math.round((part / total) * 1000) / 10).toFixed(1) + "%" : "-";
   }
-  function kpi(label, value, note, small) {
-    return h("div", { class: "kpi" },
-      h("span", { class: "kpi-label", text: label }),
-      h("span", { class: small ? "kpi-value small-value" : "kpi-value", text: value }),
-      note ? h("span", { class: "kpi-note", text: note }) : null);
+  function stat(label, value, note) {
+    return h("div", { class: "stat" },
+      h("span", { class: "stat-label", text: label }),
+      h("span", { class: "stat-value", text: value }),
+      h("span", { class: "stat-note", text: note }));
+  }
+  function detectionCount(row) {
+    return sumBy(Object.values(row.entity_counts || {}), (n) => n);
+  }
+  function meters(entries, quiet) {
+    const max = Math.max(1, ...entries.map((e) => e[1]));
+    return h("ul", { class: "meters" }, entries.map(([name, value, shown]) => h("li", null,
+      h("code", { class: "name", title: name, text: name }),
+      h("progress", { class: "m" + (quiet ? " quietbar" : ""), max: String(max), value: String(value), "aria-hidden": "true" }),
+      h("span", { class: "val", text: shown === undefined ? String(value) : shown }))));
+  }
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, ...children) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs || {})) node.setAttribute(name, String(value));
+    for (const child of children) if (child !== null && child !== undefined) node.append(child);
+    return node;
+  }
+  function clock(ms) {
+    return new Date(ms).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  }
+  function requestChart(rows) {
+    const timed = rows.map((r) => ({ t: Date.parse(r.ts_utc), o: outcomeOf(r) })).filter((r) => Number.isFinite(r.t));
+    if (!timed.length) return empty("No requests recorded yet.", "Send a request from the Privacy Playground and it appears here.");
+    const first = Math.min(...timed.map((r) => r.t));
+    const last = Math.max(...timed.map((r) => r.t));
+    const COUNT = 32;
+    const width = Math.max(60000, last - first + 1) / COUNT;
+    const buckets = Array.from({ length: COUNT }, () => ({ answered: 0, blocked: 0, refused: 0, other: 0 }));
+    timed.forEach((r) => { buckets[Math.min(COUNT - 1, Math.floor((r.t - first) / width))][r.o] += 1; });
+    const peak = Math.max(1, ...buckets.map((b) => b.answered + b.blocked + b.refused + b.other));
+    const chart = svg("svg", { class: "chart", viewBox: "0 0 320 100", preserveAspectRatio: "none", role: "img",
+      "aria-label": timed.length + " requests between " + clock(first) + " and " + clock(last) + ", at most " + peak + " in one interval." });
+    [0.5, 25, 50, 75, 99.5].forEach((y) => chart.append(svg("line", { class: "grid", x1: 0, x2: 320, y1: y, y2: y, "vector-effect": "non-scaling-stroke" })));
+    buckets.forEach((b, i) => {
+      const total = b.answered + b.blocked + b.refused + b.other;
+      if (!total) return;
+      const group = svg("g", null, svg("title", null, clock(first + i * width) + ": " + OUTCOMES.filter((o) => b[o.key]).map((o) => b[o.key] + " " + o.label.toLowerCase()).join(", ")));
+      let y = 100;
+      OUTCOMES.forEach((o) => {
+        if (!b[o.key]) return;
+        const height = (b[o.key] / peak) * 96;
+        y -= height;
+        group.append(svg("rect", { class: "c-" + o.key, x: i * 10 + 1.5, y: y, width: 7, height: height }));
+      });
+      chart.append(group);
+    });
+    return h("div", { class: "stack-tight", style: "gap:6px" },
+      chart,
+      h("div", { class: "section-head metric-note" },
+        h("span", { text: clock(first) }),
+        h("span", { class: "peak", text: "Tallest bar: " + peak + (peak === 1 ? " request" : " requests") }),
+        h("span", { text: clock(last) })));
   }
 
   async function buildOverview() {
@@ -299,88 +359,69 @@
       .map((r) => r.latency_ms).sort((a, b) => a - b);
     const medianLatency = latencies.length ? latencies[Math.floor((latencies.length - 1) / 2)] : null;
 
-    const kpis = h("div", { class: "kpis" },
-      kpi("Requests loaded", total ? String(total) : "0", total ? "Most recent 200 audit rows at most" : "No rows yet"),
-      kpi("Answered", String(counts.answered), total ? percentOf(counts.answered, total) + " of loaded rows" : "-"),
-      kpi("Blocked by policy", String(counts.blocked), total ? percentOf(counts.blocked, total) + " of loaded rows" : "-"),
-      kpi("Placeholders restored", String(restored), unresolved ? unresolved + " not resolved" : "None left unresolved"),
-      kpi("Median latency (answered)", medianLatency === null ? "-" : fmt(medianLatency, 1) + " ms", "From the loaded audit rows", false),
-      kpi("Active policy", "v" + policy.version, policy.policy.mode + " mode, default " + policy.policy.default_action, true));
-
-    let outcomePanel;
-    if (!total) {
-      outcomePanel = empty("No requests recorded yet.", "Requests sent through the Privacy Playground or the /v1 API appear here as metadata rows.");
-    } else {
-      const bar = h("div", { class: "bar", role: "img", "aria-label": "Outcome shares of the loaded rows: " + OUTCOMES.map((o) => o.label + " " + counts[o.key]).join(", ") + "." });
-      OUTCOMES.forEach((o) => {
-        if (counts[o.key]) bar.append(h("span", { class: o.seg, style: "width:" + ((counts[o.key] / total) * 100).toFixed(2) + "%" }));
-      });
-      outcomePanel = h("div", { class: "stack-tight" },
-        bar,
-        h("ul", { class: "legend" }, OUTCOMES.map((o) => h("li", null,
-          h("span", { class: "sw " + o.seg, "aria-hidden": "true" }),
-          h("span", { text: o.label }),
-          h("span", { class: "count", text: counts[o.key] + " (" + percentOf(counts[o.key], total) + ")" })))),
-        h("p", { class: "table-note", text: "Counts cover the " + total + " most recent loaded rows. This is a snapshot of recorded outcomes, not a time series." }));
-    }
-
     const actionTotals = { allow: 0, mask: 0, block: 0 };
     const entityTotals = {};
     rows.forEach((row) => {
       Object.entries(row.action_counts || {}).forEach(([action, n]) => { actionTotals[action] = (actionTotals[action] || 0) + n; });
       Object.entries(row.entity_counts || {}).forEach(([type, n]) => { entityTotals[type] = (entityTotals[type] || 0) + n; });
     });
-    const entityRows = Object.entries(entityTotals).sort((a, b) => b[1] - a[1]);
-    const detectionPanel = h("section", { class: "panel", "aria-labelledby": "ov-detect-h" },
-      h("div", { class: "panel-head" }, h("h2", { id: "ov-detect-h", text: "Detection activity" }),
-        h("div", { class: "actions" }, badge("allow"), h("span", { class: "help num", text: actionTotals.allow + " allow" }),
-          badge("mask"), h("span", { class: "help num", text: actionTotals.mask + " mask" }),
-          badge("block"), h("span", { class: "help num", text: actionTotals.block + " block" }))),
-      entityRows.length
-        ? table(null, [{ label: "Entity type" }, { label: "Detections", num: true }], entityRows.slice(0, 12).map(([t, n]) => [h("code", { text: t }), n]), { tight: true })
-        : empty("No detections in the loaded rows.", "Detection counts appear here after requests that contain personal data are analysed."));
-
-    const systemPanel = h("section", { class: "panel", "aria-labelledby": "ov-sys-h" },
-      h("h2", { id: "ov-sys-h", text: "Gateway and providers" }),
-      kvList([
-        ["Gateway", h("span", { class: "status-pill" }, h("span", { class: "dot ok", "aria-hidden": "true" }), h("span", { id: "ov-health", text: "Checking /health…" }))],
-        ["Routes", "gds-mock (offline mock, no model), gds-ollama (local Ollama)"],
-        ["Provider probes", "Not run by this console. Availability is shown only when a request is made."],
-        ["Latest evaluation", latestRun ? "Run " + latestRun.id + " recorded" : (runs.dataset_available === false ? "None recorded. The development dataset is withheld from this release." : "None recorded yet.")],
-      ]),
-      h("div", { class: "actions", style: "margin-top:12px" },
-        h("a", { class: "button", href: "#/policy", text: "Policy Studio" }),
-        h("a", { class: "button", href: "#/evaluation", text: "Evaluation Lab" })));
-
+    const entityRows = Object.entries(entityTotals).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const recent = rows.slice(0, 8);
-    const recentPanel = h("section", { class: "panel", "aria-labelledby": "ov-recent-h" },
-      h("div", { class: "panel-head" }, h("h2", { id: "ov-recent-h", text: "Recent requests" }),
-        h("a", { href: "#/requests", text: "Open Request Inspector" })),
-      recent.length
-        ? table(null,
-          [{ label: "Time (UTC)", nowrap: true }, { label: "Route" }, { label: "Status", num: true }, { label: "Outcome" }, { label: "Latency ms", num: true }],
-          recent.map((r) => [fmtTime(r.ts_utc), h("code", { text: r.route }), fmtInt(r.status), h("span", { class: "badge " + (outcomeOf(r) === "answered" ? "allow" : outcomeOf(r) === "blocked" ? "block" : ""), text: outcomeOf(r) }), fmt(r.latency_ms, 1)]),
-          { tight: true })
-        : empty("No requests recorded yet.", "Send a request from the Privacy Playground to see a row here."));
 
     return h("div", { class: "stack" },
-      kpis,
-      h("div", { class: "split ov-split" },
-        h("section", { class: "panel", "aria-labelledby": "ov-outcome-h" },
-          h("h2", { id: "ov-outcome-h", text: "Outcomes of recent requests" }),
-          h("div", { style: "margin-top:12px" }, outcomePanel)),
-        systemPanel),
-      detectionPanel,
-      recentPanel);
+      h("div", { class: "strip" },
+        stat("Requests loaded", String(total), "Latest 200 audit rows at most"),
+        stat("Blocked by policy", String(counts.blocked), total ? percentOf(counts.blocked, total) + " of loaded rows" : "No rows yet"),
+        stat("Placeholders restored", String(restored), unresolved ? unresolved + " not resolved" : "None left unresolved"),
+        stat("Median latency", medianLatency === null ? "-" : fmt(medianLatency, 1) + " ms", "Answered requests only")),
+      h("div", { class: "cols-2" },
+        h("section", { class: "panel stack-tight", "aria-labelledby": "ov-chart-h" },
+          h("div", { class: "section-head" }, h("h2", { id: "ov-chart-h", text: "Requests over time" }),
+            h("ul", { class: "legend" }, OUTCOMES.map((o) => h("li", null,
+              h("span", { class: "sw " + o.key, "aria-hidden": "true" }), o.label + " ", h("strong", { text: String(counts[o.key]) }))))),
+          requestChart(rows)),
+        h("section", { class: "panel stack-tight", "aria-labelledby": "ov-sys-h" },
+          h("h2", { id: "ov-sys-h", text: "Runtime" }),
+          kvList([
+            ["Gateway", h("span", { class: "status-pill" }, h("span", { class: "dot ok", "aria-hidden": "true" }), h("span", { id: "ov-health", text: "Checking /health…" }))],
+            ["Active policy", "Version " + policy.version + ", " + policy.policy.mode + " mode, default " + policy.policy.default_action],
+            ["Routes", "gds-mock (no model), gds-ollama (local)"],
+            ["Provider probes", "Not run. Availability shows when a request is made."],
+            ["Evaluation", latestRun ? "Run " + latestRun.id + " recorded" : (runs.dataset_available === false ? "No run. Development dataset withheld." : "No run recorded yet.")],
+          ]),
+          h("div", { class: "actions" },
+            h("a", { class: "button primary", href: "#/playground", text: "Open Playground" }),
+            h("a", { class: "button", href: "#/policy", text: "View policy" })))),
+      h("div", { class: "cols-2" },
+        h("section", { class: "panel stack-tight", "aria-labelledby": "ov-recent-h" },
+          h("div", { class: "section-head" }, h("h2", { id: "ov-recent-h", text: "Recent requests" }),
+            h("a", { href: "#/requests", text: "Open Request Inspector" })),
+          recent.length
+            ? table(null,
+              [{ label: "Time (UTC)", nowrap: true }, { label: "Route" }, { label: "Outcome" }, { label: "Detections", num: true }, { label: "Latency ms", num: true }],
+              recent.map((r) => [fmtTime(r.ts_utc).replace(" UTC", ""), h("code", { text: r.route }), outcomeBadge(r), String(detectionCount(r)), fmt(r.latency_ms, 1)]),
+              { tight: true })
+            : empty("No requests recorded yet.", "Send a request from the Privacy Playground to see a row here.")),
+        h("section", { class: "panel stack-tight", "aria-labelledby": "ov-detect-h" },
+          h("div", { class: "section-head" }, h("h2", { id: "ov-detect-h", text: "Detections by type" }),
+            h("span", { class: "metric-note", text: actionTotals.mask + " masked, " + actionTotals.block + " blocked, " + actionTotals.allow + " allowed" })),
+          entityRows.length ? meters(entityRows) : empty("No detections in the loaded rows.", "Counts appear after a request that contains personal data."))));
   }
 
   // Privacy Playground (flagship) ---------------------------------------------------------------
-  // The workflow is shown in order: detect, decide, mask, send, restore, audit. Highlights are drawn from the
-  // start and end offsets the analysis returns, using textContent only.
-  const PROVIDER_LABEL = { "gds-mock": "Mock provider (offline, no model)", "gds-ollama": "Ollama (local model)" };
+  // What you send sits beside what the provider receives. Highlights are drawn from the start and end offsets
+  // the analysis returns, using textContent only.
+  const PROVIDER_LABEL = { "gds-mock": "Mock provider (no model)", "gds-ollama": "Ollama (local model)" };
+  const SAMPLES = [
+    { label: "Support ticket", text: "Ticket 48213. Requester: Oliver Thornbury, contact oliver.thornbury@example.org, phone +44 20 7946 0958. Refund to IBAN GB82 WEST 1234 5698 7654 32, please confirm." },
+    { label: "German enquiry", text: "Kundin Katharina Weber, Musterstraße 12, 10115 Berlin, bittet um Rückruf unter +49 (0)30 1234 5678. IBAN DE89 37 04 00 44 05 32 01 30 00." },
+    { label: "French file", text: "Dossier : Hélène Vautrin, joignable au +33 6 00 00 12 34, né le 14 mars 1985, 8 rue de la Paix, 75002 Paris. Virement vers FR76 3000 6000 0112 3456 7890 189." },
+    { label: "Blocked card", text: "Please charge card 4111 1111 1111 1111 for the renewal." },
+  ];
+  const playgroundDraft = { text: "", language: "", model: "gds-mock" };
 
   function annotate(text, entities) {
-    const out = h("div", { class: "annotated" });
+    const out = h("div", { class: "doc" });
     const spans = (entities || [])
       .filter((e) => Number.isInteger(e.start) && Number.isInteger(e.end) && e.start >= 0 && e.end > e.start && e.end <= text.length && text.slice(e.start, e.end) === e.value)
       .sort((a, b) => a.start - b.start);
@@ -396,16 +437,29 @@
       cursor = e.end;
     }
     if (cursor < text.length) out.append(text.slice(cursor));
-    if (!text.length) out.append(h("span", { class: "muted", text: "No text." }));
+    return out;
+  }
+
+  // Placeholders are shown as chips. The full token stays in the text; only its random suffix is dimmed.
+  function tokenised(text) {
+    const out = h("div", { class: "doc mono-doc" });
+    const pattern = /<([A-Z_]+_\d+)(_[0-9a-f]+)>/g;
+    let cursor = 0;
+    let match;
+    while ((match = pattern.exec(text || "")) !== null) {
+      out.append((text || "").slice(cursor, match.index));
+      out.append(h("span", { class: "token" }, "<" + match[1], h("span", { class: "suffix", text: match[2] }), ">"));
+      cursor = match.index + match[0].length;
+    }
+    out.append((text || "").slice(cursor));
     return out;
   }
 
   function annotationLegend() {
-    return h("div", { class: "annotated-legend" },
-      h("span", { class: "chip" }, h("i", { style: "background: var(--mark-mask)" }), "Masked"),
-      h("span", { class: "chip" }, h("i", { style: "background: var(--mark-block)" }), "Blocked by policy"),
-      h("span", { class: "chip" }, h("i", { style: "background: var(--mark-allow)" }), "Allowed"),
-      h("span", { text: "Hover a highlight for its type and score." }));
+    return h("div", { class: "key-legend" },
+      h("span", null, h("i", { class: "sw-mask" }), "Masked"),
+      h("span", null, h("i", { class: "sw-block" }), "Blocked by policy"),
+      h("span", null, h("i", { class: "sw-allow" }), "Allowed"));
   }
 
   // The masked text carries one placeholder per masked span, in text order. Pair them only when the counts agree.
@@ -415,17 +469,10 @@
     return tokens.length === masked.length ? masked.map((e, i) => tokens[i]) : null;
   }
 
-  function step(number, title, aside, ...body) {
-    return h("div", { class: "step" },
-      h("div", { class: "step-title" }, h("span", { class: "n", text: number }), h("span", { text: title }),
-        aside ? h("span", { class: "aside", text: aside }) : null),
-      body);
-  }
-
   function entityTable(entities, maskedText) {
     if (!entities.length) {
       return empty("No personal data detected above the policy threshold.",
-        "The text would be forwarded unchanged under the current policy. This does not guarantee that the text contains no personal data; the detectors cover the types listed in the policy.");
+        "The text would be forwarded unchanged under the current policy. This does not mean it contains no personal data; the detectors cover only the types listed in the policy.");
     }
     const placeholders = placeholdersFor(maskedText, entities);
     let index = 0;
@@ -435,14 +482,9 @@
       // Only a masked value has a placeholder. A blocked request forwards nothing; an allowed value is left as it is.
       const cell = e.action === "mask"
         ? h("code", { text: placeholders ? placeholders[index++] : "-" })
-        : h("span", { class: "muted", text: e.action === "block" ? "not forwarded" : "unchanged" });
+        : h("span", { class: "muted", text: e.action === "block" ? "Not forwarded" : "Unchanged" });
       return [h("code", { text: e.type }), e.value, fmt(e.score, 2), badge(e.action), cell];
     }), { tight: true });
-  }
-
-  function decisionBox(kind, title, body) {
-    return h("div", { class: "decision " + kind, role: kind === "block" ? "alert" : "status" },
-      h("strong", { text: title }), h("span", { text: body }));
   }
 
   async function auditRowFor(requestId) {
@@ -455,33 +497,89 @@
     }
   }
 
+  function tabs(label, items, selected) {
+    const panel = h("div", { class: "tabpanel", role: "tabpanel", tabindex: "0", id: "pg-tabpanel" });
+    const buttons = items.map((item, i) => h("button", { type: "button", role: "tab", id: "pg-tab-" + i, "aria-controls": "pg-tabpanel", text: item.label }));
+    function select(i, focus) {
+      buttons.forEach((b, j) => { b.setAttribute("aria-selected", String(i === j)); b.tabIndex = i === j ? 0 : -1; });
+      panel.setAttribute("aria-labelledby", "pg-tab-" + i);
+      panel.replaceChildren(items[i].build());
+      if (focus) buttons[i].focus();
+    }
+    buttons.forEach((b, i) => {
+      b.addEventListener("click", () => select(i));
+      b.addEventListener("keydown", (event) => {
+        const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (move) { event.preventDefault(); select((i + move + buttons.length) % buttons.length, true); }
+      });
+    });
+    select(selected || 0);
+    return h("section", { class: "panel" }, h("div", { class: "tabs", role: "tablist", "aria-label": label }, buttons), panel);
+  }
+
+  const GATE_ICON = () => svg("svg", { viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" },
+    svg("path", { d: "M3 2.5v11M13 2.5v11M5.5 8h5M8.5 6l2 2-2 2" }));
+
   async function buildPlayground() {
-    const textInput = h("textarea", { id: "pg-text", rows: "7", maxlength: "20000", "aria-describedby": "pg-count", placeholder: "Paste synthetic text. Example: a support ticket with a name, an e-mail address and an IBAN." });
-    const langSelect = h("select", { id: "pg-lang" },
-      h("option", { value: "", text: "Detect automatically" }),
+    const textInput = h("textarea", { id: "pg-text", maxlength: "20000", spellcheck: "false", "aria-describedby": "pg-count",
+      placeholder: "Type or paste synthetic text, or load a sample above…" });
+    textInput.value = playgroundDraft.text;
+    const langSelect = h("select", { id: "pg-lang", "aria-label": "Language" },
+      h("option", { value: "", text: "Detect language" }),
       h("option", { value: "en", text: "English" }),
       h("option", { value: "de", text: "German" }),
       h("option", { value: "fr", text: "French" }));
-    const modelSelect = h("select", { id: "pg-model" },
-      h("option", { value: "gds-mock", text: "Mock provider (offline)" }),
+    langSelect.value = playgroundDraft.language;
+    const modelSelect = h("select", { id: "pg-model", "aria-label": "Provider" },
+      h("option", { value: "gds-mock", text: "Mock provider (no model)" }),
       h("option", { value: "gds-ollama", text: "Ollama (local model)" }));
-    const count = h("span", { id: "pg-count", class: "help char-count", text: "0 of 20,000 characters" });
-    textInput.addEventListener("input", () => {
-      count.textContent = textInput.value.length.toLocaleString("en-GB") + " of 20,000 characters";
-    });
-    const status = h("p", { class: "status-line", role: "status", "aria-live": "polite" });
+    modelSelect.value = playgroundDraft.model;
+    const count = h("span", { id: "pg-count", class: "num" });
+    const status = h("span", { class: "status-line", role: "status", "aria-live": "polite" });
     const analyseButton = h("button", { type: "button", text: "Analyse only" });
-    const runButton = h("button", { type: "button", class: "primary", text: "Analyse, mask and send" });
-    const resultArea = h("div", { class: "results", "aria-live": "polite" },
-      h("div", { class: "lineage", "aria-label": "Workflow" },
-        h("span", { text: "Input" }), h("span", { class: "arrow", text: "→" }),
-        h("span", { text: "Detection" }), h("span", { class: "arrow", text: "→" }),
-        h("span", { text: "Policy" }), h("span", { class: "arrow", text: "→" }),
-        h("span", { text: "Masking" }), h("span", { class: "arrow", text: "→" }),
-        h("span", { text: "Provider" }), h("span", { class: "arrow", text: "→" }),
-        h("span", { text: "Restore" }), h("span", { class: "arrow", text: "→" }),
-        h("span", { text: "Audit (metadata)" })),
-      h("div", { style: "margin-top:12px" }, empty("Nothing analysed yet.", "Each step appears here in order: what was detected, what the policy decided, what a provider would receive, and what the caller gets back.")));
+    const runButton = h("button", { type: "button", class: "primary" }, "Send through gateway ", h("kbd", { text: navigator.platform.startsWith("Mac") ? "⌘↵" : "Ctrl ↵" }));
+
+    const receivedHead = h("span", { class: "badge", text: "Not analysed" });
+    const receivedBody = h("div", { style: "display:flex;flex-direction:column;flex:1;min-width:0" });
+    const pipeline = h("ol", { class: "pipeline", "aria-label": "Request stages" });
+    const below = h("div", { class: "stack" });
+    let hasResult = false;
+
+    function stages(values) {
+      const names = ["Detected", "Policy", "Provider", "Restored", "Audit"];
+      pipeline.replaceChildren(...names.map((name, i) => {
+        const value = values && values[i];
+        return h("li", { "data-state": value ? value[1] || "done" : "idle" },
+          h("span", { class: "stage", text: name }),
+          h("span", { class: "result", title: value ? value[0] : "Waiting", text: value ? value[0] : "Waiting" }));
+      }));
+    }
+    function idle() {
+      hasResult = false;
+      receivedHead.className = "badge";
+      receivedHead.textContent = "Not analysed";
+      receivedBody.className = "";
+      receivedBody.replaceChildren(h("div", { class: "doc-empty" },
+        h("strong", { text: "Nothing has been sent." }),
+        h("span", { text: "The masked text appears here, exactly as a provider would get it." })));
+      stages(null);
+      below.replaceChildren();
+    }
+    function updateCount() {
+      count.textContent = textInput.value.length.toLocaleString("en-GB") + " of 20,000 characters. Synthetic data only.";
+      analyseButton.disabled = runButton.disabled = !textInput.value.trim();
+    }
+    function edited() {
+      playgroundDraft.text = textInput.value;
+      updateCount();
+      if (hasResult) {
+        receivedBody.className = "stale";
+        status.textContent = "Text changed since this result.";
+      }
+    }
+    textInput.addEventListener("input", edited);
+    langSelect.addEventListener("change", () => { playgroundDraft.language = langSelect.value; });
+    modelSelect.addEventListener("change", () => { playgroundDraft.model = modelSelect.value; });
 
     function payload() {
       const body = { text: textInput.value };
@@ -489,105 +587,164 @@
       return body;
     }
     function setBusy(busy) {
-      analyseButton.disabled = busy;
-      runButton.disabled = busy;
+      analyseButton.disabled = runButton.disabled = busy || !textInput.value.trim();
+      receivedBody.setAttribute("aria-busy", String(busy));
     }
 
-    function renderAnalysis(text, data) {
-      const entities = data.entities || [];
-      const hasMask = entities.some((e) => e.action === "mask");
-      const kind = data.blocked ? "block" : (hasMask ? "mask" : "allow");
-      const headline = data.blocked ? "Blocked by policy" : (hasMask ? "Masked before forwarding" : "Forwarded unchanged under this policy");
-      const detail = data.blocked
-        ? "A block rule matched. Nothing would be forwarded, and the gateway returns an error with a request ID."
-        : "Policy version " + data.policy_version + ", " + data.mode + " mode. " + entities.length + " detected value(s) above the threshold. Nothing was sent to a provider.";
-      return [
-        step("01", "Detected in your text", "Language " + data.language, annotate(text, entities), annotationLegend()),
-        step("02", "Policy decisions", null, decisionBox(kind, headline, detail), entityTable(entities, data.masked_text)),
-        step("03", "Upstream payload", data.blocked ? "Not produced" : "Masked",
-          data.blocked
-            ? h("p", { class: "help", text: "Nothing forwarded. A blocked request never produces a masked payload." })
-            : h("pre", { class: "out", text: data.masked_text })),
-      ];
+    // run is null for an analysis only, or { data, audit } after the provider answered.
+    function show(text, analysis, run, failure) {
+      const entities = analysis.entities || [];
+      const masked = entities.filter((e) => e.action === "mask").length;
+      const blockedCount = entities.filter((e) => e.action === "block").length;
+      const blocked = Boolean(analysis.blocked);
+      hasResult = true;
+      receivedBody.className = "";
+      receivedBody.style.cssText = "display:flex;flex-direction:column;flex:1;min-width:0";
+      if (blocked) {
+        receivedHead.className = "badge block";
+        receivedHead.textContent = "Blocked";
+        receivedBody.replaceChildren(h("div", { class: "doc-empty", role: "alert" },
+          h("strong", { text: "Blocked by policy. Nothing was forwarded." }),
+          h("span", { text: blockedCount + " detected value(s) match a block rule. No masked payload is produced, and the gateway answers with an error and a request ID." })));
+      } else {
+        receivedHead.className = "badge " + (masked ? "mask" : "allow");
+        receivedHead.textContent = run ? "Sent" : "Preview, not sent";
+        receivedBody.replaceChildren(tokenised(run ? run.data.provider_input : analysis.masked_text));
+      }
+      const audit = run ? run.audit : (failure ? failure.audit : null);
+      stages([
+        [entities.length + (entities.length === 1 ? " value" : " values") + ", " + analysis.language.toUpperCase()],
+        [blocked ? "Blocked" : masked ? masked + " masked" : "Unchanged", blocked ? "block" : "done"],
+        blocked ? ["Not called", "block"] : run ? [PROVIDER_LABEL[run.model]] : failure ? ["Failed", "block"] : null,
+        run ? [fmtInt(run.audit ? run.audit.restored_count : null) + " placeholders"] : blocked ? ["Nothing to restore"] : null,
+        audit ? ["Status " + audit.status + ", " + fmt(audit.latency_ms, 1) + " ms"] : null,
+      ]);
+
+      const requestId = run ? run.data.request_id : (failure ? failure.requestId : null);
+      const items = [{
+        label: "Detections (" + entities.length + ")",
+        build: () => h("div", { class: "stack-tight" },
+          h("div", { class: "section-head" },
+            h("h3", { text: "Your text, with what was detected" }), annotationLegend()),
+          h("div", { class: "table-wrap" }, annotate(text, entities)),
+          entityTable(entities, analysis.masked_text),
+          h("p", { class: "help", text: "Policy version " + analysis.policy_version + ", " + analysis.mode + " mode. Scores come from the detector." })),
+      }];
+      if (run) {
+        items.push({
+          label: "Reply and restore",
+          build: () => h("div", { class: "cols-even" },
+            h("div", null, h("p", { class: "out-label", text: "Provider reply, with placeholders" }), h("pre", { class: "out", tabindex: "0" }, run.data.provider_reply_with_placeholders)),
+            h("div", null, h("p", { class: "out-label", text: "Restored for the caller" }), h("pre", { class: "out", tabindex: "0", text: run.data.restored_reply }))),
+        });
+      }
+      if (requestId) {
+        items.push({
+          label: "Audit record",
+          build: () => h("div", { class: "stack-tight" },
+            kvList([
+              ["Request ID", h("code", { text: requestId })],
+              ["Time (UTC)", audit ? fmtTime(audit.ts_utc) : "-"],
+              ["Status", audit ? fmtInt(audit.status) : "-"],
+              ["Error code", audit ? audit.error_code || "-" : "-"],
+              ["Provider", audit ? audit.provider || "-" : "-"],
+              ["Policy version", audit ? fmtInt(audit.policy_version) : "-"],
+              ["Latency (ms)", audit ? fmt(audit.latency_ms, 1) : "-"],
+              ["Placeholders restored", audit ? fmtInt(audit.restored_count) : "-"],
+            ]),
+            h("p", { class: "help", text: "The row holds counts, codes, versions and timings. It never holds the text or the detected values." }),
+            h("div", { class: "actions" }, h("a", { class: "button", href: "#/requests", text: "Open in Request Inspector", onclick: () => { selectedRequestId = requestId; keepSelection = true; } }))),
+        });
+      }
+      below.replaceChildren(tabs("Result detail", items, run ? 1 : 0));
+      if (failure) below.prepend(failure.node);
     }
 
-    analyseButton.addEventListener("click", async () => {
+    async function analyse() {
+      if (analyseButton.disabled) return;
       const text = textInput.value;
       setBusy(true);
       status.textContent = "Analysing…";
       try {
         const data = await api("POST", "/admin/playground/analyze", payload());
-        resultArea.replaceChildren(...renderAnalysis(text, data));
+        show(text, data, null, null);
         status.textContent = "Analysis complete. Nothing was sent to a provider.";
       } catch (error) {
-        resultArea.replaceChildren(errorNode(error, "Analysis not completed"));
-        status.textContent = error.message || "The analysis failed.";
+        idle();
+        below.replaceChildren(errorNode(error, "Analysis not completed"));
+        status.textContent = "Analysis failed.";
       } finally {
         setBusy(false);
       }
-    });
+    }
 
-    runButton.addEventListener("click", async () => {
+    async function send() {
+      if (runButton.disabled) return;
       const text = textInput.value;
+      const model = modelSelect.value;
       setBusy(true);
-      status.textContent = "Analysing, then sending through the gateway…";
+      status.textContent = model === "gds-ollama" ? "Sending to the local model. This can take several seconds…" : "Sending through the gateway…";
       let analysis = null;
       try {
         analysis = await api("POST", "/admin/playground/analyze", payload());
         const body = payload();
-        body.model = modelSelect.value;
+        body.model = model;
         const data = await api("POST", "/admin/playground/run", body);
         const audit = await auditRowFor(data.request_id);
-        const timing = audit
-          ? h("div", { class: "timing" },
-            h("span", null, "Latency ", h("strong", { text: fmt(audit.latency_ms, 1) + " ms" })),
-            h("span", null, "Status ", h("strong", { text: fmtInt(audit.status) })),
-            h("span", null, "Placeholders restored ", h("strong", { text: fmtInt(audit.restored_count) })),
-            h("span", null, "Policy version ", h("strong", { text: fmtInt(audit.policy_version) })))
-          : h("p", { class: "help", text: "The audit row is not loaded yet. Open the Request Inspector to see it." });
-        resultArea.replaceChildren(
-          ...renderAnalysis(text, analysis),
-          step("04", "Sent to the provider (masked)", "Gateway to " + (PROVIDER_LABEL[modelSelect.value] || modelSelect.value),
-            h("pre", { class: "out", text: data.provider_input })),
-          step("05", "Model response, with placeholders", "Status: answered", h("pre", { class: "out", text: data.provider_reply_with_placeholders })),
-          step("06", "Restored for the caller", "Only this request's placeholders", h("pre", { class: "out", text: data.restored_reply })),
-          step("07", "Audit record", "Metadata only", h("p", { class: "help", text: "Request ID " + data.request_id + ". The row holds counts, codes, versions and timings. It never holds the text." }), timing));
+        show(text, analysis, { data: data, audit: audit, model: model }, null);
         status.textContent = "Done. The reply was restored for the caller.";
       } catch (error) {
         const audit = await auditRowFor(error.requestId);
         const blocked = error.code === "blocked_by_policy";
-        const parts = [errorNode(error, blocked ? "Blocked by policy" : "Request not completed")];
-        if (blocked && analysis) parts.push(...renderAnalysis(text, analysis));
-        parts.push(h("p", { class: "help", text: "Nothing reached a model in this path. The audit row for this request (if written) is metadata only." }));
-        if (audit) {
-          parts.push(h("div", { class: "timing" },
-            h("span", null, "Status ", h("strong", { text: fmtInt(audit.status) })),
-            h("span", null, "Error code ", h("strong", { text: audit.error_code || "-" })),
-            h("span", null, "Latency ", h("strong", { text: fmt(audit.latency_ms, 1) + " ms" }))));
+        if (analysis) {
+          show(text, analysis, null, { audit: audit, requestId: error.requestId, node: blocked
+            ? notice("error", "Request blocked by policy", "Nothing reached a provider. Request ID " + (error.requestId || "not issued") + " is recorded as metadata.")
+            : errorNode(error, "Request not completed") });
+        } else {
+          idle();
+          below.replaceChildren(errorNode(error, "Request not completed"));
         }
-        resultArea.replaceChildren(...parts);
-        status.textContent = error.message || "The request failed.";
+        status.textContent = blocked ? "Blocked. Nothing was forwarded." : "The request failed.";
       } finally {
         setBusy(false);
       }
+    }
+
+    analyseButton.addEventListener("click", analyse);
+    runButton.addEventListener("click", send);
+    textInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); send(); }
     });
 
-    return h("div", { class: "pg" },
-      h("section", { class: "editor", "aria-labelledby": "pg-input-h" },
-        h("div", { class: "editor-head" },
-          h("h2", { id: "pg-input-h", text: "Synthetic input" }),
-          h("div", { class: "field", style: "flex: 0 0 170px" }, h("label", { for: "pg-lang", text: "Language" }), langSelect),
-          h("div", { class: "field", style: "flex: 0 0 200px" }, h("label", { for: "pg-model", text: "Provider" }), modelSelect)),
-        h("div", null, h("label", { for: "pg-text", class: "visually-hidden", text: "Text to analyse" }), textInput),
-        h("div", { class: "editor-foot" },
-          h("div", { class: "stack-tight", style: "gap:2px" }, count,
-            h("span", { class: "help", text: "Use synthetic text only. Results are shown on this screen; they are not written to audit rows or logs." })),
-          h("div", { class: "actions" }, analyseButton, runButton)),
-        h("div", { style: "padding: 0 14px 12px; background: var(--surface-sunken)" }, status)),
-      h("section", { class: "panel", "aria-labelledby": "pg-result-h", style: "min-width: 0" },
-        h("div", { class: "panel-head" }, h("h2", { id: "pg-result-h", text: "Result" }),
-          h("span", { class: "help", text: "Each step is a real API response." })),
-        resultArea));
+    function load(sample) {
+      textInput.value = sample.text;
+      idle();
+      edited();
+      status.textContent = "Sample loaded: " + sample.label + ".";
+      textInput.focus();
+    }
+
+    idle();
+    updateCount();
+    return h("div", { class: "stack" },
+      h("div", { class: "toolbar" },
+        h("div", { class: "samples", role: "group", "aria-label": "Load a synthetic sample" },
+          h("span", { class: "help", text: "Samples" }),
+          SAMPLES.map((sample) => h("button", { type: "button", text: sample.label, onclick: () => load(sample) }))),
+        h("span", { class: "spacer" }),
+        langSelect, modelSelect),
+      h("div", { class: "crossing" },
+        h("div", { class: "side" },
+          h("div", { class: "side-head" }, h("h2", null, h("label", { for: "pg-text", style: "margin:0;color:inherit;font-weight:600", text: "Your application sends" }))),
+          textInput,
+          h("div", { class: "composer-foot" }, count, h("div", { class: "actions" }, analyseButton, runButton))),
+        h("div", { class: "boundary", "aria-hidden": "true" }, h("span", { class: "gate" }, GATE_ICON())),
+        h("div", { class: "side received" },
+          h("div", { class: "side-head" }, h("h2", { text: "The provider receives" }), receivedHead),
+          receivedBody)),
+      status,
+      pipeline,
+      below);
   }
 
   // Request Inspector -----------------------------------------------------------------------
@@ -595,54 +752,52 @@
     const audit = await api("GET", "/admin/audit?limit=" + requestFilters.limit);
     const rows = audit.rows || [];
     const routes = Array.from(new Set(rows.map((r) => r.route).filter(Boolean))).sort();
+    if (!keepSelection) selectedRequestId = null;
+    keepSelection = false;
 
-    const statusSelect = h("select", { id: "rq-status" },
-      h("option", { value: "all", text: "All statuses" }),
-      h("option", { value: "200", text: "200 answered" }),
-      h("option", { value: "4xx", text: "4xx refused by the gateway" }),
-      h("option", { value: "5xx", text: "5xx server or provider error" }),
-      h("option", { value: "pending", text: "Pending (no final status)" }));
-    statusSelect.value = requestFilters.status;
-    const routeSelect = h("select", { id: "rq-route" },
+    const outcomes = [{ key: "all", label: "All" }].concat(OUTCOMES);
+    const segmented = h("div", { class: "segmented", role: "group", "aria-label": "Outcome" }, outcomes.map((o) => {
+      const n = o.key === "all" ? rows.length : rows.filter((r) => outcomeOf(r) === o.key).length;
+      return h("button", { type: "button", "data-key": o.key, "aria-pressed": String(requestFilters.outcome === o.key),
+        onclick: () => { requestFilters.outcome = o.key; renderTable(); } }, o.label + " ", h("span", { class: "count", text: String(n) }));
+    }));
+    const search = h("input", { type: "search", id: "rq-search", "aria-label": "Search by request ID or error code", placeholder: "Search ID or error code…", autocomplete: "off", spellcheck: "false" });
+    search.value = requestFilters.search;
+    const routeSelect = h("select", { id: "rq-route", "aria-label": "Route" },
       h("option", { value: "all", text: "All routes" }),
       routes.map((route) => h("option", { value: route, text: route })));
-    routeSelect.value = requestFilters.route;
-    const limitSelect = h("select", { id: "rq-limit" },
+    routeSelect.value = routes.includes(requestFilters.route) ? requestFilters.route : "all";
+    const limitSelect = h("select", { id: "rq-limit", "aria-label": "Rows loaded" },
       [50, 100, 200, 500].map((n) => h("option", { value: String(n), text: "Latest " + n })));
     limitSelect.value = String(requestFilters.limit);
 
     const countLine = h("p", { class: "table-note", role: "status" });
-    const tableHolder = h("div");
-    const detailHolder = h("div");
+    const tableHolder = h("div", { class: "stack-tight" });
+    const detailHolder = h("aside", { class: "panel detail", "aria-label": "Selected request" });
 
     function matches(row) {
-      if (requestFilters.status !== "all") {
-        if (requestFilters.status === "pending") { if (row.status !== null && row.status !== undefined) return false; }
-        else if (requestFilters.status === "4xx") { if (!(row.status >= 400 && row.status < 500)) return false; }
-        else if (requestFilters.status === "5xx") { if (!(row.status >= 500)) return false; }
-        else if (String(row.status) !== requestFilters.status) return false;
-      }
+      if (requestFilters.outcome !== "all" && outcomeOf(row) !== requestFilters.outcome) return false;
       if (requestFilters.route !== "all" && row.route !== requestFilters.route) return false;
-      return true;
+      const needle = requestFilters.search.trim().toLowerCase();
+      return !needle || (String(row.request_id) + " " + (row.error_code || "")).toLowerCase().includes(needle);
     }
 
     function renderDetail(row) {
       if (!row) {
-        detailHolder.replaceChildren(empty("No request selected.", "Choose Inspect on a row to see its metadata here."));
+        detailHolder.replaceChildren(h("h2", { text: "Request metadata" }),
+          h("p", { class: "muted", text: "Select a row to see its metadata. Use the up and down arrow keys to move between rows." }));
         return;
       }
       const counts = (obj) => {
-        const entries = Object.entries(obj || {});
-        return entries.length
-          ? table(null, [{ label: "Name" }, { label: "Count", num: true }], entries.map(([k, v]) => [k, v]), { tight: true })
-          : h("p", { class: "muted", text: "None recorded." });
+        const entries = Object.entries(obj || {}).filter(([, v]) => v);
+        return entries.length ? meters(entries) : h("p", { class: "muted", text: "None recorded." });
       };
       detailHolder.replaceChildren(
-        h("h2", { text: "Request metadata", tabindex: "-1" }),
+        h("div", { class: "section-head" }, h("h2", { text: "Request metadata" }), outcomeBadge(row)),
         kvList([
           ["Request ID", h("code", { text: row.request_id })],
           ["Time (UTC)", fmtTime(row.ts_utc)],
-          ["Route", row.route],
+          ["Route", h("code", { text: row.route })],
           ["Status", fmtInt(row.status)],
           ["Error code", row.error_code || "-"],
           ["Provider", row.provider || "-"],
@@ -652,7 +807,7 @@
           ["Languages", listText(row.languages)],
           ["Latency (ms)", fmt(row.latency_ms, 1)],
           ["Placeholders restored", fmtInt(row.restored_count)],
-          ["Placeholders not resolved", fmtInt(row.unrestored_count)],
+          ["Not resolved", fmtInt(row.unrestored_count)],
           ["Replies redacted", fmtInt(row.reply_redacted_count)],
         ]),
         h("h3", { text: "Detections by type" }), counts(row.entity_counts),
@@ -660,70 +815,69 @@
         h("p", { class: "help", text: "This row holds counts, codes, versions and timings. It cannot hold request text, detected values or provider replies." }));
     }
 
+    function select(id, focus) {
+      selectedRequestId = id;
+      renderTable();
+      if (focus) {
+        const row = tableHolder.querySelector('tr[data-selected="true"]');
+        if (row) row.focus();
+      }
+    }
+
     function renderTable() {
       const visible = rows.filter(matches);
+      for (const button of segmented.children) button.setAttribute("aria-pressed", String(button.dataset.key === requestFilters.outcome));
       countLine.textContent = "Showing " + visible.length + " of " + rows.length + " loaded rows.";
-      if (!rows.length) {
-        tableHolder.replaceChildren(empty("No requests recorded yet.", "Send a request from the Privacy Playground or the /v1 API. Each one adds a metadata row here."));
-        renderDetail(null);
-        return;
-      }
-      if (!visible.length) {
-        tableHolder.replaceChildren(empty("No requests match these filters.", "Change the status or route filter to see other rows."));
+      if (!rows.length || !visible.length) {
+        tableHolder.replaceChildren(rows.length
+          ? empty("No requests match these filters.", "Clear the search or choose another outcome.")
+          : empty("No requests recorded yet.", "Send a request from the Privacy Playground or the /v1 API. Each one adds a metadata row here."));
         renderDetail(null);
         return;
       }
       if (!visible.some((r) => r.request_id === selectedRequestId)) selectedRequestId = null;
-      const rowNodes = visible.map((row) => {
-        const selected = row.request_id === selectedRequestId;
-        const inspect = h("button", {
-          type: "button", class: "quiet", "aria-pressed": String(selected),
-          "aria-label": "Inspect request " + row.request_id.slice(0, 8),
-          text: selected ? "Selected" : "Inspect",
-          onclick: () => {
-            selectedRequestId = row.request_id;
-            renderTable();
-            const heading = detailHolder.querySelector("h2");
-            if (heading) heading.focus();
-          },
-        });
-        return [fmtTime(row.ts_utc), h("code", { text: row.route }), fmtInt(row.status), row.provider || "-", row.error_code || "-", fmt(row.latency_ms, 1), inspect];
-      });
-      const tbl = table(null,
-        [{ label: "Time (UTC)", nowrap: true }, { label: "Route" }, { label: "Status", num: true }, { label: "Provider" },
-          { label: "Error code" }, { label: "Latency ms", num: true }, { label: "Detail" }],
-        rowNodes, {
-          rowProps: (cells, index) => ({ "data-selected": String(visible[index].request_id === selectedRequestId) }),
-        });
-      tableHolder.replaceChildren(tbl);
+      const active = selectedRequestId || visible[0].request_id;
+      tableHolder.replaceChildren(table(null,
+        [{ label: "Time (UTC)", nowrap: true }, { label: "Request ID" }, { label: "Outcome" }, { label: "Route" }, { label: "Provider" },
+          { label: "Detections", num: true }, { label: "Latency ms", num: true }],
+        visible.map((row) => [h("span", null, h("span", { class: "date", text: fmtTime(row.ts_utc).slice(0, 11) }), fmtTime(row.ts_utc).slice(11, 19)), h("code", { text: String(row.request_id).slice(0, 8) }), outcomeBadge(row),
+          h("code", { text: row.route }), row.provider || "-", String(detectionCount(row)), fmt(row.latency_ms, 1)]),
+        { tight: true, rowProps: (cells, index) => {
+          const id = visible[index].request_id;
+          return {
+            "data-row": "true", "data-selected": String(id === selectedRequestId), tabindex: id === active ? "0" : "-1",
+            "aria-label": "Request " + String(id).slice(0, 8),
+            onclick: () => {
+              select(id, true);
+              // Below the two-column layout the detail sits under the list, so bring it into view.
+              if (window.matchMedia("(max-width: 1279px)").matches) detailHolder.scrollIntoView({ block: "nearest" });
+            },
+            onkeydown: (event) => {
+              const move = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+              if (move && visible[index + move]) { event.preventDefault(); select(visible[index + move].request_id, true); }
+              else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(id, true); }
+            },
+          };
+        } }));
       renderDetail(visible.find((r) => r.request_id === selectedRequestId) || null);
     }
 
-    function onFilter() {
-      requestFilters.status = statusSelect.value;
-      requestFilters.route = routeSelect.value;
-      renderTable();
-    }
-    statusSelect.addEventListener("change", onFilter);
-    routeSelect.addEventListener("change", onFilter);
-    limitSelect.addEventListener("change", () => {
-      requestFilters.limit = Number(limitSelect.value);
-      render();
-    });
+    search.addEventListener("input", () => { requestFilters.search = search.value; renderTable(); });
+    routeSelect.addEventListener("change", () => { requestFilters.route = routeSelect.value; renderTable(); });
+    limitSelect.addEventListener("change", () => { requestFilters.limit = Number(limitSelect.value); render(); });
 
     renderTable();
     return h("div", { class: "stack" },
-      h("section", { class: "panel" },
-        h("div", { class: "form-row" },
-          h("div", { class: "field" }, h("label", { for: "rq-status", text: "Status" }), statusSelect),
-          h("div", { class: "field" }, h("label", { for: "rq-route", text: "Route" }), routeSelect),
-          h("div", { class: "field" }, h("label", { for: "rq-limit", text: "Rows loaded" }), limitSelect)),
-        countLine),
-      h("section", { class: "panel", "aria-label": "Requests" }, tableHolder),
-      h("section", { class: "panel", "aria-label": "Selected request" }, detailHolder));
+      h("div", { class: "toolbar" }, segmented, h("span", { class: "spacer" }), search, routeSelect, limitSelect),
+      h("div", { class: "inspector" },
+        h("div", { class: "stack-tight" }, tableHolder, countLine),
+        detailHolder));
   }
 
   // Policy Studio ------------------------------------------------------------------------------
+  let policyDraft = null;       // unsaved YAML, kept in memory while the tab is open
+  window.addEventListener("beforeunload", (event) => { if (policyDraft) event.preventDefault(); });
+
   async function buildPolicy() {
     const [current, versions] = await Promise.all([
       api("GET", "/admin/policy"),
@@ -732,8 +886,8 @@
     const policy = current.policy;
     const original = current.yaml;
 
-    const editor = h("textarea", { id: "pol-yaml", class: "mono-input", rows: "18", spellcheck: "false", "aria-describedby": "pol-dirty" });
-    editor.value = original;
+    const editor = h("textarea", { id: "pol-yaml", class: "mono-input", rows: "31", spellcheck: "false", autocomplete: "off", "aria-describedby": "pol-dirty" });
+    editor.value = policyDraft && policyDraft.base === original ? policyDraft.text : original;
     const dirty = h("p", { id: "pol-dirty", class: "help", role: "status" });
     const saveMessage = h("div", { role: "status" });
     const saveButton = h("button", { type: "button", class: "primary", text: "Save as new version" });
@@ -741,14 +895,17 @@
 
     function refreshDirty() {
       const changed = editor.value !== original;
-      dirty.textContent = changed ? "Unsaved changes. The gateway still uses the saved version." : "No unsaved changes.";
-      resetButton.disabled = !changed;
+      policyDraft = changed ? { base: original, text: editor.value } : null;
+      dirty.textContent = changed ? "Unsaved changes. The gateway still uses version " + current.version + "." : "No unsaved changes.";
+      resetButton.disabled = saveButton.disabled = !changed;
     }
     editor.addEventListener("input", refreshDirty);
     resetButton.addEventListener("click", () => {
+      const discarded = editor.value;
       editor.value = original;
-      saveMessage.replaceChildren();
       refreshDirty();
+      saveMessage.replaceChildren(h("div", { class: "actions" }, h("span", { class: "help", text: "Changes discarded." }),
+        h("button", { type: "button", text: "Undo", onclick: () => { editor.value = discarded; saveMessage.replaceChildren(); refreshDirty(); editor.focus(); } })));
     });
     saveButton.addEventListener("click", async () => {
       saveButton.disabled = true;
@@ -756,20 +913,29 @@
       saveMessage.replaceChildren(h("p", { class: "loading", text: "Saving…" }));
       try {
         const saved = await api("PUT", "/admin/policy", { yaml: editor.value });
+        policyDraft = null;
         flash = { kind: "ok", title: "Saved as version " + saved.version, body: "Requests from now on use this policy. Hash " + short(saved.sha256) + "." };
         render();
       } catch (error) {
         saveMessage.replaceChildren(errorNode(error, "Policy not saved"));
-        saveButton.disabled = false;
         refreshDirty();
       }
     });
     refreshDirty();
 
     // Effective threshold: the type's own minimum score if set, otherwise the policy-wide minimum.
-    const entityRows = Object.entries(policy.entities || {}).map(([type, action]) => {
-      const own = (policy.entity_min_scores || {})[type];
-      return [h("code", { text: type }), badge(action), fmt(own !== undefined ? own : policy.min_score, 2) + (own === undefined ? " (default)" : "")];
+    const groups = [["block", "Blocked", "The request is refused and nothing is forwarded."],
+      ["mask", "Masked", "Replaced by a placeholder before forwarding."],
+      ["allow", "Allowed", "Forwarded as written."]].map(([action, title, meaning]) => {
+      const types = Object.entries(policy.entities || {}).filter(([, a]) => a === action).map(([type]) => type).sort();
+      if (!types.length) return null;
+      return h("div", { class: "action-group" },
+        h("div", { class: "section-head" }, h("h3", null, badge(action), " " + title + " (" + types.length + ")"), h("span", { class: "metric-note", text: meaning })),
+        h("ul", null, types.map((type) => {
+          const own = (policy.entity_min_scores || {})[type];
+          return h("li", null, h("code", { title: type, text: type }),
+            h("span", { title: own === undefined ? "Policy default threshold" : "Threshold for this type", text: fmt(own !== undefined ? own : policy.min_score, 2) }));
+        })));
     });
 
     const versionRows = (versions.versions || []).slice().reverse().map((v, index) => [
@@ -778,32 +944,29 @@
     ]);
 
     return h("div", { class: "stack" },
-      h("section", { class: "panel" },
-        h("h2", { text: "Current version" }),
-        kvList([
-          ["Version", current.version],
-          ["Saved (UTC)", fmtTime(current.created_utc)],
-          ["SHA-256", h("code", { class: "mono", text: current.sha256 })],
-          ["Mode", policy.mode],
-          ["Default action", policy.default_action],
-          ["Minimum score", fmt(policy.min_score, 2)],
-        ])),
-      h("section", { class: "panel" },
-        h("h2", { text: "Actions by type" }),
-        entityRows.length
-          ? table(null, [{ label: "Type" }, { label: "Action" }, { label: "Minimum score", num: true }], entityRows, { tight: true })
-          : empty("No entity actions defined.", "Add entries under entities in the YAML below.")),
-      h("section", { class: "panel stack-tight", "aria-labelledby": "pol-edit-h" },
-        h("h2", { id: "pol-edit-h", text: "Edit YAML" }),
-        h("div", { class: "field" }, h("label", { for: "pol-yaml", text: "Policy YAML" }), editor, dirty),
-        h("p", { class: "help", text: "Mode enforce masks or blocks detected types. Mode monitor only records what would happen. Use Discard changes to return to the saved text." }),
-        h("div", { class: "actions" }, saveButton, resetButton),
-        saveMessage),
-      h("section", { class: "panel" },
-        h("h2", { text: "Versions" }),
-        versionRows.length
-          ? table(null, [{ label: "Version", num: true }, { label: "Saved (UTC)" }, { label: "SHA-256" }, { label: "" }], versionRows, { tight: true })
-          : empty("No versions saved.", "A version is created when a policy is saved.")));
+      h("div", { class: "policy-grid" },
+        h("div", { class: "stack" },
+          h("section", { class: "panel stack-tight" },
+            h("div", { class: "section-head" }, h("h2", { text: "Rules in version " + current.version }), h("span", { class: "metric-note", text: "Number is the minimum score" })),
+            kvList([
+              ["Mode", policy.mode],
+              ["Default action", policy.default_action],
+              ["Default minimum score", fmt(policy.min_score, 2)],
+              ["Saved (UTC)", fmtTime(current.created_utc)],
+              ["SHA-256", h("code", { title: current.sha256, text: short(current.sha256) })],
+            ]),
+            h("div", null, groups)),
+          h("section", { class: "panel stack-tight" },
+            h("h2", { text: "Version history" }),
+            versionRows.length
+              ? table(null, [{ label: "Version", num: true }, { label: "Saved (UTC)" }, { label: "SHA-256" }, { label: "" }], versionRows, { tight: true })
+              : empty("No versions saved.", "A version is created when a policy is saved."))),
+        h("section", { class: "panel stack-tight", "aria-labelledby": "pol-edit-h" },
+          h("div", { class: "section-head" }, h("h2", { id: "pol-edit-h", text: "Policy YAML" }), dirty),
+          h("div", null, h("label", { for: "pol-yaml", class: "visually-hidden", text: "Policy YAML" }), editor),
+          h("div", { class: "actions" }, saveButton, resetButton),
+          h("p", { class: "help", text: "Enforce mode masks or blocks detected types. Monitor mode only records what would happen. Each save is validated by the gateway and creates a new version." }),
+          saveMessage)));
   }
 
   // Evaluation Lab -----------------------------------------------------------------------------
@@ -819,7 +982,6 @@
       runButton.setAttribute("aria-describedby", "eval-unavailable");
       runStatus.id = "eval-unavailable";
       runStatus.textContent = "Run unavailable in this release: the dataset is withheld.";
-      resultHolder.append(notice("warn", "Evaluation dataset withheld", MESSAGES.evaluation_dataset_withheld));
     }
 
     runButton.addEventListener("click", async () => {
@@ -836,6 +998,12 @@
       }
     });
 
+    if (!list.length && withheld) {
+      return h("section", { class: "panel stack-tight", "aria-label": "Runs in this instance" },
+        h("h2", { text: "Runs in this instance" }),
+        notice("warn", "No run is recorded, and none can be recorded here", MESSAGES.evaluation_dataset_withheld),
+        h("div", { class: "actions" }, runButton), runStatus, resultHolder);
+    }
     if (!list.length) {
       resultHolder.append(empty("No evaluation run yet.", withheld
         ? "No run is recorded in this instance, and none can be recorded while the dataset is withheld."
@@ -896,12 +1064,19 @@
   }
 
   // Privacy Evidence ---------------------------------------------------------------------------
+  function isoDay(offsetDays) {
+    return new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
+  }
   async function buildEvidence() {
-    const startInput = h("input", { id: "ev-start", type: "date", value: evidenceForm.start, required: true });
-    const endInput = h("input", { id: "ev-end", type: "date", value: evidenceForm.end, required: true, "aria-describedby": "ev-end-help" });
+    const startInput = h("input", { id: "ev-start", type: "date", value: evidenceForm.start || isoDay(-6), required: true });
+    const endInput = h("input", { id: "ev-end", type: "date", value: evidenceForm.end || isoDay(1), required: true, "aria-describedby": "ev-end-help" });
     const error = h("p", { class: "error-text", role: "alert" });
     const button = h("button", { type: "button", class: "primary", text: "Generate export" });
-    const resultHolder = h("div", { class: "stack", "aria-live": "polite" });
+    const resultHolder = h("div", { class: "stack", "aria-live": "polite" },
+      empty("No export generated yet.", "Choose a period and generate an export. It is built from metadata-only audit rows."));
+    const presets = h("div", { class: "segmented", role: "group", "aria-label": "Period presets" },
+      [["Today", 0], ["7 days", -6], ["30 days", -29]].map(([label, from]) => h("button", { type: "button", text: label,
+        onclick: () => { startInput.value = isoDay(from); endInput.value = isoDay(1); } })));
 
     button.addEventListener("click", async () => {
       error.textContent = "";
@@ -921,16 +1096,27 @@
       }
     });
 
-    return h("div", { class: "stack" },
-      h("section", { class: "panel" },
-        h("div", { class: "form-row" },
-          h("div", { class: "field" }, h("label", { for: "ev-start", text: "Start date (UTC)" }), startInput),
-          h("div", { class: "field" },
-            h("label", { for: "ev-end", text: "End date (UTC, exclusive)" }), endInput,
-            h("p", { id: "ev-end-help", class: "help", text: "Rows before this date at 00:00 UTC. The end date itself is not included." })),
-          h("div", { class: "field field-fit" }, button)),
-        error),
+    return h("div", { class: "evidence-grid" },
+      h("section", { class: "panel stack-tight", "aria-labelledby": "ev-period-h" },
+        h("h2", { id: "ev-period-h", text: "Period" }),
+        presets,
+        h("div", { class: "field" }, h("label", { for: "ev-start", text: "Start date (UTC)" }), startInput),
+        h("div", { class: "field" },
+          h("label", { for: "ev-end", text: "End date (UTC, exclusive)" }), endInput,
+          h("p", { id: "ev-end-help", class: "help", text: "Rows before 00:00 UTC on this date." })),
+        button,
+        error,
+        h("p", { class: "help", text: "An export is a technical record of control activity. It is not a certification, a legal opinion or a finding of compliance." })),
       resultHolder);
+  }
+
+  function downloadText(name, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    const link = h("a", { href: url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function renderEvidence(data) {
@@ -983,16 +1169,32 @@
         h("h2", { text: "Export" }),
         h("p", { class: "help", text: "Markdown is shown below. Files were written to the server's export folder." }),
         files.length ? h("ul", { class: "plain" }, files) : h("p", { class: "muted", text: "No files were written." }),
+        h("div", { class: "actions" }, h("button", { type: "button", text: "Download Markdown",
+          onclick: () => downloadText("gds-evidence-" + evidenceForm.start + "-to-" + evidenceForm.end + ".md", data.markdown) })),
         h("p", { class: "out-label", text: "Markdown preview" }),
         h("pre", { class: "out", text: data.markdown })));
   }
 
   // Copy controls ---------------------------------------------------------------------------
+  // Highlighting wraps strings, comments and a few words in spans built with textContent.
+  function highlighted(code) {
+    const pre = h("pre", { tabindex: "0" });
+    const pattern = /("(?:[^"\\\n]|\\.)*")|('(?:[^'\n])*')|(#[^\n]*)|\b(import|with|as|curl|export|python)\b/g;
+    let cursor = 0;
+    let match;
+    while ((match = pattern.exec(code)) !== null) {
+      pre.append(code.slice(cursor, match.index));
+      pre.append(h("span", { class: match[3] ? "tk-c" : match[4] ? "tk-k" : "tk-s", text: match[0] }));
+      cursor = match.index + match[0].length;
+    }
+    pre.append(code.slice(cursor));
+    return pre;
+  }
   // Copies with the Clipboard API when the page is in a secure context. If that is refused, the text is selected
   // so the operator can copy it by hand.
   function codeBlock(label, code) {
-    const pre = h("pre", { text: code });
-    const button = h("button", { type: "button", class: "copy-btn", text: "Copy" });
+    const pre = highlighted(code);
+    const button = h("button", { type: "button", class: "ghost copy-btn", text: "Copy", "aria-label": "Copy " + label });
     button.addEventListener("click", async () => {
       let copied = false;
       try {
@@ -1018,7 +1220,19 @@
       pre);
   }
 
-  // Developer API ---------------------------------------------------------------------------
+  function docPage(sections) {
+    const nodes = sections.map((s) => h("section", { class: "doc-section", id: s.id, "aria-labelledby": s.id + "-h" },
+      h("h2", { id: s.id + "-h", tabindex: "-1", text: s.title }), s.body));
+    return h("div", { class: "doc-layout" },
+      h("nav", { class: "toc", "aria-label": "On this page" }, sections.map((s, i) => h("button", { type: "button", class: "ghost", text: s.title,
+        onclick: () => {
+          nodes[i].scrollIntoView({ behavior: "smooth", block: "start" });
+          nodes[i].querySelector("h2").focus({ preventScroll: true });
+        } }))),
+      h("div", { class: "doc-body" }, nodes));
+  }
+
+  // Developer pages -------------------------------------------------------------------------
   // Only contracts that the code implements appear here. Each error code was checked against gds/app.py,
   // gds/gateway.py and gds/config.py. The examples were run against the local gateway before they were added.
   const PY_EXAMPLE = [
@@ -1062,6 +1276,32 @@
     "}",
   ].join("\n");
 
+  async function buildIntegration() {
+    return docPage([
+      { id: "start", title: "Quick start", body: [
+        h("ol", { class: "plain" },
+          h("li", null, "Set GDS_CLIENT_API_KEY and GDS_ADMIN_API_KEY, each at least 32 characters and different, then run ", h("code", { text: "python -m gds" }), "."),
+          h("li", null, "Send chat requests to ", h("code", { text: "POST /v1/chat/completions" }), " with the client key. The gateway masks the request before any provider sees it."),
+          h("li", null, "Open the Request Inspector. The audit row holds the request ID, status and counts only.")),
+        table(null, [{ label: "Item" }, { label: "Value" }], [
+          ["Base URL (local default)", h("code", { text: "http://127.0.0.1:8080" })],
+          ["Listens on", h("span", null, h("code", { text: "127.0.0.1" }), " unless the operator sets GDS_BIND on purpose")],
+          ["Format", "OpenAI-style chat completions, non-streaming"],
+          ["Providers", h("span", null, h("code", { text: "gds-mock" }), " (offline, no model) and ", h("code", { text: "gds-ollama" }), " (local Ollama)")],
+        ], { tight: true })] },
+      { id: "auth", title: "Authentication", body: [
+        h("p", { class: "muted", text: "Send the key as Authorization: Bearer <key> or as the X-API-Key header. Client keys are for /v1 routes; admin keys are for /admin routes. Keys are read from environment variables when the gateway starts." }),
+        h("p", { class: "help", text: "This page never shows a key. Use your own key in your shell or your application." })] },
+      { id: "examples", title: "Request examples", body: [
+        h("p", { class: "help", text: "Synthetic input. The mock provider replies offline and shows where the masked text went." }),
+        codeBlock("cURL", CURL_EXAMPLE),
+        codeBlock("Python, standard library only", PY_EXAMPLE)] },
+      { id: "response", title: "Response", body: [
+        codeBlock("200 OK, application/json", RESPONSE_EXAMPLE),
+        h("p", { class: "help", text: "The reply is restored for the caller. Only placeholders created by this request are restored. The provider only ever received the masked text." })] },
+    ]);
+  }
+
   async function buildApiDocs() {
     const endpoint = (method, path, auth, purpose) => [h("span", { class: "endpoint-method", text: method }), h("code", { text: path }), auth, purpose];
     const errors = [
@@ -1081,49 +1321,21 @@
       ["503", "audit_unavailable", "The audit row could not be written, so the request is refused."],
       ["504", "provider_timeout", "The provider did not answer within the configured timeout."],
     ];
-
-    return h("div", { class: "doc-grid" },
-      h("section", { class: "panel doc-section", "aria-labelledby": "api-start-h" },
-        h("h2", { id: "api-start-h", text: "Quick start" }),
-        h("ol", { class: "plain" },
-          h("li", null, "Set GDS_CLIENT_API_KEY and GDS_ADMIN_API_KEY, each at least 32 characters, then run ", h("code", { text: "python -m gds" }), "."),
-          h("li", null, "Send a chat request to ", h("code", { text: "POST /v1/chat/completions" }), " with the client key. The gateway masks the request before any provider sees it."),
-          h("li", null, "Open the Request Inspector. The audit row holds the request ID, status and counts only.")),
-        table(null, [{ label: "Item" }, { label: "Value" }], [
-          ["Base URL (local default)", h("code", { text: "http://127.0.0.1:8080" })],
-          ["Listens on", h("span", null, h("code", { text: "127.0.0.1" }), " unless the operator sets GDS_BIND on purpose")],
-          ["Format", "OpenAI-style chat completions, non-streaming"],
-          ["Models", h("span", null, h("code", { text: "gds-mock" }), " (offline mock) and ", h("code", { text: "gds-ollama" }), " (local Ollama)")],
-        ], { tight: true })),
-      h("section", { class: "panel doc-section", "aria-labelledby": "api-auth-h" },
-        h("h2", { id: "api-auth-h", text: "Authentication" }),
-        h("p", { class: "muted", text: "Send the key as Authorization: Bearer <key> or as the X-API-Key header. Client keys are for /v1 routes; admin keys are for /admin routes. Keys are read from environment variables when the gateway starts." }),
-        h("p", { class: "help", text: "This page never shows a key. Use your own key in your shell or your application." })),
-      h("section", { class: "panel doc-section", "aria-labelledby": "api-ex-h" },
-        h("h2", { id: "api-ex-h", text: "Request examples" }),
-        h("p", { class: "help", text: "Synthetic input. The mock provider replies offline and shows where the masked text went." }),
-        codeBlock("cURL", CURL_EXAMPLE),
-        codeBlock("Python, standard library only", PY_EXAMPLE),
-        h("h3", { text: "Response example (run against the local gateway)" }),
-        codeBlock("200 OK, application/json", RESPONSE_EXAMPLE),
-        h("p", { class: "help", text: "The reply is restored for the caller. Only placeholders created by this request are restored. The provider only ever received the masked text." })),
-      h("section", { class: "panel doc-section", "aria-labelledby": "api-ep-h" },
-        h("h2", { id: "api-ep-h", text: "Endpoints" }),
-        table(null, [{ label: "Method" }, { label: "Path" }, { label: "Key" }, { label: "Purpose" }], [
-          endpoint("GET", "/health", "None", "Liveness check."),
-          endpoint("GET", "/v1/models", "Client", "Lists the configured model names."),
-          endpoint("POST", "/v1/chat/completions", "Client", "Chat request. Masks before forwarding and restores allowed placeholders in the reply. Non-streaming."),
-          endpoint("GET, PUT", "/admin/policy", "Admin", "Read the current policy, or save a new version."),
-          endpoint("GET", "/admin/policy/versions", "Admin", "List saved policy versions."),
-          endpoint("POST", "/admin/playground/analyze", "Admin", "Detect and decide for a text. No provider call."),
-          endpoint("POST", "/admin/playground/run", "Admin", "Analyse, mask, call the chosen provider and restore."),
-          endpoint("POST", "/admin/evaluation/run", "Admin", "Run the synthetic evaluation and store the result. Refused while the dataset is withheld."),
-          endpoint("GET", "/admin/evaluation/runs", "Admin", "List stored evaluation runs."),
-          endpoint("POST", "/admin/evidence/export", "Admin", "Build a control-evidence export for a date range."),
-          endpoint("GET", "/admin/audit", "Admin", "Read recent metadata rows. limit is capped at 500."),
-        ], { tight: true })),
-      h("section", { class: "panel doc-section", "aria-labelledby": "api-body-h" },
-        h("h2", { id: "api-body-h", text: "Chat request body" }),
+    return docPage([
+      { id: "endpoints", title: "Endpoints", body: table(null, [{ label: "Method" }, { label: "Path" }, { label: "Key" }, { label: "Purpose" }], [
+        endpoint("GET", "/health", "None", "Liveness check."),
+        endpoint("GET", "/v1/models", "Client", "Lists the configured model names."),
+        endpoint("POST", "/v1/chat/completions", "Client", "Chat request. Masks before forwarding and restores allowed placeholders in the reply. Non-streaming."),
+        endpoint("GET, PUT", "/admin/policy", "Admin", "Read the current policy, or save a new version."),
+        endpoint("GET", "/admin/policy/versions", "Admin", "List saved policy versions."),
+        endpoint("POST", "/admin/playground/analyze", "Admin", "Detect and decide for a text. No provider call."),
+        endpoint("POST", "/admin/playground/run", "Admin", "Analyse, mask, call the chosen provider and restore."),
+        endpoint("POST", "/admin/evaluation/run", "Admin", "Run the synthetic evaluation and store the result. Refused while the dataset is withheld."),
+        endpoint("GET", "/admin/evaluation/runs", "Admin", "List stored evaluation runs."),
+        endpoint("POST", "/admin/evidence/export", "Admin", "Build a control-evidence export for a date range."),
+        endpoint("GET", "/admin/audit", "Admin", "Read recent metadata rows. limit is capped at 500."),
+      ], { tight: true }) },
+      { id: "body", title: "Chat request body", body: [
         table(null, [{ label: "Field" }, { label: "Type" }, { label: "Notes" }], [
           [h("code", { text: "model" }), "string, up to 100 characters", "gds-mock or gds-ollama. Other names return model_not_found."],
           [h("code", { text: "messages" }), "array, 1 to 100 items", "Each item has role (system, user or assistant) and content of up to 100,000 characters."],
@@ -1131,23 +1343,27 @@
           [h("code", { text: "stream" }), "false (optional)", "true returns streaming_not_supported."],
           [h("code", { text: "temperature, max_tokens" }), "optional, range checked", "Validated but not forwarded to the provider."],
         ], { tight: true }),
-        h("p", { class: "help", text: "Unknown fields are rejected, so text cannot hide in a field the gateway does not check." })),
-      h("section", { class: "panel doc-section", "aria-labelledby": "api-err-h" },
-        h("h2", { id: "api-err-h", text: "Error codes" }),
+        h("p", { class: "help", text: "Unknown fields are rejected, so text cannot hide in a field the gateway does not check." })] },
+      { id: "errors", title: "Error codes", body: [
         table(null, [{ label: "HTTP", nowrap: true }, { label: "Code" }, { label: "Meaning" }], errors.map((e) => [e[0], h("code", { text: e[1] }), e[2]]), { tight: true }),
-        h("p", { class: "help", text: "Error bodies have the form {\"error\": {\"code\": \"...\"}}. They never repeat input text." })),
-      h("section", { class: "panel doc-section", "aria-labelledby": "api-limits-h" },
-        h("h2", { id: "api-limits-h", text: "Limits and failure behaviour" }),
-        h("ul", { class: "plain" },
-          h("li", null, "Client requests are limited to 120 per minute per client key. The limiter is held in memory by one gateway process."),
-          h("li", null, "Requests larger than 256,000 bytes are refused with 413."),
-          h("li", null, "Streaming is refused. Unknown paths return 404 and are never forwarded."),
-          h("li", null, "The gateway fails closed. An unknown policy, a detector error or a failed audit write leads to a refusal, never to a forward of the raw text."))));
+        h("p", { class: "help", text: "Error bodies have the form {\"error\": {\"code\": \"...\"}}. They never repeat input text." })] },
+      { id: "limits", title: "Limits and failures", body: h("ul", { class: "plain" },
+        h("li", null, "Client requests are limited to 120 per minute per client key. The limiter is held in memory by one gateway process."),
+        h("li", null, "Requests larger than 256,000 bytes are refused with 413."),
+        h("li", null, "Streaming is refused. Unknown paths return 404 and are never forwarded."),
+        h("li", null, "The gateway fails closed. An unknown policy, a detector error or a failed audit write leads to a refusal, never to a forward of the raw text.")) },
+    ]);
   }
 
   // Evaluation: documented results -----------------------------------------------------------
   // These figures are copied from docs/holdout-v6-results.md, the stored record in this repository. They are shown
   // as documented results, not as runs of this console. Profiles that this release does not offer are labelled.
+  function leakageBars(entries) {
+    return h("ul", { class: "meters wide" }, entries.map(([name, shown]) => h("li", null,
+      h("span", { class: "name", text: name }),
+      h("progress", { class: "m", max: "100", value: String(parseFloat(shown)), "aria-hidden": "true" }),
+      h("span", { class: "val", text: shown }))));
+  }
   function documentedResults() {
     const rows = [
       ["Standard (compatibility)", "0.533", "0.557", "0.545", "32.26%", "572 of 1,773", "11 of 120", "0 of 120", h("span", { class: "tag held", text: "Offered" })],
@@ -1160,7 +1376,9 @@
         h("h2", { id: "doc-results-h", text: "Documented results: holdout v6" }),
         h("span", { class: "tag held", text: "Held out, synthetic" })),
       h("p", { class: "help", style: "margin: 6px 0 12px", text: "Whole-value leakage is the share of supported gold spans that the configuration does not cover. Denominator: 1,773 supported spans in 600 synthetic documents (200 each in German, English and French). Source: docs/holdout-v6-results.md." }),
-      h("div", { class: "table-wrap" }, table(null, [
+      h("h3", { text: "Whole-value leakage on a 0 to 100% scale, lower is better" }),
+      h("div", { style: "margin: 8px 0 16px; max-width: 760px" }, leakageBars(rows.map((r) => [r[0], r[4]]))),
+      h("div", null, table(null, [
         { label: "Configuration" }, { label: "Precision", num: true }, { label: "Recall", num: true }, { label: "F1", num: true },
         { label: "Whole-value leakage", num: true }, { label: "Missed spans", num: true }, { label: "Clean texts flagged", num: true },
         { label: "Clean texts blocked", num: true }, { label: "Availability" },
@@ -1176,13 +1394,14 @@
     return h("div", { class: "stack" }, documentedResults(), live);
   }
 
-  // ---------------------------------------------------------------- shell: navigation, drawer, status
+  // ---------------------------------------------------------------- shell: navigation, drawer, palette, status
   const GROUPS = {
     overview: "Workspace", playground: "Workspace", requests: "Workspace",
     policy: "Governance", evidence: "Governance", evaluation: "Governance",
-    api: "Developers",
+    integrate: "Developers", api: "Developers",
   };
   const app = document.getElementById("app");
+  const content = document.querySelector(".content");
   const sidebar = document.getElementById("sidebar");
   const scrim = document.getElementById("scrim");
   const drawerToggle = document.getElementById("drawer-toggle");
@@ -1200,29 +1419,84 @@
   function setDrawer(open) {
     sidebar.classList.toggle("open", open);
     scrim.classList.toggle("open", open);
+    content.inert = open; // keep Tab inside the open drawer
     drawerToggle.setAttribute("aria-expanded", String(open));
     if (open) {
-      const first = sidebar.querySelector("a");
-      if (first) first.focus();
+      const first = sidebar.querySelector("a[aria-current], a");
+      if (first) setTimeout(() => first.focus(), 30);
     }
+  }
+  function closeDrawer() {
+    if (!sidebar.classList.contains("open")) return;
+    setDrawer(false);
+    drawerToggle.focus();
   }
   setCollapsed(localStorage.getItem(NAV_STORE) === "1");
   sidebarToggle.addEventListener("click", () => setCollapsed(!app.classList.contains("collapsed")));
-  drawerToggle.addEventListener("click", () => setDrawer(!sidebar.classList.contains("open")));
-  scrim.addEventListener("click", () => { setDrawer(false); drawerToggle.focus(); });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && sidebar.classList.contains("open")) {
-      setDrawer(false);
-      drawerToggle.focus();
+  drawerToggle.addEventListener("click", () => setDrawer(true));
+  scrim.addEventListener("click", closeDrawer);
+  window.matchMedia("(min-width: 1024px)").addEventListener("change", (event) => { if (event.matches) setDrawer(false); });
+
+  // Command palette: jump to a screen or change the theme. A native dialog keeps focus inside it.
+  const palette = document.getElementById("palette");
+  const paletteInput = document.getElementById("palette-input");
+  const paletteList = document.getElementById("palette-list");
+  let paletteItems = [];
+  let paletteIndex = 0;
+  const COMMANDS = Object.keys(GROUPS).map((route) => ({ label: null, route: route, hint: GROUPS[route] }))
+    .concat(["system", "light", "dark"].map((theme) => ({ label: "Use " + theme + " theme", theme: theme, hint: "Theme" })))
+    .concat([{ label: "Open product page", href: "landing.html", hint: "Page" }]);
+
+  function runCommand(command) {
+    palette.close();
+    if (command.route) location.hash = "#/" + command.route;
+    else if (command.theme) setTheme(command.theme);
+    else location.href = command.href;
+  }
+  function renderPalette() {
+    const needle = paletteInput.value.trim().toLowerCase();
+    paletteItems = COMMANDS.filter((c) => ((c.label || VIEWS[c.route].title) + " " + c.hint).toLowerCase().includes(needle));
+    paletteIndex = Math.max(0, Math.min(paletteIndex, paletteItems.length - 1));
+    paletteList.replaceChildren(...(paletteItems.length ? paletteItems.map((command, i) => h("li", { role: "presentation" },
+      h("button", { type: "button", role: "option", id: "cmd-" + i, tabindex: "-1", "aria-selected": String(i === paletteIndex), "data-active": String(i === paletteIndex),
+        onclick: () => runCommand(command) },
+        h("span", { text: command.label || VIEWS[command.route].title }), h("span", { text: command.hint })))) : [h("li", { class: "none", text: "No matching screen or command." })]));
+    paletteInput.setAttribute("aria-activedescendant", paletteItems.length ? "cmd-" + paletteIndex : "");
+    const active = paletteList.querySelector('[data-active="true"]');
+    if (active) active.scrollIntoView({ block: "nearest" });
+  }
+  function openPalette() {
+    closeDrawer();
+    paletteInput.value = "";
+    paletteIndex = 0;
+    renderPalette();
+    palette.showModal();
+  }
+  document.getElementById("open-palette").addEventListener("click", openPalette);
+  if (!navigator.platform.startsWith("Mac")) document.querySelector("#open-palette kbd").textContent = "Ctrl K";
+  paletteInput.addEventListener("input", () => { paletteIndex = 0; renderPalette(); });
+  paletteInput.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      paletteIndex = (paletteIndex + (event.key === "ArrowDown" ? 1 : -1) + paletteItems.length) % (paletteItems.length || 1);
+      renderPalette();
+    } else if (event.key === "Enter" && paletteItems[paletteIndex]) {
+      event.preventDefault();
+      runCommand(paletteItems[paletteIndex]);
     }
+  });
+  palette.addEventListener("click", (event) => { if (event.target === palette) palette.close(); });
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (palette.open) palette.close(); else openPalette();
+    } else if (event.key === "Escape") closeDrawer();
   });
 
   // Gateway reachability comes from the public /health route. It says whether the gateway answers, nothing more.
   async function refreshHealth() {
-    const sysDot = document.querySelector("#sys-health .dot");
-    const sysText = document.getElementById("sys-health-text");
-    const topDot = document.querySelector("#top-health .dot");
-    const topText = document.querySelector("#top-health span:last-child");
+    const sysDot = document.querySelector("#top-health .dot");
+    const sysText = document.querySelector("#top-health span:last-child");
     let state = "danger";
     let label = "Gateway not responding";
     try {
@@ -1231,25 +1505,22 @@
     } catch (error) {
       state = "danger";
     }
-    [sysDot, topDot].forEach((dot) => { if (dot) dot.className = "dot " + state; });
+    if (sysDot) sysDot.className = "dot " + state;
     if (sysText) sysText.textContent = label;
-    if (topText) topText.textContent = label;
     const overviewHealth = document.getElementById("ov-health");
     if (overviewHealth) overviewHealth.textContent = label + " (from /health)";
   }
 
   // ---------------------------------------------------------------- theme and key
-  function applyTheme(choice) {
-    if (choice === "light" || choice === "dark") document.documentElement.setAttribute("data-theme", choice);
-    else document.documentElement.removeAttribute("data-theme");
+  function setTheme(choice) {
+    const theme = choice === "light" || choice === "dark" ? choice : "system";
+    if (theme === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem(THEME_STORE, theme);
+    for (const button of document.querySelectorAll("#theme button")) button.setAttribute("aria-pressed", String(button.dataset.theme === theme));
   }
-  const storedTheme = localStorage.getItem(THEME_STORE) || "system";
-  themeInput.value = storedTheme;
-  applyTheme(storedTheme);
-  themeInput.addEventListener("change", () => {
-    localStorage.setItem(THEME_STORE, themeInput.value);
-    applyTheme(themeInput.value);
-  });
+  for (const button of document.querySelectorAll("#theme button")) button.addEventListener("click", () => setTheme(button.dataset.theme));
+  setTheme(localStorage.getItem(THEME_STORE));
 
   keyInput.value = sessionStorage.getItem(KEY_STORE) || "";
   keyInput.addEventListener("input", () => sessionStorage.setItem(KEY_STORE, keyInput.value));
@@ -1259,7 +1530,6 @@
 
   window.addEventListener("hashchange", () => {
     setDrawer(false);
-    selectedRequestId = null;
     render(true);
   });
   render(false);
