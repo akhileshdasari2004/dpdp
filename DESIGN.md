@@ -7,7 +7,7 @@ Applies to `frontend/`: the operator console, the landing page and the restricte
 The owner asked for Next.js, which replaces the earlier choice of plain HTML, CSS and JavaScript with no build step. Next.js 16 and React 19, pages router, static export, webpack builder (the default Turbopack builder writes an inline script that `script-src 'self'` blocks). `npm run build` publishes to `gds/static/`, which is committed. No Tailwind or component library: the design system is the same `style.css`.
 
 - Console: React components. Screens stay on hash routes, so links are unchanged.
-- Landing and demonstration: rendered by Next.js at build time with no Next.js runtime. The demonstration keeps its small script, `frontend/public/demo.js`, because the demo server serves an exact list of files. Making it a React client means allowing `/ui/_next/` in `gds/demo.py`, which changes the benchmark code hash.
+- Landing: rendered by Next.js at build time with no JavaScript. Demonstration: a React page. It must not import from `components/console`, because demonstration mode serves exactly the scripts `demo.html` names (`gds/demo.py`).
 
 ## Direction
 
@@ -53,7 +53,7 @@ Not built, because no screen needs them: pagination, toasts, tooltips beyond the
 
 - Every number on screen comes from an API response or a stored results document.
 - A screen with no data says so. The Overview chart buckets the loaded audit rows by their recorded time; nothing is filled in.
-- Server text is rendered as React text (the demonstration uses `textContent`). Never `innerHTML` or `dangerouslySetInnerHTML`; the landing page's two build-time insertions of repository files are the only exception.
+- Server text is rendered as React text. Never `innerHTML` or `dangerouslySetInnerHTML`; the landing page's two build-time insertions of repository files are the only exception.
 - The admin key stays in `sessionStorage`. No key is ever rendered.
 - An undetected value is never described as absent from the text.
 - Unavailable features are labelled unavailable.

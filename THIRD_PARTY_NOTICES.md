@@ -159,7 +159,7 @@ SOFTWARE.
 
 ## Frontend build (shipped in gds/static)
 
-The console page's JavaScript in `gds/static/_next/` is built from Next.js 16.5.3, React 19.3.1, react-dom 19.3.1 and scheduler, with the libraries Next.js vendors. All four are MIT licensed. Build-only packages listed in `frontend/package-lock.json` are not shipped.
+The console and demonstration JavaScript in `gds/static/_next/` is built from Next.js 16.5.3, React 19.3.1, react-dom 19.3.1 and scheduler, with the libraries Next.js vendors. All four are MIT licensed. Build-only packages listed in `frontend/package-lock.json` are not shipped.
 
 ### Next.js
 

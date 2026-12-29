@@ -309,7 +309,8 @@ Set `GDS_DEMO_MODE=1` to run the public-demo profile. The developer profile is u
 - Middleware `_demo_guard` (in `gds/app.py`) returns 404 `unsupported_route` for every path not on the allow list in
   `gds/demo.py` (`DEMO_ALLOWED_EXACT`, prefix `/demo/`). `/ui`, `/ui/` and `/ui/index.html` redirect (307) to
   `/ui/demo.html`, so the operator console is not reachable through the demo.
-- Allowed: `/health`, `/ui/landing.html`, `/ui/demo.html`, `/ui/demo.js`, `/ui/style.css`, `GET /demo/scenarios`,
+- Allowed: `/health`, `/ui/landing.html`, `/ui/demo.html`, `/ui/style.css`, the `/ui/_next/static/` scripts that
+  `demo.html` itself names (read from the page, so the console's script is not served), `GET /demo/scenarios`,
   `POST /demo/scenarios/{id}/run`, `GET /demo/summary`.
 - A run takes no visitor text. It analyses one of ten fixed synthetic scenarios (`gds/demo.py`) through the real
   detection, policy and gateway path, with the provider fixed to the labelled mock. Responses show the original text,

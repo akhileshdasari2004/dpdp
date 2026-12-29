@@ -1,10 +1,10 @@
 {
-  "revision": 11,
-  "created_utc": "2026-12-29T13:21:47Z",
-  "supersedes": "eval/benchmark_manifest_rev10.json (kept unchanged as historical revision 10; earlier revisions are kept as files)",
-  "revision_reason": "Two changes under gds/. (1) The language of a request with no language hint is chosen with spaCy's stop-word lists, keeping words that belong to one language only, so short German and French text is less often analysed as English. (2) The mock provider's echo is no longer redacted as new names, places or organisations; structured identifiers are still scanned. No policy file changed. The benchmark passes each document's language label, so it does not exercise (1).",
+  "revision": 12,
+  "created_utc": "2026-12-29T14:56:35Z",
+  "supersedes": "eval/benchmark_manifest_rev11.json (kept unchanged as historical revision 11; earlier revisions are kept as files)",
+  "revision_reason": "One change under gds/. The restricted demonstration page is now a React page, so demonstration mode serves the build scripts that gds/static/demo.html names instead of the removed /ui/demo.js (gds/demo.py). No other build file is served there. No detection, policy or masking code and no policy file changed.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "77bd2b2df9ca2f860e012baeeee0715aad7ab9d10aafb6eca56590dda4b74037",
+  "code_sha256": "67df9c2d5780375eaef0f65267433e161fce24037ff8fea62b8598b632852425",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "default_profile": "strict",
   "profiles": {
