@@ -34,7 +34,7 @@
       h("div", { class: "panel-head" },
         h("h1", { text: title, tabindex: "-1" }),
         actions ? h("div", { class: "actions" }, actions) : null),
-      h("p", { text: lead }));
+      h("p", { class: "lead", text: lead }));
   }
 
   function notice(kind, title, body) {
@@ -192,9 +192,9 @@
     playground: { title: "Privacy Playground", build: buildPlayground },
     requests: { title: "Request Inspector", build: buildRequests },
     policy: { title: "Policy Studio", build: buildPolicy },
-    evaluation: { title: "Evaluation Lab", build: buildEvaluation },
+    evaluation: { title: "Evaluation Lab", build: buildEvaluationView },
     evidence: { title: "Privacy Evidence", build: buildEvidence },
-    api: { title: "Developer API", build: buildApiDocs },
+    api: { title: "API reference", build: buildApiDocs },
   };
 
   const LEADS = {
@@ -220,7 +220,9 @@
       if (link.dataset.route === key) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
-    document.title = view.title + " · GDPR Shield console";
+    document.title = "GDPR Shield console: " + view.title;
+    const group = GROUPS[key];
+    crumbs.replaceChildren(document.createTextNode((group || "Console") + " / "), h("strong", { text: view.title }));
 
     const shell = h("div", { class: "page" }, pageHead(view.title, LEADS[key] || ""));
     const loading = h("p", { class: "loading", role: "status", text: "Loading…" });
@@ -236,6 +238,7 @@
       content = errorNode(error);
     }
     if (token !== renderToken) return;
+    if (authFailed && app.classList.contains("collapsed")) setCollapsed(false);
 
     const children = [pageHead(view.title, LEADS[key] || "", view.actions ? view.actions() : null)];
     if (flash) {
@@ -245,6 +248,7 @@
     children.push(content);
     shell.replaceChildren(...children);
     main.replaceChildren(shell);
+    refreshHealth();
     if (moveFocus) {
       // After a navigation, move focus to the page heading so keyboard and screen reader users land on the new page.
       const heading = main.querySelector("h1");
@@ -253,6 +257,30 @@
   }
 
   // Overview -----------------------------------------------------------------------------
+  // Every figure below is computed from the audit rows, policy and evaluation endpoints that already exist.
+  // Nothing is extrapolated, and no time series is drawn because the API does not provide one.
+  function outcomeOf(row) {
+    if (row.error_code === "blocked_by_policy") return "blocked";
+    if (row.status === 200) return "answered";
+    if (row.error_code === "unauthorised" || row.error_code === "forbidden" || row.status === 401 || row.status === 403) return "refused";
+    return "other";
+  }
+  const OUTCOMES = [
+    { key: "answered", label: "Answered (200)", seg: "seg-ok" },
+    { key: "blocked", label: "Blocked by policy (422)", seg: "seg-warn" },
+    { key: "refused", label: "Refused for authentication", seg: "seg-muted" },
+    { key: "other", label: "Other errors", seg: "seg-danger" },
+  ];
+  function percentOf(part, total) {
+    return total ? (Math.round((part / total) * 1000) / 10).toFixed(1) + "%" : "-";
+  }
+  function kpi(label, value, note, small) {
+    return h("div", { class: "kpi" },
+      h("span", { class: "kpi-label", text: label }),
+      h("span", { class: small ? "kpi-value small-value" : "kpi-value", text: value }),
+      note ? h("span", { class: "kpi-note", text: note }) : null);
+  }
+
   async function buildOverview() {
     if (!adminKey()) throw new KeyMissing("Enter the admin key in the sidebar to load this page.");
     const [audit, policy, runs] = await Promise.all([
@@ -261,190 +289,304 @@
       api("GET", "/admin/evaluation/runs"),
     ]);
     const rows = audit.rows || [];
+    const total = rows.length;
     const latestRun = (runs.runs || [])[0];
-
-    const statusOk = rows.filter((r) => r.status === 200).length;
-    const blocked = rows.filter((r) => r.error_code === "blocked_by_policy").length;
-    const refused = rows.filter((r) => r.error_code === "unauthorised" || r.error_code === "forbidden").length;
+    const counts = { answered: 0, blocked: 0, refused: 0, other: 0 };
+    rows.forEach((r) => { counts[outcomeOf(r)] += 1; });
     const restored = sumBy(rows, (r) => r.restored_count);
     const unresolved = sumBy(rows, (r) => r.unrestored_count);
+    const latencies = rows.filter((r) => r.status === 200 && typeof r.latency_ms === "number")
+      .map((r) => r.latency_ms).sort((a, b) => a - b);
+    const medianLatency = latencies.length ? latencies[Math.floor((latencies.length - 1) / 2)] : null;
 
-    const actionTotals = {};
-    for (const row of rows) {
-      for (const [action, count] of Object.entries(row.action_counts || {})) {
-        actionTotals[action] = (actionTotals[action] || 0) + count;
-      }
+    const kpis = h("div", { class: "kpis" },
+      kpi("Requests loaded", total ? String(total) : "0", total ? "Most recent 200 audit rows at most" : "No rows yet"),
+      kpi("Answered", String(counts.answered), total ? percentOf(counts.answered, total) + " of loaded rows" : "-"),
+      kpi("Blocked by policy", String(counts.blocked), total ? percentOf(counts.blocked, total) + " of loaded rows" : "-"),
+      kpi("Placeholders restored", String(restored), unresolved ? unresolved + " not resolved" : "None left unresolved"),
+      kpi("Median latency (answered)", medianLatency === null ? "-" : fmt(medianLatency, 1) + " ms", "From the loaded audit rows", false),
+      kpi("Active policy", "v" + policy.version, policy.policy.mode + " mode, default " + policy.policy.default_action, true));
+
+    let outcomePanel;
+    if (!total) {
+      outcomePanel = empty("No requests recorded yet.", "Requests sent through the Privacy Playground or the /v1 API appear here as metadata rows.");
+    } else {
+      const bar = h("div", { class: "bar", role: "img", "aria-label": "Outcome shares of the loaded rows: " + OUTCOMES.map((o) => o.label + " " + counts[o.key]).join(", ") + "." });
+      OUTCOMES.forEach((o) => {
+        if (counts[o.key]) bar.append(h("span", { class: o.seg, style: "width:" + ((counts[o.key] / total) * 100).toFixed(2) + "%" }));
+      });
+      outcomePanel = h("div", { class: "stack-tight" },
+        bar,
+        h("ul", { class: "legend" }, OUTCOMES.map((o) => h("li", null,
+          h("span", { class: "sw " + o.seg, "aria-hidden": "true" }),
+          h("span", { text: o.label }),
+          h("span", { class: "count", text: counts[o.key] + " (" + percentOf(counts[o.key], total) + ")" })))),
+        h("p", { class: "table-note", text: "Counts cover the " + total + " most recent loaded rows. This is a snapshot of recorded outcomes, not a time series." }));
     }
 
-    const summary = h("section", { class: "panel" },
-      h("h2", { text: "Summary of recent rows" }),
-      rows.length === 0
-        ? empty("No requests recorded yet.", "Requests sent through the Privacy Playground or the /v1 API appear here as metadata rows.")
-        : h("div", null,
-          h("table", { class: "facts" },
-            h("tbody", null,
-              h("tr", null, h("th", { scope: "row", text: "Rows in this window" }), h("td", { text: rows.length + " (most recent 200)" })),
-              h("tr", null, h("th", { scope: "row", text: "Answered (status 200)" }), h("td", { text: statusOk })),
-              h("tr", null, h("th", { scope: "row", text: "Blocked by policy" }), h("td", { text: blocked })),
-              h("tr", null, h("th", { scope: "row", text: "Refused for authentication" }), h("td", { text: refused })),
-              h("tr", null, h("th", { scope: "row", text: "Placeholders restored" }), h("td", { text: restored })),
-              h("tr", null, h("th", { scope: "row", text: "Placeholders not resolved" }), h("td", { text: unresolved })))),
-          h("p", { class: "help", text: "Counts cover only the rows loaded here. Use Privacy Evidence for a date range." })));
+    const actionTotals = { allow: 0, mask: 0, block: 0 };
+    const entityTotals = {};
+    rows.forEach((row) => {
+      Object.entries(row.action_counts || {}).forEach(([action, n]) => { actionTotals[action] = (actionTotals[action] || 0) + n; });
+      Object.entries(row.entity_counts || {}).forEach(([type, n]) => { entityTotals[type] = (entityTotals[type] || 0) + n; });
+    });
+    const entityRows = Object.entries(entityTotals).sort((a, b) => b[1] - a[1]);
+    const detectionPanel = h("section", { class: "panel", "aria-labelledby": "ov-detect-h" },
+      h("div", { class: "panel-head" }, h("h2", { id: "ov-detect-h", text: "Detection activity" }),
+        h("div", { class: "actions" }, badge("allow"), h("span", { class: "help num", text: actionTotals.allow + " allow" }),
+          badge("mask"), h("span", { class: "help num", text: actionTotals.mask + " mask" }),
+          badge("block"), h("span", { class: "help num", text: actionTotals.block + " block" }))),
+      entityRows.length
+        ? table(null, [{ label: "Entity type" }, { label: "Detections", num: true }], entityRows.slice(0, 12).map(([t, n]) => [h("code", { text: t }), n]), { tight: true })
+        : empty("No detections in the loaded rows.", "Detection counts appear here after requests that contain personal data are analysed."));
 
-    const policyPanel = h("section", { class: "panel" },
-      h("div", { class: "panel-head" }, h("h2", { text: "Current policy" }),
-        h("a", { href: "#/policy", text: "Open Policy Studio" })),
+    const systemPanel = h("section", { class: "panel", "aria-labelledby": "ov-sys-h" },
+      h("h2", { id: "ov-sys-h", text: "Gateway and providers" }),
       kvList([
-        ["Version", policy.version],
-        ["Mode", policy.policy.mode],
-        ["Default action", policy.policy.default_action],
-        ["Minimum score", fmt(policy.policy.min_score, 2)],
-        ["SHA-256", h("code", { text: short(policy.sha256) })],
-        ["Saved (UTC)", fmtTime(policy.created_utc)],
-      ]));
-
-    const evalPanel = h("section", { class: "panel" },
-      h("div", { class: "panel-head" }, h("h2", { text: "Latest evaluation" }),
-        h("a", { href: "#/evaluation", text: "Open Evaluation Lab" })),
-      latestRun
-        ? kvList([
-          ["Recorded (UTC)", fmtTime(latestRun.ts_utc)],
-          ["Dataset", latestRun.dataset_name + " (synthetic)"],
-          ["Policy version", latestRun.policy_version],
-          ["Exact F1 (micro)", fmt(latestRun.metrics.exact.micro.f1)],
-        ])
-        : empty("No evaluation run yet.", runs.dataset_available === false
-          ? "No run is recorded in this instance. The development dataset is withheld from this release."
-          : "Run the Evaluation Lab to record one. Results are stored with the dataset hash and policy version."));
+        ["Gateway", h("span", { class: "status-pill" }, h("span", { class: "dot ok", "aria-hidden": "true" }), h("span", { id: "ov-health", text: "Checking /health…" }))],
+        ["Routes", "gds-mock (offline mock, no model), gds-ollama (local Ollama)"],
+        ["Provider probes", "Not run by this console. Availability is shown only when a request is made."],
+        ["Latest evaluation", latestRun ? "Run " + latestRun.id + " recorded" : (runs.dataset_available === false ? "None recorded. The development dataset is withheld from this release." : "None recorded yet.")],
+      ]),
+      h("div", { class: "actions", style: "margin-top:12px" },
+        h("a", { class: "button", href: "#/policy", text: "Policy Studio" }),
+        h("a", { class: "button", href: "#/evaluation", text: "Evaluation Lab" })));
 
     const recent = rows.slice(0, 8);
-    const recentPanel = h("section", { class: "panel" },
-      h("div", { class: "panel-head" }, h("h2", { text: "Recent requests" }),
+    const recentPanel = h("section", { class: "panel", "aria-labelledby": "ov-recent-h" },
+      h("div", { class: "panel-head" }, h("h2", { id: "ov-recent-h", text: "Recent requests" }),
         h("a", { href: "#/requests", text: "Open Request Inspector" })),
       recent.length
         ? table(null,
-          [{ label: "Time" }, { label: "Route" }, { label: "Status", num: true }, { label: "Provider" }, { label: "Error code" }],
-          recent.map((r) => [fmtTime(r.ts_utc), r.route, fmtInt(r.status), r.provider || "-", r.error_code || "-"]),
+          [{ label: "Time (UTC)", nowrap: true }, { label: "Route" }, { label: "Status", num: true }, { label: "Outcome" }, { label: "Latency ms", num: true }],
+          recent.map((r) => [fmtTime(r.ts_utc), h("code", { text: r.route }), fmtInt(r.status), h("span", { class: "badge " + (outcomeOf(r) === "answered" ? "allow" : outcomeOf(r) === "blocked" ? "block" : ""), text: outcomeOf(r) }), fmt(r.latency_ms, 1)]),
           { tight: true })
         : empty("No requests recorded yet.", "Send a request from the Privacy Playground to see a row here."));
 
-    const actionPanel = Object.keys(actionTotals).length
-      ? h("section", { class: "panel" },
-        h("h2", { text: "Actions applied in this window" }),
-        table(null,
-          [{ label: "Action" }, { label: "Detections", num: true }],
-          Object.entries(actionTotals).map(([action, count]) => [badge(action), count]),
-          { tight: true }))
-      : null;
-
-    return h("div", { class: "stack" }, summary, policyPanel, evalPanel, recentPanel, actionPanel);
+    return h("div", { class: "stack" },
+      kpis,
+      h("div", { class: "split ov-split" },
+        h("section", { class: "panel", "aria-labelledby": "ov-outcome-h" },
+          h("h2", { id: "ov-outcome-h", text: "Outcomes of recent requests" }),
+          h("div", { style: "margin-top:12px" }, outcomePanel)),
+        systemPanel),
+      detectionPanel,
+      recentPanel);
   }
 
-  // Privacy Playground ---------------------------------------------------------------------
+  // Privacy Playground (flagship) ---------------------------------------------------------------
+  // The workflow is shown in order: detect, decide, mask, send, restore, audit. Highlights are drawn from the
+  // start and end offsets the analysis returns, using textContent only.
+  const PROVIDER_LABEL = { "gds-mock": "Mock provider (offline, no model)", "gds-ollama": "Ollama (local model)" };
+
+  function annotate(text, entities) {
+    const out = h("div", { class: "annotated" });
+    const spans = (entities || [])
+      .filter((e) => Number.isInteger(e.start) && Number.isInteger(e.end) && e.start >= 0 && e.end > e.start && e.end <= text.length && text.slice(e.start, e.end) === e.value)
+      .sort((a, b) => a.start - b.start);
+    let cursor = 0;
+    for (const e of spans) {
+      if (e.start < cursor) continue; // an overlapping span is shown once, by the first span
+      if (e.start > cursor) out.append(text.slice(cursor, e.start));
+      out.append(h("span", {
+        class: "ent " + (e.action || ""),
+        title: e.type + ", " + (e.action || "-") + ", score " + fmt(e.score, 2),
+        text: text.slice(e.start, e.end),
+      }));
+      cursor = e.end;
+    }
+    if (cursor < text.length) out.append(text.slice(cursor));
+    if (!text.length) out.append(h("span", { class: "muted", text: "No text." }));
+    return out;
+  }
+
+  function annotationLegend() {
+    return h("div", { class: "annotated-legend" },
+      h("span", { class: "chip" }, h("i", { style: "background: var(--mark-mask)" }), "Masked"),
+      h("span", { class: "chip" }, h("i", { style: "background: var(--mark-block)" }), "Blocked by policy"),
+      h("span", { class: "chip" }, h("i", { style: "background: var(--mark-allow)" }), "Allowed"),
+      h("span", { text: "Hover a highlight for its type and score." }));
+  }
+
+  // The masked text carries one placeholder per masked span, in text order. Pair them only when the counts agree.
+  function placeholdersFor(maskedText, entities) {
+    const tokens = (maskedText || "").match(/<[A-Z_]+_\d+_[0-9a-f]+>/g) || [];
+    const masked = (entities || []).filter((e) => e.action === "mask").sort((a, b) => a.start - b.start);
+    return tokens.length === masked.length ? masked.map((e, i) => tokens[i]) : null;
+  }
+
+  function step(number, title, aside, ...body) {
+    return h("div", { class: "step" },
+      h("div", { class: "step-title" }, h("span", { class: "n", text: number }), h("span", { text: title }),
+        aside ? h("span", { class: "aside", text: aside }) : null),
+      body);
+  }
+
+  function entityTable(entities, maskedText) {
+    if (!entities.length) {
+      return empty("No personal data detected above the policy threshold.",
+        "The text would be forwarded unchanged under the current policy. This does not guarantee that the text contains no personal data; the detectors cover the types listed in the policy.");
+    }
+    const placeholders = placeholdersFor(maskedText, entities);
+    let index = 0;
+    return table(null, [
+      { label: "Type", nowrap: true }, { label: "Value" }, { label: "Score", num: true }, { label: "Action" }, { label: "Placeholder" },
+    ], entities.map((e) => {
+      // Only a masked value has a placeholder. A blocked request forwards nothing; an allowed value is left as it is.
+      const cell = e.action === "mask"
+        ? h("code", { text: placeholders ? placeholders[index++] : "-" })
+        : h("span", { class: "muted", text: e.action === "block" ? "not forwarded" : "unchanged" });
+      return [h("code", { text: e.type }), e.value, fmt(e.score, 2), badge(e.action), cell];
+    }), { tight: true });
+  }
+
+  function decisionBox(kind, title, body) {
+    return h("div", { class: "decision " + kind, role: kind === "block" ? "alert" : "status" },
+      h("strong", { text: title }), h("span", { text: body }));
+  }
+
+  async function auditRowFor(requestId) {
+    if (!requestId) return null;
+    try {
+      const audit = await api("GET", "/admin/audit?limit=20");
+      return (audit.rows || []).find((r) => r.request_id === requestId) || null;
+    } catch (error) {
+      return null;
+    }
+  }
+
   async function buildPlayground() {
-    const textInput = h("textarea", { id: "pg-text", rows: "8", maxlength: "20000", "aria-describedby": "pg-count" });
+    const textInput = h("textarea", { id: "pg-text", rows: "7", maxlength: "20000", "aria-describedby": "pg-count", placeholder: "Paste synthetic text. Example: a support ticket with a name, an e-mail address and an IBAN." });
     const langSelect = h("select", { id: "pg-lang" },
       h("option", { value: "", text: "Detect automatically" }),
       h("option", { value: "en", text: "English" }),
       h("option", { value: "de", text: "German" }),
       h("option", { value: "fr", text: "French" }));
     const modelSelect = h("select", { id: "pg-model" },
-      h("option", { value: "gds-mock", text: "Mock (offline)" }),
-      h("option", { value: "gds-ollama", text: "Ollama (local)" }));
-    const count = h("p", { id: "pg-count", class: "help", text: "0 of 20,000 characters" });
+      h("option", { value: "gds-mock", text: "Mock provider (offline)" }),
+      h("option", { value: "gds-ollama", text: "Ollama (local model)" }));
+    const count = h("span", { id: "pg-count", class: "help char-count", text: "0 of 20,000 characters" });
     textInput.addEventListener("input", () => {
       count.textContent = textInput.value.length.toLocaleString("en-GB") + " of 20,000 characters";
     });
     const status = h("p", { class: "status-line", role: "status", "aria-live": "polite" });
     const analyseButton = h("button", { type: "button", text: "Analyse only" });
     const runButton = h("button", { type: "button", class: "primary", text: "Analyse, mask and send" });
-
-    const resultArea = h("div", { class: "stack-tight", "aria-live": "polite" },
-      empty("Nothing analysed yet.", "Results appear here: what was detected, what the policy does, and what a provider would receive."));
+    const resultArea = h("div", { class: "results", "aria-live": "polite" },
+      h("div", { class: "lineage", "aria-label": "Workflow" },
+        h("span", { text: "Input" }), h("span", { class: "arrow", text: "→" }),
+        h("span", { text: "Detection" }), h("span", { class: "arrow", text: "→" }),
+        h("span", { text: "Policy" }), h("span", { class: "arrow", text: "→" }),
+        h("span", { text: "Masking" }), h("span", { class: "arrow", text: "→" }),
+        h("span", { text: "Provider" }), h("span", { class: "arrow", text: "→" }),
+        h("span", { text: "Restore" }), h("span", { class: "arrow", text: "→" }),
+        h("span", { text: "Audit (metadata)" })),
+      h("div", { style: "margin-top:12px" }, empty("Nothing analysed yet.", "Each step appears here in order: what was detected, what the policy decided, what a provider would receive, and what the caller gets back.")));
 
     function payload() {
       const body = { text: textInput.value };
       if (langSelect.value) body.language = langSelect.value;
       return body;
     }
-
-    function showError(error) {
-      status.textContent = error.message || "The request failed.";
-      status.classList.remove("ok");
+    function setBusy(busy) {
+      analyseButton.disabled = busy;
+      runButton.disabled = busy;
     }
 
-    function renderEntities(entities) {
-      if (!entities.length) {
-        return empty("No personal data detected above the policy threshold.", "The text would be forwarded unchanged under the current policy.");
-      }
-      return table("Detected values", [
-        { label: "Type", nowrap: true }, { label: "Value" }, { label: "Score", num: true }, { label: "Action" },
-      ], entities.map((e) => [h("code", { text: e.type }), e.value, fmt(e.score, 2), badge(e.action)]));
+    function renderAnalysis(text, data) {
+      const entities = data.entities || [];
+      const hasMask = entities.some((e) => e.action === "mask");
+      const kind = data.blocked ? "block" : (hasMask ? "mask" : "allow");
+      const headline = data.blocked ? "Blocked by policy" : (hasMask ? "Masked before forwarding" : "Forwarded unchanged under this policy");
+      const detail = data.blocked
+        ? "A block rule matched. Nothing would be forwarded, and the gateway returns an error with a request ID."
+        : "Policy version " + data.policy_version + ", " + data.mode + " mode. " + entities.length + " detected value(s) above the threshold. Nothing was sent to a provider.";
+      return [
+        step("01", "Detected in your text", "Language " + data.language, annotate(text, entities), annotationLegend()),
+        step("02", "Policy decisions", null, decisionBox(kind, headline, detail), entityTable(entities, data.masked_text)),
+        step("03", "Upstream payload", data.blocked ? "Not produced" : "Masked",
+          data.blocked
+            ? h("p", { class: "help", text: "Nothing forwarded. A blocked request never produces a masked payload." })
+            : h("pre", { class: "out", text: data.masked_text })),
+      ];
     }
 
     analyseButton.addEventListener("click", async () => {
-      analyseButton.disabled = true;
+      const text = textInput.value;
+      setBusy(true);
       status.textContent = "Analysing…";
       try {
         const data = await api("POST", "/admin/playground/analyze", payload());
-        const decisionKind = data.blocked ? "error" : "ok";
-        // A blocked request is never forwarded, so no masked text is shown for it.
-        const forwarded = data.blocked
-          ? h("p", { class: "notice warn", text: "Nothing would be forwarded. The gateway refuses this request and returns an error with a request ID." })
-          : h("div", null, h("p", { class: "out-label", text: "Provider would receive (masked)" }),
-            h("pre", { class: "out", text: data.masked_text }));
-        resultArea.replaceChildren(
-          notice(decisionKind, data.blocked ? "Would be blocked by policy" : "Not blocked by policy",
-            "Language " + data.language + ". Policy version " + data.policy_version + ", mode " + data.mode + ". Nothing was sent to a provider."),
-          renderEntities(data.entities),
-          forwarded);
-        status.textContent = "Done. Nothing was sent to a provider.";
+        resultArea.replaceChildren(...renderAnalysis(text, data));
+        status.textContent = "Analysis complete. Nothing was sent to a provider.";
       } catch (error) {
         resultArea.replaceChildren(errorNode(error, "Analysis not completed"));
-        showError(error);
+        status.textContent = error.message || "The analysis failed.";
       } finally {
-        analyseButton.disabled = false;
+        setBusy(false);
       }
     });
 
     runButton.addEventListener("click", async () => {
-      runButton.disabled = true;
-      analyseButton.disabled = true;
-      status.textContent = "Sending through the gateway…";
+      const text = textInput.value;
+      setBusy(true);
+      status.textContent = "Analysing, then sending through the gateway…";
+      let analysis = null;
       try {
+        analysis = await api("POST", "/admin/playground/analyze", payload());
         const body = payload();
         body.model = modelSelect.value;
         const data = await api("POST", "/admin/playground/run", body);
+        const audit = await auditRowFor(data.request_id);
+        const timing = audit
+          ? h("div", { class: "timing" },
+            h("span", null, "Latency ", h("strong", { text: fmt(audit.latency_ms, 1) + " ms" })),
+            h("span", null, "Status ", h("strong", { text: fmtInt(audit.status) })),
+            h("span", null, "Placeholders restored ", h("strong", { text: fmtInt(audit.restored_count) })),
+            h("span", null, "Policy version ", h("strong", { text: fmtInt(audit.policy_version) })))
+          : h("p", { class: "help", text: "The audit row is not loaded yet. Open the Request Inspector to see it." });
         resultArea.replaceChildren(
-          notice("ok", "Sent through the gateway", "Request ID " + data.request_id + ". The audit row holds metadata only."),
-          h("div", null, h("p", { class: "out-label", text: "Provider received (masked)" }),
+          ...renderAnalysis(text, analysis),
+          step("04", "Sent to the provider (masked)", "Gateway to " + (PROVIDER_LABEL[modelSelect.value] || modelSelect.value),
             h("pre", { class: "out", text: data.provider_input })),
-          h("div", null, h("p", { class: "out-label", text: "Provider reply, with placeholders as returned" }),
-            h("pre", { class: "out", text: data.provider_reply_with_placeholders })),
-          h("div", null, h("p", { class: "out-label", text: "Restored for the caller" }),
-            h("pre", { class: "out", text: data.restored_reply })));
-        status.textContent = "Done.";
+          step("05", "Model response, with placeholders", "Status: answered", h("pre", { class: "out", text: data.provider_reply_with_placeholders })),
+          step("06", "Restored for the caller", "Only this request's placeholders", h("pre", { class: "out", text: data.restored_reply })),
+          step("07", "Audit record", "Metadata only", h("p", { class: "help", text: "Request ID " + data.request_id + ". The row holds counts, codes, versions and timings. It never holds the text." }), timing));
+        status.textContent = "Done. The reply was restored for the caller.";
       } catch (error) {
-        resultArea.replaceChildren(errorNode(error, "Request not completed"));
-        showError(error);
+        const audit = await auditRowFor(error.requestId);
+        const blocked = error.code === "blocked_by_policy";
+        const parts = [errorNode(error, blocked ? "Blocked by policy" : "Request not completed")];
+        if (blocked && analysis) parts.push(...renderAnalysis(text, analysis));
+        parts.push(h("p", { class: "help", text: "Nothing reached a model in this path. The audit row for this request (if written) is metadata only." }));
+        if (audit) {
+          parts.push(h("div", { class: "timing" },
+            h("span", null, "Status ", h("strong", { text: fmtInt(audit.status) })),
+            h("span", null, "Error code ", h("strong", { text: audit.error_code || "-" })),
+            h("span", null, "Latency ", h("strong", { text: fmt(audit.latency_ms, 1) + " ms" }))));
+        }
+        resultArea.replaceChildren(...parts);
+        status.textContent = error.message || "The request failed.";
       } finally {
-        runButton.disabled = false;
-        analyseButton.disabled = false;
+        setBusy(false);
       }
     });
 
-    return h("div", { class: "split" },
-      h("section", { class: "panel stack-tight", "aria-labelledby": "pg-input-h" },
-        h("h2", { id: "pg-input-h", text: "Input" }),
-        h("div", { class: "form-row" },
-          h("div", { class: "field" }, h("label", { for: "pg-lang", text: "Language" }), langSelect),
-          h("div", { class: "field" }, h("label", { for: "pg-model", text: "Provider" }), modelSelect)),
-        h("div", { class: "field" }, h("label", { for: "pg-text", text: "Text" }), textInput, count),
-        h("p", { class: "help", text: "Use synthetic text only. Values are shown to you here and never written to audit rows or logs." }),
-        h("div", { class: "actions" }, analyseButton, runButton),
-        status),
-      h("section", { class: "panel stack-tight", "aria-labelledby": "pg-result-h" },
-        h("h2", { id: "pg-result-h", text: "Result" }),
+    return h("div", { class: "pg" },
+      h("section", { class: "editor", "aria-labelledby": "pg-input-h" },
+        h("div", { class: "editor-head" },
+          h("h2", { id: "pg-input-h", text: "Synthetic input" }),
+          h("div", { class: "field", style: "flex: 0 0 170px" }, h("label", { for: "pg-lang", text: "Language" }), langSelect),
+          h("div", { class: "field", style: "flex: 0 0 200px" }, h("label", { for: "pg-model", text: "Provider" }), modelSelect)),
+        h("div", null, h("label", { for: "pg-text", class: "visually-hidden", text: "Text to analyse" }), textInput),
+        h("div", { class: "editor-foot" },
+          h("div", { class: "stack-tight", style: "gap:2px" }, count,
+            h("span", { class: "help", text: "Use synthetic text only. Results are shown on this screen; they are not written to audit rows or logs." })),
+          h("div", { class: "actions" }, analyseButton, runButton)),
+        h("div", { style: "padding: 0 14px 12px; background: var(--surface-sunken)" }, status)),
+      h("section", { class: "panel", "aria-labelledby": "pg-result-h", style: "min-width: 0" },
+        h("div", { class: "panel-head" }, h("h2", { id: "pg-result-h", text: "Result" }),
+          h("span", { class: "help", text: "Each step is a real API response." })),
         resultArea));
   }
 
@@ -496,7 +638,7 @@
           : h("p", { class: "muted", text: "None recorded." });
       };
       detailHolder.replaceChildren(
-        h("h2", { text: "Request metadata" }),
+        h("h2", { text: "Request metadata", tabindex: "-1" }),
         kvList([
           ["Request ID", h("code", { text: row.request_id })],
           ["Time (UTC)", fmtTime(row.ts_utc)],
@@ -541,6 +683,8 @@
           onclick: () => {
             selectedRequestId = row.request_id;
             renderTable();
+            const heading = detailHolder.querySelector("h2");
+            if (heading) heading.focus();
           },
         });
         return [fmtTime(row.ts_utc), h("code", { text: row.route }), fmtInt(row.status), row.provider || "-", row.error_code || "-", fmt(row.latency_ms, 1), inspect];
@@ -843,67 +987,255 @@
         h("pre", { class: "out", text: data.markdown })));
   }
 
-  // Developer API (public documentation, no key needed) --------------------------------------------
+  // Copy controls ---------------------------------------------------------------------------
+  // Copies with the Clipboard API when the page is in a secure context. If that is refused, the text is selected
+  // so the operator can copy it by hand.
+  function codeBlock(label, code) {
+    const pre = h("pre", { text: code });
+    const button = h("button", { type: "button", class: "copy-btn", text: "Copy" });
+    button.addEventListener("click", async () => {
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(code);
+          copied = true;
+        }
+      } catch (error) {
+        copied = false;
+      }
+      if (!copied) {
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      button.textContent = copied ? "Copied" : "Selected: copy by hand";
+      setTimeout(() => { button.textContent = "Copy"; }, 1800);
+    });
+    return h("div", { class: "code-block" },
+      h("div", { class: "code-head" }, h("span", { text: label }), button),
+      pre);
+  }
+
+  // Developer API ---------------------------------------------------------------------------
+  // Only contracts that the code implements appear here. Each error code was checked against gds/app.py,
+  // gds/gateway.py and gds/config.py. The examples were run against the local gateway before they were added.
+  const PY_EXAMPLE = [
+    "import json",
+    "import os",
+    "import urllib.request",
+    "",
+    "BASE_URL = \"http://127.0.0.1:8080\"",
+    "key = os.environ[\"GDS_CLIENT_API_KEY\"]",
+    "",
+    "body = {",
+    "    \"model\": \"gds-mock\",",
+    "    \"messages\": [{\"role\": \"user\", \"content\": \"Hallo, ich bin Anna Schmidt. IBAN DE89 3704 0044 0532 0130 00.\"}],",
+    "}",
+    "request = urllib.request.Request(",
+    "    BASE_URL + \"/v1/chat/completions\",",
+    "    data=json.dumps(body).encode(\"utf-8\"),",
+    "    headers={\"Authorization\": \"Bearer \" + key, \"Content-Type\": \"application/json\"},",
+    "    method=\"POST\",",
+    ")",
+    "with urllib.request.urlopen(request, timeout=30) as response:",
+    "    data = json.load(response)",
+    "print(data[\"choices\"][0][\"message\"][\"content\"])",
+  ].join("\n");
+  const CURL_EXAMPLE = [
+    "curl -sS http://127.0.0.1:8080/v1/chat/completions \\",
+    "  -H \"Authorization: Bearer $GDS_CLIENT_API_KEY\" \\",
+    "  -H \"Content-Type: application/json\" \\",
+    "  -d '{\"model\":\"gds-mock\",\"messages\":[{\"role\":\"user\",\"content\":\"Hallo, ich bin Anna Schmidt. IBAN DE89 3704 0044 0532 0130 00.\"}]}'",
+  ].join("\n");
+  const RESPONSE_EXAMPLE = [
+    "{",
+    "  \"id\": \"chatcmpl-...\",",
+    "  \"object\": \"chat.completion\",",
+    "  \"model\": \"gds-mock\",",
+    "  \"choices\": [{",
+    "    \"index\": 0,",
+    "    \"message\": {\"role\": \"assistant\", \"content\": \"[MOCK PROVIDER, no model used] You wrote: Hallo, ich bin Anna Schmidt. IBAN DE89 3704 0044 0532 0130 00.\"},",
+    "    \"finish_reason\": \"stop\"",
+    "  }]",
+    "}",
+  ].join("\n");
+
   async function buildApiDocs() {
-    const endpoint = (method, path, auth, purpose) => [h("code", { text: method }), h("code", { text: path }), auth, purpose];
+    const endpoint = (method, path, auth, purpose) => [h("span", { class: "endpoint-method", text: method }), h("code", { text: path }), auth, purpose];
     const errors = [
-      ["400", "invalid_request", "The body failed validation. The response lists field paths only, never values."],
-      ["400", "streaming_not_supported", "stream set to true. Streaming is not supported in this version."],
+      ["400", "invalid_request", "A field failed validation. The response names the fields, not their values."],
+      ["400", "streaming_not_supported", "stream is true. Streaming is not supported in this version."],
+      ["400", "model_not_found", "The model name is not configured."],
       ["401", "unauthorised", "No key, or a key that is not accepted."],
       ["403", "forbidden", "A valid key for the other role was used."],
       ["404", "unsupported_route", "The path is not part of this API. Nothing is forwarded."],
-      ["413", "request_too_large", "The body is above the configured size limit."],
-      ["422", "blocked_by_policy", "The text contains a type the policy blocks. Nothing is forwarded. The response includes error.request_id and the X-GDS-Request-Id header."],
-      ["502", "provider_error", "The provider returned an error. The text is not retried."],
+      ["409", "evaluation_dataset_withheld", "Admin only. An evaluation run is refused while the development dataset is withheld."],
+      ["413", "request_too_large", "The body is larger than 256,000 bytes."],
+      ["422", "blocked_by_policy", "The text contains a type the policy blocks. Nothing is forwarded. The request is recorded in the audit log with this code."],
+      ["429", "rate_limited", "More than 120 requests a minute from one client key. The response includes retry_after_s."],
       ["502", "provider_reply_blocked", "The provider reply contained a type the policy blocks. The reply is withheld."],
+      ["502", "provider_error", "The provider returned an error or could not be reached."],
       ["503", "detection_unavailable", "Detection is unavailable. Nothing is forwarded."],
       ["503", "audit_unavailable", "The audit row could not be written, so the request is refused."],
       ["504", "provider_timeout", "The provider did not answer within the configured timeout."],
     ];
-    const example = [
-      "curl -sS http://127.0.0.1:8080/v1/chat/completions \\",
-      "  -H \"Authorization: Bearer $GDS_CLIENT_API_KEY\" \\",
-      "  -H \"Content-Type: application/json\" \\",
-      "  -d '{\"model\":\"gds-mock\",\"messages\":[{\"role\":\"user\",\"content\":\"Hallo, ich bin Anna Schmidt. IBAN DE89 3704 0044 0532 0130 00.\"}]}'",
-    ].join("\n");
 
-    return h("div", { class: "stack" },
-      h("section", { class: "panel" },
-        h("h2", { text: "Authentication" }),
-        h("p", { text: "Send the key as Authorization: Bearer <key> or as X-API-Key. Client keys work on /v1 routes. Admin keys work on /admin routes. Keys come from environment variables and never belong in a URL." })),
-      h("section", { class: "panel" },
-        h("h2", { text: "Endpoints" }),
+    return h("div", { class: "doc-grid" },
+      h("section", { class: "panel doc-section", "aria-labelledby": "api-start-h" },
+        h("h2", { id: "api-start-h", text: "Quick start" }),
+        h("ol", { class: "plain" },
+          h("li", null, "Set GDS_CLIENT_API_KEY and GDS_ADMIN_API_KEY, each at least 32 characters, then run ", h("code", { text: "python -m gds" }), "."),
+          h("li", null, "Send a chat request to ", h("code", { text: "POST /v1/chat/completions" }), " with the client key. The gateway masks the request before any provider sees it."),
+          h("li", null, "Open the Request Inspector. The audit row holds the request ID, status and counts only.")),
+        table(null, [{ label: "Item" }, { label: "Value" }], [
+          ["Base URL (local default)", h("code", { text: "http://127.0.0.1:8080" })],
+          ["Listens on", h("span", null, h("code", { text: "127.0.0.1" }), " unless the operator sets GDS_BIND on purpose")],
+          ["Format", "OpenAI-style chat completions, non-streaming"],
+          ["Models", h("span", null, h("code", { text: "gds-mock" }), " (offline mock) and ", h("code", { text: "gds-ollama" }), " (local Ollama)")],
+        ], { tight: true })),
+      h("section", { class: "panel doc-section", "aria-labelledby": "api-auth-h" },
+        h("h2", { id: "api-auth-h", text: "Authentication" }),
+        h("p", { class: "muted", text: "Send the key as Authorization: Bearer <key> or as the X-API-Key header. Client keys are for /v1 routes; admin keys are for /admin routes. Keys are read from environment variables when the gateway starts." }),
+        h("p", { class: "help", text: "This page never shows a key. Use your own key in your shell or your application." })),
+      h("section", { class: "panel doc-section", "aria-labelledby": "api-ex-h" },
+        h("h2", { id: "api-ex-h", text: "Request examples" }),
+        h("p", { class: "help", text: "Synthetic input. The mock provider replies offline and shows where the masked text went." }),
+        codeBlock("cURL", CURL_EXAMPLE),
+        codeBlock("Python, standard library only", PY_EXAMPLE),
+        h("h3", { text: "Response example (run against the local gateway)" }),
+        codeBlock("200 OK, application/json", RESPONSE_EXAMPLE),
+        h("p", { class: "help", text: "The reply is restored for the caller. Only placeholders created by this request are restored. The provider only ever received the masked text." })),
+      h("section", { class: "panel doc-section", "aria-labelledby": "api-ep-h" },
+        h("h2", { id: "api-ep-h", text: "Endpoints" }),
         table(null, [{ label: "Method" }, { label: "Path" }, { label: "Key" }, { label: "Purpose" }], [
           endpoint("GET", "/health", "None", "Liveness check."),
           endpoint("GET", "/v1/models", "Client", "Lists the configured model names."),
-          endpoint("POST", "/v1/chat/completions", "Client", "Chat request. Masks before forwarding, restores allowed placeholders in the reply. Non-streaming."),
+          endpoint("POST", "/v1/chat/completions", "Client", "Chat request. Masks before forwarding and restores allowed placeholders in the reply. Non-streaming."),
           endpoint("GET, PUT", "/admin/policy", "Admin", "Read the current policy, or save a new version."),
           endpoint("GET", "/admin/policy/versions", "Admin", "List saved policy versions."),
           endpoint("POST", "/admin/playground/analyze", "Admin", "Detect and decide for a text. No provider call."),
           endpoint("POST", "/admin/playground/run", "Admin", "Analyse, mask, call the chosen provider and restore."),
-          endpoint("POST", "/admin/evaluation/run", "Admin", "Run the synthetic evaluation and store the result."),
+          endpoint("POST", "/admin/evaluation/run", "Admin", "Run the synthetic evaluation and store the result. Refused while the dataset is withheld."),
           endpoint("GET", "/admin/evaluation/runs", "Admin", "List stored evaluation runs."),
           endpoint("POST", "/admin/evidence/export", "Admin", "Build a control-evidence export for a date range."),
-          endpoint("GET", "/admin/audit", "Admin", "Read recent metadata rows. Accepts limit up to 500."),
+          endpoint("GET", "/admin/audit", "Admin", "Read recent metadata rows. limit is capped at 500."),
         ], { tight: true })),
-      h("section", { class: "panel stack-tight" },
-        h("h2", { text: "Example" }),
-        h("p", { class: "help", text: "Synthetic input. The mock provider replies offline. Set GDS_CLIENT_API_KEY in your shell first." }),
-        h("pre", { class: "code", text: example })),
-      h("section", { class: "panel" },
-        h("h2", { text: "Request body" }),
+      h("section", { class: "panel doc-section", "aria-labelledby": "api-body-h" },
+        h("h2", { id: "api-body-h", text: "Chat request body" }),
         table(null, [{ label: "Field" }, { label: "Type" }, { label: "Notes" }], [
-          [h("code", { text: "model" }), "string", "gds-mock or gds-ollama. Other names are refused."],
-          [h("code", { text: "messages" }), "array", "One to 100 items. role is system, user or assistant. content is text up to 100,000 characters."],
-          [h("code", { text: "language" }), "en, de, fr (optional)", "A hint. Without it the language is detected."],
-          [h("code", { text: "stream" }), "false", "Must be false or omitted."],
-          [h("code", { text: "temperature, max_tokens, top_p" }), "numbers (optional)", "Accepted and validated, not forwarded to the provider."],
+          [h("code", { text: "model" }), "string, up to 100 characters", "gds-mock or gds-ollama. Other names return model_not_found."],
+          [h("code", { text: "messages" }), "array, 1 to 100 items", "Each item has role (system, user or assistant) and content of up to 100,000 characters."],
+          [h("code", { text: "language" }), "en, de or fr (optional)", "A hint. Without it the language is detected."],
+          [h("code", { text: "stream" }), "false (optional)", "true returns streaming_not_supported."],
+          [h("code", { text: "temperature, max_tokens" }), "optional, range checked", "Validated but not forwarded to the provider."],
         ], { tight: true }),
-        h("p", { class: "help", text: "Any other field is rejected, so text cannot hide in an unchecked field." })),
-      h("section", { class: "panel" },
-        h("h2", { text: "Errors" }),
+        h("p", { class: "help", text: "Unknown fields are rejected, so text cannot hide in a field the gateway does not check." })),
+      h("section", { class: "panel doc-section", "aria-labelledby": "api-err-h" },
+        h("h2", { id: "api-err-h", text: "Error codes" }),
         table(null, [{ label: "HTTP", nowrap: true }, { label: "Code" }, { label: "Meaning" }], errors.map((e) => [e[0], h("code", { text: e[1] }), e[2]]), { tight: true }),
-        h("p", { class: "help", text: "Error bodies have the form {\"error\": {\"code\": \"...\"}}. They never repeat input text." })));
+        h("p", { class: "help", text: "Error bodies have the form {\"error\": {\"code\": \"...\"}}. They never repeat input text." })),
+      h("section", { class: "panel doc-section", "aria-labelledby": "api-limits-h" },
+        h("h2", { id: "api-limits-h", text: "Limits and failure behaviour" }),
+        h("ul", { class: "plain" },
+          h("li", null, "Client requests are limited to 120 per minute per client key. The limiter is held in memory by one gateway process."),
+          h("li", null, "Requests larger than 256,000 bytes are refused with 413."),
+          h("li", null, "Streaming is refused. Unknown paths return 404 and are never forwarded."),
+          h("li", null, "The gateway fails closed. An unknown policy, a detector error or a failed audit write leads to a refusal, never to a forward of the raw text."))));
+  }
+
+  // Evaluation: documented results -----------------------------------------------------------
+  // These figures are copied from docs/holdout-v6-results.md, the stored record in this repository. They are shown
+  // as documented results, not as runs of this console. Profiles that this release does not offer are labelled.
+  function documentedResults() {
+    const rows = [
+      ["Standard (compatibility)", "0.533", "0.557", "0.545", "32.26%", "572 of 1,773", "11 of 120", "0 of 120", h("span", { class: "tag held", text: "Offered" })],
+      ["Strict, default", "0.473", "0.557", "0.512", "23.24%", "412 of 1,773", "16 of 120", "0 of 120", h("span", { class: "tag held", text: "Offered (default)" })],
+      ["ML, standard policy", "0.526", "0.644", "0.579", "22.67%", "402 of 1,773", "11 of 120", "0 of 120", h("span", { class: "tag off", text: "Not offered here" })],
+      ["ML, strict policy (enhanced)", "0.475", "0.644", "0.547", "13.65%", "242 of 1,773", "16 of 120", "0 of 120", h("span", { class: "tag off", text: "Not offered here" })],
+    ];
+    return h("section", { class: "panel", "aria-labelledby": "doc-results-h" },
+      h("div", { class: "section-head" },
+        h("h2", { id: "doc-results-h", text: "Documented results: holdout v6" }),
+        h("span", { class: "tag held", text: "Held out, synthetic" })),
+      h("p", { class: "help", style: "margin: 6px 0 12px", text: "Whole-value leakage is the share of supported gold spans that the configuration does not cover. Denominator: 1,773 supported spans in 600 synthetic documents (200 each in German, English and French). Source: docs/holdout-v6-results.md." }),
+      h("div", { class: "table-wrap" }, table(null, [
+        { label: "Configuration" }, { label: "Precision", num: true }, { label: "Recall", num: true }, { label: "F1", num: true },
+        { label: "Whole-value leakage", num: true }, { label: "Missed spans", num: true }, { label: "Clean texts flagged", num: true },
+        { label: "Clean texts blocked", num: true }, { label: "Availability" },
+      ], rows, { tight: true })),
+      h("ul", { class: "plain", style: "margin-top: 12px; font-size: 13px; color: var(--text-muted)" },
+        h("li", null, "Development results on the synthetic_v1 set were used for tuning and are not independent. That dataset is withheld from this release."),
+        h("li", null, "Holdout v6 is a diagnostic sample. It does not guarantee results on other text."),
+        h("li", null, "The ML rows need the optional model and packages, which this release does not install. They are shown for the record only.")));
+  }
+
+  async function buildEvaluationView() {
+    const live = await buildEvaluation();
+    return h("div", { class: "stack" }, documentedResults(), live);
+  }
+
+  // ---------------------------------------------------------------- shell: navigation, drawer, status
+  const GROUPS = {
+    overview: "Workspace", playground: "Workspace", requests: "Workspace",
+    policy: "Governance", evidence: "Governance", evaluation: "Governance",
+    api: "Developers",
+  };
+  const app = document.getElementById("app");
+  const sidebar = document.getElementById("sidebar");
+  const scrim = document.getElementById("scrim");
+  const drawerToggle = document.getElementById("drawer-toggle");
+  const sidebarToggle = document.getElementById("sidebar-toggle");
+  const crumbs = document.getElementById("crumbs");
+  const NAV_STORE = "gds-nav-collapsed";
+
+  function setCollapsed(collapsed) {
+    app.classList.toggle("collapsed", collapsed);
+    sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
+    sidebarToggle.setAttribute("aria-label", collapsed ? "Expand navigation" : "Collapse navigation");
+    sidebarToggle.title = collapsed ? "Expand navigation" : "Collapse navigation";
+    localStorage.setItem(NAV_STORE, collapsed ? "1" : "0");
+  }
+  function setDrawer(open) {
+    sidebar.classList.toggle("open", open);
+    scrim.classList.toggle("open", open);
+    drawerToggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const first = sidebar.querySelector("a");
+      if (first) first.focus();
+    }
+  }
+  setCollapsed(localStorage.getItem(NAV_STORE) === "1");
+  sidebarToggle.addEventListener("click", () => setCollapsed(!app.classList.contains("collapsed")));
+  drawerToggle.addEventListener("click", () => setDrawer(!sidebar.classList.contains("open")));
+  scrim.addEventListener("click", () => { setDrawer(false); drawerToggle.focus(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar.classList.contains("open")) {
+      setDrawer(false);
+      drawerToggle.focus();
+    }
+  });
+
+  // Gateway reachability comes from the public /health route. It says whether the gateway answers, nothing more.
+  async function refreshHealth() {
+    const sysDot = document.querySelector("#sys-health .dot");
+    const sysText = document.getElementById("sys-health-text");
+    const topDot = document.querySelector("#top-health .dot");
+    const topText = document.querySelector("#top-health span:last-child");
+    let state = "danger";
+    let label = "Gateway not responding";
+    try {
+      const response = await fetch("/health", { cache: "no-store" });
+      if (response.ok) { state = "ok"; label = "Gateway running"; }
+    } catch (error) {
+      state = "danger";
+    }
+    [sysDot, topDot].forEach((dot) => { if (dot) dot.className = "dot " + state; });
+    if (sysText) sysText.textContent = label;
+    if (topText) topText.textContent = label;
+    const overviewHealth = document.getElementById("ov-health");
+    if (overviewHealth) overviewHealth.textContent = label + " (from /health)";
   }
 
   // ---------------------------------------------------------------- theme and key
@@ -926,8 +1258,10 @@
   keyInput.addEventListener("change", () => { if (authFailed) render(); });
 
   window.addEventListener("hashchange", () => {
+    setDrawer(false);
     selectedRequestId = null;
     render(true);
   });
   render(false);
+  setInterval(refreshHealth, 30000);
 })();
