@@ -1,0 +1,17 @@
+{
+  "name": "gds-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build --webpack && node scripts/publish.mjs",
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev -H 127.0.0.1"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

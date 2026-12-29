@@ -30,7 +30,7 @@
     "numpy": "2.4.6",
     "pytest": "9.2.0"
   },
-  "command": "eval/reproduce.py --benchmark synthetic_v1 --out /private/tmp/claude-501/s/996799640368/scratchpad/repro-tree/synthetic_v1_rev5.json",
+  "command": "eval/reproduce.py --benchmark synthetic_v1 --out <temporary-directory>/repro-tree/synthetic_v1_rev5.json",
   "metrics": {
     "exact": {
       "micro": {

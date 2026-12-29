@@ -143,7 +143,10 @@ def test_ui_served_without_external_resources(client):
     response = client.get("/ui/")
     assert response.status_code == 200
     assert "https://" not in response.text and "http://" not in response.text
-    assert client.get("/ui/app.js").status_code == 200
+    scripts = re.findall(r'<script[^>]*\ssrc="([^"]+)"', response.text)
+    assert scripts
+    for src in scripts:
+        assert client.get(src if src.startswith("/") else "/ui/" + src).status_code == 200, src
 
 
 def test_audit_endpoint_returns_metadata_only(client, client_headers, admin_headers):

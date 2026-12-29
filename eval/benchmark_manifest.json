@@ -1,10 +1,10 @@
 {
-  "revision": 10,
-  "created_utc": "2026-12-28T13:48:23Z",
-  "supersedes": "eval/benchmark_manifest_rev9.json (kept unchanged as historical revision 9; earlier revisions are kept as files)",
-  "revision_reason": "Release candidate v4.0.0-rc.2. Runtime-only lock, separate development and models locks, the Apache-2.0 licence decision, a regenerated notices file, and an image rebuilt from the release source tree. No file under gds/ or policy/ changed, so code_sha256, detection_core_sha256 and the policy hashes are the revision 8 values.",
+  "revision": 12,
+  "created_utc": "2026-12-29T14:56:35Z",
+  "supersedes": "eval/benchmark_manifest_rev11.json (kept unchanged as historical revision 11; earlier revisions are kept as files)",
+  "revision_reason": "One change under gds/. The restricted demonstration page is now a React page, so demonstration mode serves the build scripts that gds/static/demo.html names instead of the removed /ui/demo.js (gds/demo.py). No other build file is served there. No detection, policy or masking code and no policy file changed.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "c8f9a3dc0a895855cad7a8afc074d750f4f0424d82b5aa766f3a4e7b63223888",
+  "code_sha256": "67df9c2d5780375eaef0f65267433e161fce24037ff8fea62b8598b632852425",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "default_profile": "strict",
   "profiles": {
@@ -76,7 +76,8 @@
       "image": "gds-shield:v4.0.0-rc.1",
       "image_id": "sha256:a45e407c9231b50cc9d8cfe51ced2d7a93ecb955dc4e82a3731a02c65d33948c",
       "install": "requirements.lock.txt of rc.1: 70 pins including pytest, with the three model URL lines filtered out; historical, kept"
-    }
+    },
+    "source_note_revision_11": "The image recorded here was built before revision 11 and does not contain its changes. It has not been rebuilt."
   },
   "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev4_2026-12-22.json",
   "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
@@ -117,10 +118,11 @@
     "the ML profile was measured in an environment outside the release lock file (torch 2.16.0, transformers 4.57.6 from requirements-optional-ner.txt)",
     "The container image was built and checked on arm64 under Colima only. No amd64 or Linux host was tested.",
     "The independent reviewer harness has not been supplied or run. The reviewer criterion is unverified.",
-    "The owner's right to license the project's own code under Apache-2.0 is not verified by this manifest."
+    "The owner's right to license the project's own code under Apache-2.0 is not verified by this manifest.",
+    "No container image has been built or checked for revision 11."
   ],
   "strict_policy_note": "policy/policy-strict.yaml",
-  "detection_core_sha256": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_sha256": "0f9be94616489772ff08e276e2657764c7a6a475f1b22dad646ec94eb6ae2c67",
   "detection_core_files": [
     "gds/detection.py",
     "gds/recognizers.py",
@@ -257,5 +259,6 @@
     "project": "Apache-2.0 (owner decision D2, 2026-12-28); LICENSE compared byte for byte with apache.org",
     "table_script": "eval/licence_table.py",
     "records": "docs/evidence/rc2/locks/licence-runtime.md, docs/evidence/rc2/locks/licence-models.md"
-  }
+  },
+  "detection_core_sha256_revision_10": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8"
 }

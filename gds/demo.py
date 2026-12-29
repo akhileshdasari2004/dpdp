@@ -10,13 +10,18 @@ non-functional examples (the card number is a published test number).
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from collections import deque
 from dataclasses import dataclass
+from pathlib import Path
 
-DEMO_ALLOWED_EXACT = frozenset({"/health", "/ui/landing.html", "/ui/demo.html", "/ui/demo.js", "/ui/style.css"})
+DEMO_ALLOWED_EXACT = frozenset({"/health", "/ui/landing.html", "/ui/demo.html", "/ui/style.css"})
 DEMO_ALLOWED_PREFIXES = ("/demo/",)
+_DEMO_PAGE = Path(__file__).parent / "static" / "demo.html"
+_BUILD_PATH = "/ui/_next/static/"
+_PAGE_SCRIPT = re.compile(r'<script\b[^>]*?\ssrc="(' + _BUILD_PATH + r'[A-Za-z0-9._/-]+\.js)"')
 RUN_LIMIT_PER_MINUTE = 30
 
 
@@ -83,8 +88,22 @@ def scenario_by_id(scenario_id: str) -> Scenario | None:
     return _BY_ID.get(scenario_id)
 
 
+def demo_page_scripts() -> frozenset[str]:
+    """The build files the demonstration page loads.
+
+    Their names change with every frontend build, so they are read from the page instead of being listed here. No
+    other build file is served, so the operator console's script is not reachable in demonstration mode.
+    """
+    try:
+        return frozenset(_PAGE_SCRIPT.findall(_DEMO_PAGE.read_text(encoding="utf-8")))
+    except OSError:
+        return frozenset()  # no page, no scripts
+
+
 def is_demo_path_allowed(path: str) -> bool:
-    return path in DEMO_ALLOWED_EXACT or path.startswith(DEMO_ALLOWED_PREFIXES)
+    if path in DEMO_ALLOWED_EXACT or path.startswith(DEMO_ALLOWED_PREFIXES):
+        return True
+    return path.startswith(_BUILD_PATH) and path in demo_page_scripts()
 
 
 class RunLimiter:

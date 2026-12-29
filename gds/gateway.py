@@ -22,7 +22,7 @@ from gds.config import Settings
 from gds.detection import Detection, Detector, detect_language
 from gds.masking import RequestMap
 from gds.policy import Policy, decide, parse_policy_yaml
-from gds.providers import ChatMessageIn, Provider, ProviderError
+from gds.providers import ChatMessageIn, MockProvider, Provider, ProviderError
 from gds.store import Store
 
 
@@ -130,6 +130,7 @@ class Gateway:
         policy: Policy,
         language: str,
         allow: frozenset[str],
+        echoed: bool = False,
     ) -> tuple[str, ReplyStats]:
         """Scan the provider reply before any restoration.
 
@@ -139,6 +140,10 @@ class Gateway:
         3. A new value whose policy action is block stops the response (502). A new value whose action is mask
            is replaced with a non-restorable redaction marker. Monitor mode only counts, it does not alter text.
         4. Only placeholders issued by this request's map are restored, in a single pass.
+
+        `echoed` means the reply is the built-in mock's label followed by the last user message exactly as it was
+        sent. It holds no new name, place or organisation, so those types are not redacted; structured identifiers
+        still are.
         """
         text, unresolved = request_map.neutralise_unknown(reply_text)
         detections = self.detector.analyze(
@@ -151,7 +156,7 @@ class Gateway:
             thresholds=policy.entity_min_scores,
         )
         protected = request_map.issued_spans(text)
-        skipped_types = frozenset() if policy.reply_scan_ner_types else REPLY_UNSCANNED_TYPES
+        skipped_types = frozenset() if policy.reply_scan_ner_types and not echoed else REPLY_UNSCANNED_TYPES
         new_values = [
             det
             for det in detections
@@ -295,8 +300,10 @@ class Gateway:
                 raise GatewayError(502, "provider_error") from None
 
             try:
+                # Only the built-in mock, and only its exact synthetic echo. No real provider can qualify, whatever it says.
+                echoed = type(provider) is MockProvider and reply.text == MockProvider.expected_reply(forwarded)
                 restored, stats = self._scan_and_restore_reply(
-                    reply.text, request_map, policy, reply_language, allow
+                    reply.text, request_map, policy, reply_language, allow, echoed
                 )
             except GatewayError as exc:
                 self._finish_error(request_id, started, exc.status, exc.code)

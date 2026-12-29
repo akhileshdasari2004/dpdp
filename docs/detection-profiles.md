@@ -24,7 +24,9 @@ is not deprecated. Its historical benchmark records are unchanged.
 - Low-entropy credential-shaped strings are blocked. The standard profile forwards them.
 - Organisation names, SIREN, SIRET and BIC are masked. The standard profile allows them.
 - Provider replies are scanned for names, places and organisations, and those are masked. The standard profile does not scan
-  replies for those types.
+  replies for those types. One exception: when the built-in mock provider's reply is exactly its label followed by the last
+  user message as sent, names, places and organisations are not redacted, because the reply holds nothing new. Structured
+  identifiers are still scanned. A real provider cannot qualify, whatever it returns: the gateway checks the provider's type.
 - Card-length digit runs that fail the Luhn check, and phone-shaped numbers that fail validation, are masked as
   `UNVALIDATED_NUMBER` and `UNVALIDATED_PHONE`. The standard profile does not detect them. They are masked, never blocked.
 
@@ -149,7 +151,9 @@ Sources: `docs/evidence/v4/holdout/` and `docs/evidence/v4/dev/`. The v4 clean-t
 
 - Blocks on documents. The harness measures spans, not policy decisions, so the number of holdout documents the strict policy
   blocks was not recorded in v5. The policy blocks the same entity types under both profiles, by design.
-- The effect of the strict profile's reply scanning on provider replies. The benchmark measures input text only.
+- The effect of the strict profile's reply scanning on provider replies. The benchmark measures input text only. Replies from
+  a real model, especially in German and French, can have ordinary words redacted as names or organisations.
+- The choice of language for a request without a `language` field. The benchmark passes each document's language label.
 - Masking of organisations and business identifiers on clean text. The 120 clean texts contain none of those findings.
 - Unsupported entity types. 1,842 gold spans in the holdout have types the harness does not score. The frozen configuration covers 478 of them with some prediction (263 under standard). Coverage is reported, not scored, and leakage figures do not describe these spans.
 - Languages other than the three in the corpus, and documents longer than the detector's processing limits.
