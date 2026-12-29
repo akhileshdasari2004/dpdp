@@ -174,7 +174,8 @@
       .then(function (r) { return r.status === 404 ? null : r.json(); })
       .then(function (data) {
         if (data === null) { showNotDemoServer(); return; }
-        $("scenarios-status").textContent = data.provider + ".";
+        var note = String(data.provider).replace(/^mock:\s*/, "");
+        $("scenarios-status").textContent = note.charAt(0).toUpperCase() + note.slice(1) + ".";
         var list = $("scenario-list");
         clear(list);
         var languages = { EN: "English", DE: "German", FR: "French" };
@@ -203,9 +204,18 @@
       .then(function (r) { return r.status === 404 ? null : r.json(); })
       .then(function (s) {
         if (s === null) return;
-        $("summary").textContent = "Runs: " + s.requests + ". Forwarded after masking or unchanged: "
-          + s.forwarded_masked_or_unchanged + ". Blocked by policy: " + s.blocked_by_policy + ". Other: "
-          + s.other + ". " + s.note;
+        var summary = $("summary");
+        clear(summary);
+        var tallies = el("span", "tallies");
+        [["Runs", s.requests], ["Forwarded, masked or unchanged", s.forwarded_masked_or_unchanged],
+          ["Blocked by policy", s.blocked_by_policy], ["Other", s.other]].forEach(function (pair) {
+          var item = el("span", "tally");
+          item.appendChild(el("span", "stat-label", pair[0]));
+          item.appendChild(el("span", "stat-value", String(pair[1])));
+          tallies.appendChild(item);
+        });
+        summary.appendChild(tallies);
+        summary.appendChild(el("span", "help", s.note));
       })
       .catch(function () { $("summary").textContent = "Activity could not be loaded."; });
   }
