@@ -1,6 +1,17 @@
 # Optional ML model (GDS_PROFILE=ml)
 
-Status: experimental, off by default, not shipped, and not in the container image. The owner has not decided whether to adopt it (threats T-79 and T-91 in `docs/threat-model.md`; item L-7 in `docs/license-inventory.md`). Until that decision, the ML profile is for local evaluation only.
+Status: experimental, off by default, not shipped, and not in the container image. Adoption is deferred by the owner for this release (decision of 2026-12-29, item L-7 in `docs/license-inventory.md`; see Adoption decision below). Threats T-79 and T-91 are in `docs/threat-model.md`. Until that decision, the ML profile is for local evaluation only.
+
+## Adoption decision (owner, 2026-12-29)
+
+The owner deferred adoption of this model for the current release. It stays experimental, off by default, not shipped and not in the image. Any future adoption needs all of the following, recorded before the default or the image changes:
+
+1. A written review of the training-data terms of `Davlan/distilbert-base-multilingual-cased-ner-hrl` (threat T-79), with the outcome recorded as L-7 in `docs/license-inventory.md`.
+2. A decision on whether the weights or the packages are distributed. The release image contains neither.
+3. A new, untouched evaluation sample. Holdout v6 has already been used to judge this configuration, so it cannot be the basis for adoption.
+4. A timeout on model inference, with a test. None is set today (`gds/ner_model.py`).
+5. Pinned, hashed installs for the optional packages (`torch` 2.16.0 and `transformers` 4.57.6 are in no lock file today) and the model revision (the hub commit recorded in `eval/benchmark_manifest.json`).
+6. Latency and memory measured on the deployment target, saved as evidence in the same way as the holdout runs.
 
 ## What it adds
 
