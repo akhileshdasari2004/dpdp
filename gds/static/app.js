@@ -100,7 +100,7 @@
   // ---------------------------------------------------------------- API client
   const MESSAGES = {
     unauthorised: "The admin key was not accepted. Check the key in the sidebar.",
-    evaluation_dataset_withheld: "The development evaluation dataset is withheld from this release, so a new run cannot be recorded here. Stored results and their limitations are still shown. See docs/benchmark-summary.md for what is withheld and why.",
+    evaluation_dataset_withheld: "The development evaluation dataset is withheld from this release, so no new run can be recorded in this instance. The Run button is disabled. See docs/benchmark-summary.md for what is withheld and why.",
     forbidden: "That key is for the client API, not the admin console. Use the admin key.",
     invalid_request: "The request was rejected because one or more fields are not valid.",
     invalid_range: "The end date is before the start date.",
@@ -313,7 +313,9 @@
           ["Policy version", latestRun.policy_version],
           ["Exact F1 (micro)", fmt(latestRun.metrics.exact.micro.f1)],
         ])
-        : empty("No evaluation run yet.", "Run the Evaluation Lab to record one. Results are stored with the dataset hash and policy version."));
+        : empty("No evaluation run yet.", runs.dataset_available === false
+          ? "No run is recorded in this instance. The development dataset is withheld from this release."
+          : "Run the Evaluation Lab to record one. Results are stored with the dataset hash and policy version."));
 
     const recent = rows.slice(0, 8);
     const recentPanel = h("section", { class: "panel" },
@@ -667,8 +669,12 @@
     const runButton = h("button", { type: "button", class: "primary", text: "Run evaluation" });
     const runStatus = h("p", { class: "status-line", role: "status" });
     const resultHolder = h("div", { class: "stack" });
-    if (runs.dataset_available === false) {
+    const withheld = runs.dataset_available === false;
+    if (withheld) {
       runButton.disabled = true;
+      runButton.setAttribute("aria-describedby", "eval-unavailable");
+      runStatus.id = "eval-unavailable";
+      runStatus.textContent = "Run unavailable in this release: the dataset is withheld.";
       resultHolder.append(notice("warn", "Evaluation dataset withheld", MESSAGES.evaluation_dataset_withheld));
     }
 
@@ -687,7 +693,9 @@
     });
 
     if (!list.length) {
-      resultHolder.append(empty("No evaluation run yet.", "Run the evaluation to record the first result. It takes a few seconds on the synthetic dataset."));
+      resultHolder.append(empty("No evaluation run yet.", withheld
+        ? "No run is recorded in this instance, and none can be recorded while the dataset is withheld."
+        : "Run the evaluation to record the first result. It takes a few seconds on the synthetic dataset."));
       return h("div", { class: "stack" },
         h("section", { class: "panel" }, h("div", { class: "actions" }, runButton), runStatus), resultHolder);
     }

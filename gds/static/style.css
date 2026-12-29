@@ -323,3 +323,10 @@ pre.code {
 @media (max-width: 767px) {
   .landing { padding: var(--s6) var(--s4); gap: var(--s6); }
 }
+
+/* Restricted demonstration result: long synthetic lines wrap inside the panel instead of overflowing it, and the
+   empty-state prompt is hidden once a result is shown. */
+#result pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A grid item may not grow past the viewport because of a wide table, so the panels can shrink to the column. */
+main.stack > .panel { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+section:has(#result:not([hidden])) #result-empty { display: none; }
