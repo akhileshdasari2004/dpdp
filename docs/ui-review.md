@@ -1,33 +1,49 @@
 # UI review: frontend productization (2026-12-29)
 
-Checklist: `no-slop-ui` 0.8.3, `examples/review-checklist.md`. This is a review by the author of the change, not an independent one. No numeric score is given.
+Checklists: `no-slop-ui` 0.8.3 review checklist, the bundled Vercel web interface guidelines, and the impeccable craft-floor reference. This is a review by the author of the change, not an independent one.
 
 ## Evidence
 
-- Browser checks (headless Chrome), 245 passed, 0 failed: seven console routes, the landing page and the demo at 1920x1080, 1440x900, 1280x800, 768x1024, 390x844 and 375x812, light and dark, for horizontal overflow and console errors; plus key behaviours and keyboard navigation.
-- All 10 demonstration scenarios run at 1440 and 375, no overflow. Blocked scenarios log the expected 422.
-- Contrast computed from tokens: the 15 text pairs checked are at least 4.79:1 light and 5.26:1 dark. Input borders are 3.38:1 and 3.58:1.
+- Functional and keyboard checks in headless Chrome against a fresh local instance: 45 passed, 0 failed. They cover missing and wrong key, English, German and French detection, allow preview, mask and block, restore, stale result, inspector filter and arrow keys, policy discard, invalid save and valid save, evidence export, disabled evaluation run, command palette, theme, sidebar collapse, mobile drawer focus, and the demonstration server's refusal of console and admin routes.
+- Sweep of eight console screens, the landing page and the demonstration at 1440 and 375 px in light and dark: 5,948 text elements measured, no contrast finding (4.5:1, or 3:1 for large text), no unnamed control, one `h1` per page, no horizontal page overflow. Disabled controls and stale results are excluded from the contrast measurement.
+- Horizontal overflow also checked at 1920, 1280, 768 and 390 px. One 8 px overflow found on Overview at 1280 and fixed.
+- Regression suite: 383 passed, 6 skipped (withheld dataset).
+- Browser console: the only errors are the expected 401, 404 and 422 responses of the refusal checks.
 
 ## Verdict per screen
 
 | Screen | Verdict | Note |
 |---|---|---|
-| Overview | PASS | Snapshot counts only. No time series, because the API has none. |
-| Privacy Playground | PASS | Analyse, blocked and send paths exercised. |
-| Request Inspector | PASS | Long lists have a row limit but no paging. |
-| Policy Studio | REVISE | Edit and discard exercised. Saving a version was not exercised in the browser. |
-| Privacy Evidence | PASS | Export generated from the screen. |
-| Evaluation Lab | PASS | Run stays disabled; documented holdout v6 figures match their source. |
-| API reference | REVISE | Copy buttons are present but clipboard copying was not exercised. |
-| Landing page | PASS | No server offers both the demo and the console; the page says so. |
-| Restricted demonstration | PASS | All scenarios run. |
+| Landing page | PASS | Product preview is a transcription of demonstration scenario EN-01. |
+| Overview | PASS | Time chart buckets loaded audit rows. Sparse data gives a sparse chart. |
+| Privacy Playground | PASS | Four synthetic samples, analyse, send, block. Ollama was not exercised from this screen in this round. |
+| Request Inspector | PASS | Row limit, no paging. Filters are not kept in the URL. |
+| Policy Studio | REVISE | Rules are grouped and readable, but editing is still raw YAML. |
+| Privacy Evidence | PASS | The downloaded file itself was not opened in the browser check. |
+| Evaluation Lab | PASS | Run disabled with one explanation. Leakage bars use a 0 to 100% scale. |
+| Integration Guide | REVISE | Clipboard copying was not exercised. |
+| API Reference | PASS | Reorganised only; contracts unchanged. |
+| Restricted demonstration | PASS | No free input. On a phone the scenario list is long before the result. |
+
+## Scorecard
+
+The author's subjective judgement against the brief's weights. It is not a measurement and not proof of quality. The brief's internal target of 90 is not met by this judgement.
+
+| Criterion | Score | What holds it back |
+|---|---|---|
+| Visual craftsmanship | 17 of 20 | System face only; detail screens are plainer than the Playground. |
+| Design system consistency | 13 of 15 | A few inline style attributes remain in console views. |
+| UX and workflow quality | 17 of 20 | YAML editing; no paging; filters not linkable. |
+| Enterprise product credibility | 13 of 15 | Single operator key, no settings screen, both by design of this build. |
+| Responsive design | 8 of 10 | Phone tables hide or scroll columns. |
+| Accessibility | 8 of 10 | No screen reader pass. |
+| Functional completeness | 9 of 10 | Clipboard and download not verified end to end. |
+| Total | 85 of 100 | |
 
 ## Not tested
 
-Screen readers, Safari, Firefox, real touch devices, 200% zoom, focus trapping inside the mobile drawer (focus can leave it with Tab).
+Screen readers, Safari, Firefox, real touch devices, browser zoom at 200%, the Ollama path from the redesigned Playground, clipboard copy.
 
-## Found during review, outside the frontend
+## Outside the frontend
 
-In demonstration scenario FR-02 the gateway's reply scan returns the mock provider's own words as `[REDACTED:ORGANIZATION]`, although the scenario is meant to pass unchanged. The response body contains this, so it is gateway behaviour. Not changed here: a change under `gds/*.py` needs a new benchmark manifest revision.
-
-The detector also labels the word "IBAN" as ORGANIZATION in the sample sentences.
+The detector labels the word "IBAN" as ORGANIZATION in the sample sentences, and the landing page says so.
