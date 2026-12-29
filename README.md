@@ -45,7 +45,7 @@ The full component diagram, with the Phase 7 controls, is in [docs/architecture.
 - Presidio and spaCy (`en_core_web_md`, `de_core_news_md`, `fr_core_news_md`, pinned by release URL and SHA-256) for detection, with my own recognisers for EU identifiers
 - SQLite for metadata-only audit rows and stored evaluation records
 - An Ollama adapter for a local model, and a mock provider that is labelled as a mock
-- Plain HTML, CSS and vanilla JavaScript for the console and demo pages, with no build step and no external assets
+- Next.js (static export) with React for the console and product pages; the built files are committed, so Node is not needed to run the gateway. No external assets
 - pytest, detect-secrets and pip-audit; GitHub Actions runs the credential scan and the test suite on every pull request
 - A Docker image for the gateway, built and checked on arm64 under Colima only
 
@@ -94,7 +94,7 @@ The gateway masks the email address before the provider sees it, and restores it
 
 ### Optional detector (experimental, disabled by default)
 
-Setting `GDS_PROFILE=ml` together with `GDS_NER_MODEL_DIR` enables a second detector for person and place names. It is experimental and off by default: the default profile is `strict`, and it does not load the model. The optional path needs `requirements-optional-ner.txt` (torch and transformers) and a local copy of the model. I do not ship or redistribute the model. Its training-data terms are unresolved (threat T-79), so it stays experimental until they are. See [docs/optional-ml-model.md](docs/optional-ml-model.md) for installation, licence, resource use and failure behaviour.
+Setting `GDS_PROFILE=ml` together with `GDS_NER_MODEL_DIR` enables a second detector for person and place names. It is experimental and off by default: the default profile is `strict`, and it does not load the model. In this release it is unavailable: its packages are not installed, so start-up refuses when it is enabled. The optional path needs `requirements-optional-ner.txt` (torch and transformers) and a local copy of the model. I do not ship or redistribute the model. Its training-data terms are unresolved (threat T-79), so it stays experimental until they are. See [docs/optional-ml-model.md](docs/optional-ml-model.md) for installation, licence, resource use and failure behaviour.
 
 The enhanced configuration, which is the optional model with the strict policy, is the only measured configuration that uses it. Its results are in the v6 table below.
 
@@ -108,7 +108,7 @@ Holdout v6 is a 600-document external sample, drawn after the v4 and v5 samples,
 | Strict profile (default) | 23.24% | 0.4734 | 0.5119 | 0 |
 | Enhanced: optional model with the strict policy (experimental) | 13.65% | 0.4748 | 0.5465 | 0 |
 
-The default profile leaves 23.24% of supported spans uncovered on this sample. That is a reduction, not a solution. The strict profile flags 16 of the 120 clean texts, and the standard profile flags 11.
+The default strict profile leaves 23.24% of supported spans uncovered on this sample (whole-value leakage; the standard profile leaves 32.26%). These are synthetic figures, one measured run per configuration. That is a reduction, not a solution. The strict profile flags 16 of the 120 clean texts, and the standard profile flags 11.
 
 ### Detection v4 (historical holdout, kept for the record)
 
@@ -191,7 +191,7 @@ The small model sometimes drops the brackets around a placeholder, or writes its
 
 On 2026-12-28 the full suite passed in a fresh environment built from `requirements-dev.lock.txt` and `requirements-models.lock.txt`: 360 passed, 6 skipped. The six skips need the withheld `synthetic_v1` dataset.
 
-On 2026-12-29 I also started the gateway on `127.0.0.1` and ran 24 end-to-end checks against it: authentication, English, German and French detection, allow, mask and block, placeholder restoration, a local Ollama reply, the metadata-only audit, evidence export, and restricted-demo isolation. All 24 passed. One expectation was corrected during the run: the restricted demo redirects the console path with HTTP 307 rather than returning 404, which is the designed behaviour.
+On 2026-12-29 I also started the gateway on `127.0.0.1` and ran 23 end-to-end checks against it: authentication, English, German and French detection, allow, mask and block, placeholder restoration, a local Ollama reply, the metadata-only audit, evidence export, and restricted-demo isolation. All 23 passed. One expectation was corrected during the run: the restricted demo redirects the console path with HTTP 307 rather than returning 404, which is the designed behaviour.
 
 ## Known gaps
 
@@ -200,7 +200,7 @@ On 2026-12-29 I also started the gateway on `127.0.0.1` and ran 24 end-to-end ch
 - Names and places in provider replies are not redacted under the standard profile. The default strict profile redacts them.
 - A low-entropy key-shaped string is forwarded under the standard profile. The default strict profile blocks it.
 - Phone numbers that fail format validation are missed.
-- The optional model is experimental and off by default. Its training-data terms are unresolved, and it adds a large dependency set.
+- The optional model is experimental, off by default and unavailable in this release. Its training-data terms are unresolved, it adds a large dependency set, and it has no timeout on model inference, so a stuck model call would hold its request. See [docs/optional-ml-model.md](docs/optional-ml-model.md).
 - DNS rebinding is not handled by the provider allowlist.
 - The rate limiter is in memory, so it is per process.
 - The release candidate image (`gds-shield:v4.0.0-rc.2`) installs its 67 runtime pins from `requirements.lock.txt`. It contains no spaCy models and refuses to start without them, so the models are mounted from outside the image. It has been built and checked on an arm64 Mac under Colima only. I have not run it on amd64 or on Linux. Check results and limitations are in [docs/release-notes-v4.0.0-rc.2.md](docs/release-notes-v4.0.0-rc.2.md), [docs/docker-verification.md](docs/docker-verification.md) and [docs/model-provisioning.md](docs/model-provisioning.md).
@@ -208,7 +208,7 @@ On 2026-12-29 I also started the gateway on `127.0.0.1` and ran 24 end-to-end ch
 - I tuned against the development set. The challenge set and two diagnostic sets are not independent of me.
 - I withheld the datasets from this release. They contain key-shaped strings I have not reviewed for publication, and one challenge set has defective card values.
 - Evidence exports state their own limitations. They are not a legal assessment.
-- The Evaluation Lab cannot record a new run, because the synthetic development dataset is withheld. On a fresh instance it shows no stored runs, although its text says stored results are shown. The stored results are in this README and under `docs/`.
+- The Evaluation Lab cannot record a new run in this release, because the synthetic development dataset and its manifest are withheld. The Run button is disabled and says why. A fresh instance shows no stored runs. The stored results are in this README and under `docs/`.
 
 Full details are in [docs/release-validation-v3.md](docs/release-validation-v3.md).
 
@@ -220,6 +220,13 @@ Full details are in [docs/release-validation-v3.md](docs/release-validation-v3.m
 - Placeholders carry a random per-request part. A placeholder from one request does not restore in another.
 - Audit rows, logs and exports hold metadata only. Tests check the provider payloads, the audit tables, the logs and the error bodies for protected values.
 - Request bodies are capped at 256,000 bytes. Chunked bodies, duplicate or non-numeric lengths, and bodies that are not JSON are refused before any work is done.
+
+**Limits in this release**
+
+- The gateway is built to run on loopback only. It is not hardened for public exposure, and no public deployment exists.
+- DNS rebinding is not handled. The provider allowlist checks host names, not the addresses they resolve to (threat T-83).
+- The rate limiter is in memory and per process. A restart or a second worker resets its budget (threat T-84).
+- The container image was built and checked on arm64 under Colima only. amd64 and Linux were not tested.
 - Each client key has a request budget (`GDS_RATE_LIMIT_PER_MINUTE`, default 120). A refused request is audited without the key.
 - Routes that are not documented return 404 and are never forwarded.
 - The threat model, with 91 tracked threats and their status, is in [docs/threat-model.md](docs/threat-model.md). The GDPR engineering controls and the provisions they are relevant to are in [gds/control_map.yaml](gds/control_map.yaml).
@@ -228,7 +235,8 @@ Full details are in [docs/release-validation-v3.md](docs/release-validation-v3.m
 
 ```
 gds/          the application: gateway, detection, policy, audit, evaluation, console
-gds/static/   operator console and demo pages (plain HTML, CSS and JavaScript)
+frontend/     Next.js source of the console, product and demo pages
+gds/static/   built pages the gateway serves; do not edit by hand
 policy/       the versioned policy, and the strict profile
 tests/        automated tests
 eval/         evaluation and reproduction scripts (datasets withheld)
@@ -242,3 +250,13 @@ The project is licensed under the Apache License 2.0. The owner decided this for
 ## Feedback
 
 Issues are welcome. Please do not test it with real personal data, real credentials or real customer records.
+
+## Changing the frontend
+
+Edit `frontend/`, then rebuild `gds/static/` (Node 20.9 or later). Install scripts and telemetry stay off.
+
+```bash
+cd frontend
+npm ci --ignore-scripts
+npm run build
+```

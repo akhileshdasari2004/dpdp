@@ -9,6 +9,9 @@ import phonenumbers
 from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
 from presidio_analyzer.nlp_engine import NlpEngineProvider
 from presidio_analyzer.predefined_recognizers import CreditCardRecognizer
+from spacy.lang.de.stop_words import STOP_WORDS as DE_STOP_WORDS
+from spacy.lang.en.stop_words import STOP_WORDS as EN_STOP_WORDS
+from spacy.lang.fr.stop_words import STOP_WORDS as FR_STOP_WORDS
 
 from gds.normalise import normalise_with_map, to_original_span
 from gds.recognizers import LANGUAGES, build_custom_recognizers, luhn_valid
@@ -44,11 +47,12 @@ SPACY_MODELS = {
     "fr": "fr_core_news_md",
 }
 
-# Small stop-word lists used only to choose a language when the caller gives no hint.
+# Stop words used only to choose a language when the caller gives no hint. They are spaCy's own lists, keeping the
+# words that belong to one language only, so a word such as "die" or "on" does not count for two of them.
+_SPACY_STOP_WORDS = {"en": EN_STOP_WORDS, "de": DE_STOP_WORDS, "fr": FR_STOP_WORDS}
 STOPWORDS = {
-    "en": {"the", "and", "is", "of", "to", "with", "for", "this", "that", "my", "i"},
-    "de": {"der", "die", "und", "ist", "nicht", "ich", "mit", "für", "ein", "eine", "zu"},
-    "fr": {"le", "la", "et", "est", "je", "les", "des", "une", "pour", "avec", "pas"},
+    language: frozenset(words).difference(*(other for name, other in _SPACY_STOP_WORDS.items() if name != language))
+    for language, words in _SPACY_STOP_WORDS.items()
 }
 _WORD = re.compile(r"[\wÀ-ÿ]+")
 

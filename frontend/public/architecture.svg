@@ -1,0 +1,65 @@
+<svg id="ar" xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="ar-title ar-desc">
+<title id="ar-title">GDPR Shield request path and trust boundaries</title>
+<desc id="ar-desc">An application sends a chat request to the gateway. The gateway detects personal data, applies the policy, and forwards only masked text to the model provider. The reply is scanned and placeholders are restored. A blocked request is never forwarded. The audit store receives metadata only.</desc>
+<style>#ar .bg{fill:#050807}#ar .zone{fill:none;stroke:#223529;stroke-width:1;stroke-dasharray:4 5}#ar .node{fill:#0c120e;stroke:#243a2d;stroke-width:1}#ar .focal{fill:#0c1f14;stroke:#3ddc84}#ar .dashed{stroke-dasharray:5 4}#ar .step{fill:#080d0a;stroke:#243a2d}#ar .block-step{stroke:#7a3b45}#ar text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif}#ar .t{fill:#eef5f0;font-size:16px;font-weight:600}#ar .s{fill:#9db0a3;font-size:13px}#ar .z{fill:#9db0a3;font-size:12px}#ar .l{fill:#cfe0d5;font-size:12.5px}#ar .warn{fill:#ffa03a;font-size:12.5px}#ar .ok{fill:#a7f3c8;font-size:12.5px}#ar .bad{fill:#ff7a6b;font-size:12.5px}#ar .flow{fill:none;stroke:#3ddc84;stroke-width:1.5}#ar .raw{fill:none;stroke:#ffa03a;stroke-width:1.5}#ar .back{fill:none;stroke:#a7f3c8;stroke-width:1.5}#ar .meta{fill:none;stroke:#5f7a69;stroke-width:1.25;stroke-dasharray:3 4}#ar .stop{fill:none;stroke:#ff7a6b;stroke-width:1.5}
+</style>
+<defs>
+<marker id="flow-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#3ddc84"/></marker>
+<marker id="raw-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ffa03a"/></marker>
+<marker id="back-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#a7f3c8"/></marker>
+<marker id="meta-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#5f7a69"/></marker>
+<marker id="stop-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ff7a6b"/></marker>
+</defs>
+<rect class="bg" width="1200" height="560" rx="14"/>
+<rect class="zone" x="24" y="48" width="896" height="488" rx="14"/>
+<text class="z" x="44" y="34" text-anchor="start">Your side: application, gateway and audit store</text>
+<rect class="zone" x="968" y="48" width="208" height="488" rx="14"/>
+<text class="z" x="988" y="34" text-anchor="start">Model provider</text>
+<rect class="node" x="48" y="176" width="188" height="160" rx="10"/>
+<text class="t" x="68" y="206">Your application</text>
+<text class="s" x="68" y="230">OpenAI-style chat</text>
+<text class="s" x="68" y="250">request with a</text>
+<text class="s" x="68" y="270">client key</text>
+<rect class="node focal" x="344" y="80" width="552" height="344" rx="12"/>
+<text class="t" x="368" y="112">GDPR Shield gateway</text>
+<rect class="step" x="368" y="130" width="504" height="46" rx="8"/>
+<text class="t" style="font-size:13.5px" x="384" y="150">Authenticate and normalise</text>
+<text class="s" style="font-size:12px" x="384" y="167">Unknown route, policy or error: refused</text>
+<rect class="step" x="368" y="186" width="504" height="46" rx="8"/>
+<text class="t" style="font-size:13.5px" x="384" y="206">Detect locally</text>
+<text class="s" style="font-size:12px" x="384" y="223">Recognisers and spaCy: English, German, French</text>
+<rect class="step" x="368" y="242" width="504" height="46" rx="8"/>
+<text class="t" style="font-size:13.5px" x="384" y="262">Apply the versioned policy</text>
+<text class="s" style="font-size:12px" x="384" y="279">Allow, mask or block, per type</text>
+<rect class="step" x="368" y="298" width="504" height="46" rx="8"/>
+<text class="t" style="font-size:13.5px" x="384" y="318">Replace with placeholders</text>
+<text class="s" style="font-size:12px" x="384" y="335">Map held in memory, cleared when the request ends</text>
+<rect class="step" x="368" y="354" width="504" height="46" rx="8"/>
+<text class="t" style="font-size:13.5px" x="384" y="374">Scan the reply, then restore</text>
+<text class="s" style="font-size:12px" x="384" y="391">Only placeholders this request created</text>
+<rect class="node" x="992" y="176" width="160" height="160" rx="10"/>
+<text class="t" x="1012" y="206">Provider</text>
+<text class="s" x="1012" y="230">Local Ollama,</text>
+<text class="s" x="1012" y="250">or the offline</text>
+<text class="s" x="1012" y="270">mock</text>
+<path class="raw" d="M236 212 H344" marker-end="url(#raw-head)"/>
+<text class="l" x="290" y="200" text-anchor="middle">request</text>
+<text class="warn" x="290" y="230" text-anchor="middle">personal data</text>
+<path class="back" d="M344 300 H236" marker-end="url(#back-head)"/>
+<text class="ok" x="290" y="290" text-anchor="middle">restored</text>
+<text class="ok" x="290" y="318" text-anchor="middle">reply</text>
+<path class="flow" d="M896 212 H992" marker-end="url(#flow-head)"/>
+<text class="l" x="944" y="200" text-anchor="middle">masked</text>
+<text class="l" x="944" y="230" text-anchor="middle">only</text>
+<path class="back" d="M992 300 H896" marker-end="url(#back-head)"/>
+<text class="ok" x="944" y="290" text-anchor="middle">reply with</text>
+<text class="ok" x="944" y="318" text-anchor="middle">placeholders</text>
+<path class="stop" d="M368 265 H306 V386 H236" marker-end="url(#stop-head)"/>
+<text class="bad" x="290" y="405" text-anchor="middle">blocked: an error,</text>
+<text class="bad" x="290" y="423" text-anchor="middle">nothing forwarded</text>
+<rect class="node dashed" x="496" y="456" width="304" height="64" rx="10"/>
+<text class="t" x="516" y="486">Audit store (SQLite)</text>
+<text class="s" x="516" y="510">Counts, codes, versions, timings</text>
+<path class="meta" d="M620 424 V456" marker-end="url(#meta-head)"/>
+<text class="l" x="636" y="446" text-anchor="start">metadata only, never text or values</text>
+</svg>

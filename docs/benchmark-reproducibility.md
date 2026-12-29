@@ -178,3 +178,20 @@ The release copy's code hash is `e4621ed4d61ce3ea...`. **Revision 4 does not rep
 - Reproduction of `synthetic_v1` under revision 5 gives exact F1 0.9368 (precision 0.9171, recall 0.9574) with 736 predicted spans against 705 gold. Revision 4 recorded F1 0.9375 with 735 predicted spans. The difference is one extra LOCATION span on the German word "Schlüssel" (T-86). Stored result: `docs/results/synthetic_v1_reproduced_rev5_2026-12-28.json`.
 - The dataset is not in this repository. Reproduction was run in a scratch copy with the development datasets from the development repository. Stored results were not overwritten.
 - The final untouched sample is not part of any manifest revision. Its hash and overlap checks are in `docs/evidence/v3/models/acquisition_manifest_final.json`.
+
+## Revision 11 (2026-12-29)
+
+- `eval/benchmark_manifest.json` is now revision 11. Revision 10 is kept unchanged as `eval/benchmark_manifest_rev10.json`.
+- Two changes under `gds/`: the language of a request with no `language` field is chosen with spaCy's stop-word lists, and the mock provider's exact echo is no longer redacted as new names, places or organisations. No policy file changed. `gds/detection.py` changed, so `detection_core_sha256` changed too.
+- Reproduction of `synthetic_v1` gives exact F1 0.9368 under the standard profile and 0.9278 under the strict profile (`docs/results/synthetic_v1_reproduced_rev11_2026-12-29.json` and `..._rev11_strict_2026-12-29.json`). The same runs on the previous commit gave the same scores; only timings differed.
+- The benchmark passes each document's language label, so it does not exercise the language choice. No stored metric covers it.
+- The dataset is not in this repository. Reproduction was run in a scratch copy. Stored results were not overwritten.
+- The container image recorded in the manifest predates this revision and has not been rebuilt.
+
+## Revision 12 (2026-12-29)
+
+- `eval/benchmark_manifest.json` is now revision 12. Revision 11 is kept unchanged as `eval/benchmark_manifest_rev11.json`.
+- One change under `gds/`: demonstration mode serves the build scripts that `demo.html` names, because the demonstration page is now a React page. No detection, policy or masking code and no policy file changed, and `detection_core_sha256` is unchanged.
+- Reproduction of `synthetic_v1` gives exact F1 0.9368 under the standard profile and 0.9278 under the strict profile (`docs/results/synthetic_v1_reproduced_rev12_2026-12-29.json` and `..._rev12_strict_2026-12-29.json`), the same scores as revision 11.
+- The dataset is not in this repository. Reproduction was run in a scratch copy. Stored results were not overwritten.
+- The container image recorded in the manifest predates this revision and has not been rebuilt.
