@@ -68,8 +68,8 @@ The evidence below was recorded on 2026-12-28, on the tree that became `f60b9c4`
 | Repository visibility is intended | `gh repo view`: PUBLIC. This session did not change visibility, and I have no record here of the approval that made it public. The earlier phase's checklist listed publishing to GitHub as an approval-gated step | DEFERRED (owner to confirm) |
 | `LICENSE` is the official Apache-2.0 text | Byte comparison against apache.org on 2026-12-28. The file has been tracked since the initial commit `4c3db7d`, so the licence has been public with the code since that commit | PASS (as recorded 2026-12-28; not re-fetched in this step) |
 | Owner confirmation of ownership and publication rights for Apache-2.0 | Not given. Not assumed | DEFERRED (owner) |
-| Public history contains `eval/datasets` from the initial commit `4c3db7d` (six paths). The current tree withholds them | `git log --all -- eval/datasets` | FAIL for publication (publication review items 3.2 and 3.5 stay open) |
-| Key-shaped strings in those dataset paths | Only `sk_test_` and `sk_live_` patterns were counted, and none were found in those paths. The publication review records 41 key-shaped strings in `synthetic_v1`, and other key shapes were not checked | NOT VERIFIED |
+| Public history contains six `eval/datasets` paths from the initial commit `4c3db7d`. All six are `MANIFEST.json` files holding metadata such as generator names, seeds and counts, not dataset records. No `.jsonl`, `.csv`, `.parquet`, `.xlsx` or `.tsv` file appears in any reachable commit. Scan of the six manifests and of 37 dataset-named result and evidence files: zero email, phone, IBAN, card, SSN or credential-shaped matches | Read-only audit on 2026-12-29 of 16 refs and 24 reachable commits; counts only | PASS for dataset content. The manifests stay public unless the owner decides otherwise (section 9). The older working copy's publication review FAIL cites its `synthetic_v1` key-shaped strings, and that dataset is not in this repository's history |
+| Key-shaped strings in history | The six manifests: none, across ten credential pattern families. Outside `eval/datasets`, nine files were touched by commits that add or remove Stripe-style key shapes (`4c3db7d`, `8ea0152`, `b8d008a`, `bba0417`, `33efb11`). They hold two distinct strings, both placeholder-like by shape (one is repeated characters, one carries a label). Nine files on `main` match the pattern. The older working copy's review records 41 such strings in `synthetic_v1`, which is not in this repository's history | Shape-based scan, counts only, 2026-12-29. No provider check was made | NOT VERIFIED (owner to confirm both strings are placeholders, section 9) |
 | Commit author addresses in the public history use the GitHub noreply domain | All 18 authors' addresses (domain check only) | PASS (publication review item 3.1) |
 | French spaCy model not shipped (LGPL-LR) | Not in the image or the lock | PASS (item 3.6) |
 | Local Git objects from the older working copy | Owner decision; not inspected | DEFERRED (item 3.3) |
@@ -103,7 +103,7 @@ Result: DEFERRED (blocked on the owner's files).
 
 | Use | Result | Reasons |
 |---|---|---|
-| Portfolio (the owner's page, with the code and evidence reviewable) | PASS | The release state is verified, limits are documented and the claims are checked. Conditions: the public history issue in section 5 and the reviewer harness status must be stated alongside the link |
+| Portfolio (the owner's page, with the code and evidence reviewable) | PASS | The release state is verified, limits are documented and the claims are checked. Conditions: the owner's decisions on the manifests and the two key-shaped strings (section 5), and the reviewer harness status, must be stated alongside the link |
 | Public demonstration hosted by anyone else | FAIL | DNS rebinding not handled; rate limiter per process and in memory; no hosting, TLS or exposure review is recorded; arm64 only |
 | Customer pilot | FAIL | Licence rights not confirmed (DEFERRED); default profile leaves 23.24% of supported spans uncovered; reviewer criterion not run; no load or soak test recorded for rc.2; refusal output is a traceback in the `ml` profile |
 | Production | FAIL | All pilot reasons, plus: no SAST; locks pin versions but not hashes; amd64 and Linux not tested; no independent security review; no operations runbook verified (the earlier readiness and liveness split is not re-verified) |
@@ -113,7 +113,7 @@ Result: DEFERRED (blocked on the owner's files).
 For a stable release (the minimum):
 
 1. **Owner:** confirm ownership and publication rights for Apache-2.0, or change the licence (L-10).
-2. **Owner:** decide the public-history question. The initial commit's `eval/datasets` paths and any key-shaped strings are in the public history. Options include accepting it, or publishing a fresh repository from the reviewed file list, as `docs/publication-review.md` recommends. No history rewrite or repository change has been made, and none will be made without approval.
+2. **Owner:** decide the two public-history questions. (a) The six `eval/datasets` manifests from the initial commit hold metadata only. Accept them as public, or stop tracking them in a future change. Stopping tracking does not remove them from history. (b) Confirm that the two key-shaped strings outside `eval/datasets` are placeholders. If either is a live credential, revoke it at the provider first; a history rewrite would then need separate approval. No history rewrite or repository change has been made, and none will be made without approval.
 3. **Owner:** confirm that making the repository public was approved, since no record of that approval exists in this session.
 4. **Owner:** supply the reviewer harness files and command, or retire the criterion.
 
@@ -129,6 +129,8 @@ All uncommitted, on branch `release-candidate-v4-rc2`:
 - `docs/release-notes-v4.0.0-rc.2.md` (a status block at the top with corrections; the rest of the notes is unchanged)
 
 No code, lock, policy, manifest, stored result, tag, branch on the remote or pull request was changed.
+
+Correction of 2026-12-29, on branch `docs/correct-dataset-exposure-wording` (pull request into `main`): the section 5 rows for the dataset history and key-shaped strings, the section 8 portfolio condition, section 9 item 2, and the status block of the release notes. Documentation only.
 
 ## 11. Not claimed
 

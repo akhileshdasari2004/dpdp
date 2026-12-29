@@ -7,7 +7,7 @@ Status: **release candidate. Not approved for production, pilot or public releas
 Corrections found in the 2026-12-29 review:
 
 - "The protocol was written before the sample was drawn" repeats the protocol's own declaration, dated 2026-12-28. Git cannot show the order, because the protocol and the v6 evidence were committed together in `v4.0.0-rc.1`.
-- "The synthetic development dataset is withheld" is true of the current tree only. The public repository's history still contains the `eval/datasets` paths from the initial commit `4c3db7d`. This is an open publication issue.
+- "The synthetic development dataset is withheld" is true of the repository. The history does contain six `eval/datasets` manifest files from the initial commit `4c3db7d`, but they hold metadata only, not dataset records. Two key-shaped strings outside `eval/datasets` await owner review. See section 5 of the acceptance report.
 - The repository is public on GitHub. This file did not say so.
 
 This candidate makes no compliance, certification or "guarantees compliance" claim. It is a control-evidence and detection prototype with the limits listed below.
