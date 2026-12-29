@@ -1,3 +1,40 @@
+# UI review: v7 design pass (2026-12-29)
+
+Checklists: `no-slop-ui` 0.8.3 review checklist and Hallmark redesign floor rules, reviewed by the author. One independent critique was run by a fresh-context reviewer from screenshots only.
+
+## Evidence
+
+- Functional and keyboard checks in headless Chrome against a fresh local instance: 61 passed, 0 failed. New checks cover linked placeholders, the copy of the masked text, the policy rules form (one line changes per control, weaker changes named, reverting restores the text exactly, a save is read back), inspector paging, the diagram and the evaluation chart.
+- Regression suite: 383 tests pass and 6 are skipped (withheld dataset). One run failed `test_uppercase_nonce_is_not_treated_as_placeholder`, which is intermittent: it upper-cases a random hexadecimal nonce, which changes nothing when the nonce is all digits. No Python file changed in this pass.
+- Sweep at 1440 and 375 px in light and dark: 2,383 text elements measured per theme, 0 contrast findings, no unnamed control, no horizontal overflow. Decorative `aria-hidden` glyphs in the hero are excluded.
+- Viewports captured: 1920, 1440, 1280, 820, 390, 375 px, and 720 px wide as a stand-in for 200% zoom. At 1280x800 the headline, actions and the whole signature stage are visible without scrolling.
+- Animation runs, the pause control holds the frame, and reduced motion shows the final state with nothing running.
+- Real headless clipboard read back the masked text. The evidence Markdown was saved to disk, contained the limitations and no sample values. The Ollama path ran; the provider pane held placeholders only.
+- `sloplint` static run on the landing page: 0 FAIL, 2 REFLEX, 0 WARN, 1 NOTE (see DESIGN.md).
+
+## Independent critique and what was done
+
+Fixed: evaluation chart painted over its table (class name clash), missing side margins on tablet and zoomed widths, nav not aligned with content, blank screenshot in full-page capture, guide contents overlapping text, glyph column struck through, ragged phone toolbar, small guide diagram, missing scale text on the Overview chart. Kept: the sticky save bar in Policy Studio (given a shadow so it reads as an overlay), and the dark diagram in the light theme.
+
+## Verdict per screen
+
+| Screen | Verdict | Note |
+|---|---|---|
+| Landing page | PASS | The hero animation is labelled as an illustration; its model reply is written for the picture. |
+| Privacy Playground | PASS | Workbench with linked values and placeholders. |
+| Policy Studio | PASS | Rules form for action and threshold; other fields stay YAML. |
+| Request Inspector | PASS | Pages over loaded rows only and says so. |
+| Overview, Evidence, API Reference | PASS | Shell and theme changes only. |
+| Evaluation Lab | PASS | Chart separates configurations not offered here. |
+| Integration Guide | PASS | Adds the request path diagram. |
+| Restricted demonstration | PASS | Result fades in; scenarios and limits unchanged. |
+
+## Not tested
+
+Screen readers, Safari, Firefox, real touch devices, real browser zoom, the operating system clipboard outside headless Chrome, JSON evidence download.
+
+---
+
 # UI review: frontend productization (2026-12-29)
 
 Checklists: `no-slop-ui` 0.8.3 review checklist, the bundled Vercel web interface guidelines, and the impeccable craft-floor reference. This is a review by the author of the change, not an independent one.

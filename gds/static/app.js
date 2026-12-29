@@ -181,7 +181,8 @@
 
   // ---------------------------------------------------------------- state shared between renders
   let flash = null;             // { kind, title, body } shown once after a re-render
-  const requestFilters = { limit: 200, outcome: "all", route: "all", search: "" };
+  const requestFilters = { limit: 200, outcome: "all", route: "all", search: "", page: 0 };
+  const PAGE_SIZE = 25;
   let selectedRequestId = null;
   let keepSelection = false;    // set when another screen links to one request
   const evidenceForm = { start: "", end: "" };
@@ -337,7 +338,7 @@
       chart,
       h("div", { class: "section-head metric-note" },
         h("span", { text: clock(first) }),
-        h("span", { class: "peak", text: "Tallest bar: " + peak + (peak === 1 ? " request" : " requests") }),
+        h("span", { class: "peak", text: "Bar height: 0 to " + peak + (peak === 1 ? " request" : " requests") }),
         h("span", { text: clock(last) })));
   }
 
@@ -431,6 +432,8 @@
       if (e.start > cursor) out.append(text.slice(cursor, e.start));
       out.append(h("span", {
         class: "ent " + (e.action || ""),
+        tabindex: "0",
+        "data-e": String((entities || []).indexOf(e)),
         title: e.type + ", " + (e.action || "-") + ", score " + fmt(e.score, 2),
         text: text.slice(e.start, e.end),
       }));
@@ -441,18 +444,56 @@
   }
 
   // Placeholders are shown as chips. The full token stays in the text; only its random suffix is dimmed.
-  function tokenised(text) {
+  function tokenised(text, links) {
     const out = h("div", { class: "doc mono-doc" });
     const pattern = /<([A-Z_]+_\d+)(_[0-9a-f]+)>/g;
     let cursor = 0;
+    let index = 0;
     let match;
     while ((match = pattern.exec(text || "")) !== null) {
       out.append((text || "").slice(cursor, match.index));
-      out.append(h("span", { class: "token" }, "<" + match[1], h("span", { class: "suffix", text: match[2] }), ">"));
+      const chip = h("span", { class: "token" }, "<" + match[1], h("span", { class: "suffix", text: match[2] }), ">");
+      if (links && links[index] !== undefined) {
+        chip.setAttribute("data-e", String(links[index]));
+        chip.tabIndex = 0;
+      }
+      index += 1;
+      out.append(chip);
       cursor = match.index + match[0].length;
     }
     out.append((text || "").slice(cursor));
     return out;
+  }
+
+  // Which entity each placeholder stands for, in text order. No links unless the counts agree.
+  function linksFor(text, entities) {
+    const masked = entities.map((e, i) => [e, i]).filter(([e]) => e.action === "mask").sort((a, b) => a[0].start - b[0].start);
+    const found = (text || "").match(/<[A-Z_]+_\d+_[0-9a-f]+>/g) || [];
+    return found.length === masked.length ? masked.map(([, i]) => i) : null;
+  }
+
+  function copyButton(label, text, node) {
+    const button = h("button", { type: "button", class: "ghost copy-btn", text: "Copy", "aria-label": "Copy " + label });
+    button.addEventListener("click", async () => {
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (error) {
+        copied = false;
+      }
+      if (!copied && node) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+      }
+      button.textContent = copied ? "Copied" : "Selected: copy by hand";
+      setTimeout(() => { button.textContent = "Copy"; }, 1800);
+    });
+    return button;
   }
 
   function annotationLegend() {
@@ -540,6 +581,21 @@
     const runButton = h("button", { type: "button", class: "primary" }, "Send through gateway ", h("kbd", { text: navigator.platform.startsWith("Mac") ? "⌘↵" : "Ctrl ↵" }));
 
     const receivedHead = h("span", { class: "badge", text: "Not analysed" });
+    const copyHolder = h("span", { class: "head-tools" });
+    const marked = h("div", { class: "marked", hidden: true });
+    const HINT = "Hover or focus a marked value or a placeholder to see how they are linked.";
+    const insight = h("p", { class: "insight", "aria-live": "polite" }, "Analyse or send to see each value, its decision and its placeholder.");
+    const viewButtons = ["Edit", "Marked"].map((name) => h("button", { type: "button", "aria-pressed": "false", text: name }));
+    let linkedEntities = [];
+    let linkedTokens = [];
+    function setView(name) {
+      const showMarked = name === "Marked";
+      marked.hidden = !showMarked;
+      textInput.hidden = showMarked;
+      viewButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === name)));
+    }
+    viewButtons[0].addEventListener("click", () => { setView("Edit"); textInput.focus(); });
+    viewButtons[1].addEventListener("click", () => setView("Marked"));
     const receivedBody = h("div", { class: "side-body" });
     const pipeline = h("ol", { class: "pipeline", "aria-label": "Request stages" });
     const below = h("div", { class: "stack" });
@@ -556,6 +612,12 @@
     }
     function idle() {
       hasResult = false;
+      setView("Edit");
+      viewButtons[1].disabled = true;
+      copyHolder.replaceChildren();
+      marked.replaceChildren();
+      linkedEntities = [];
+      insight.textContent = "Analyse or send to see each value, its decision and its placeholder.";
       receivedHead.className = "badge";
       receivedHead.textContent = "Not analysed";
       receivedBody.className = "";
@@ -598,8 +660,14 @@
       const blockedCount = entities.filter((e) => e.action === "block").length;
       const blocked = Boolean(analysis.blocked);
       hasResult = true;
-      receivedBody.className = "";
-      receivedBody.style.cssText = "display:flex;flex-direction:column;flex:1;min-width:0";
+      receivedBody.className = "side-body arrive";
+      linkedEntities = entities;
+      linkedTokens = [];
+      marked.replaceChildren(annotate(text, entities));
+      viewButtons[1].disabled = false;
+      setView("Marked");
+      insight.textContent = entities.length ? HINT : "Nothing was detected above the policy threshold. That does not mean the text holds no personal data.";
+      copyHolder.replaceChildren();
       if (blocked) {
         receivedHead.className = "badge block";
         receivedHead.textContent = "Blocked";
@@ -609,7 +677,12 @@
       } else {
         receivedHead.className = "badge " + (masked ? "mask" : "allow");
         receivedHead.textContent = run ? "Sent" : "Preview, not sent";
-        receivedBody.replaceChildren(tokenised(run ? run.data.provider_input : analysis.masked_text));
+        const outgoing = run ? run.data.provider_input : analysis.masked_text;
+        const links = linksFor(outgoing, entities);
+        if (links) (outgoing.match(/<[A-Z_]+_\d+_[0-9a-f]+>/g) || []).forEach((t, i) => { linkedTokens[links[i]] = t; });
+        const sent = tokenised(outgoing, links);
+        receivedBody.replaceChildren(sent);
+        copyHolder.replaceChildren(copyButton("the masked text", outgoing, sent));
       }
       const audit = run ? run.audit : (failure ? failure.audit : null);
       stages([
@@ -623,19 +696,26 @@
       const requestId = run ? run.data.request_id : (failure ? failure.requestId : null);
       const items = [{
         label: "Detections (" + entities.length + ")",
-        build: () => h("div", { class: "stack-tight" },
-          h("div", { class: "section-head" },
-            h("h3", { text: "Your text, with what was detected" }), annotationLegend()),
-          h("div", { class: "table-wrap" }, annotate(text, entities)),
-          entityTable(entities, analysis.masked_text),
-          h("p", { class: "help", text: "Policy version " + analysis.policy_version + ", " + analysis.mode + " mode. Scores come from the detector." })),
+        build: () => {
+          const listing = entityTable(entities, analysis.masked_text);
+          listing.querySelectorAll("tbody tr").forEach((tr, i) => tr.setAttribute("data-e", String(i)));
+          return h("div", { class: "stack-tight" },
+            listing,
+            h("div", { class: "section-head" },
+              h("p", { class: "help", text: "Policy version " + analysis.policy_version + ", " + analysis.mode + " mode. Scores come from the detector." }),
+              annotationLegend()));
+        },
       }];
       if (run) {
         items.push({
           label: "Reply and restore",
-          build: () => h("div", { class: "cols-even" },
-            h("div", null, h("p", { class: "out-label", text: "Provider reply, with placeholders" }), h("pre", { class: "out", tabindex: "0" }, run.data.provider_reply_with_placeholders)),
-            h("div", null, h("p", { class: "out-label", text: "Restored for the caller" }), h("pre", { class: "out", tabindex: "0", text: run.data.restored_reply }))),
+          build: () => {
+            const raw = h("pre", { class: "out", tabindex: "0", text: run.data.provider_reply_with_placeholders });
+            const restored = h("pre", { class: "out", tabindex: "0", text: run.data.restored_reply });
+            return h("div", { class: "cols-even" },
+              h("div", null, h("div", { class: "out-head" }, h("p", { class: "out-label", text: "Provider reply, with placeholders" }), copyButton("the provider reply", run.data.provider_reply_with_placeholders, raw)), raw),
+              h("div", null, h("div", { class: "out-head" }, h("p", { class: "out-label", text: "Restored for the caller" }), copyButton("the restored reply", run.data.restored_reply, restored)), restored));
+          },
         });
       }
       if (requestId) {
@@ -726,25 +806,51 @@
 
     idle();
     updateCount();
-    return h("div", { class: "stack" },
-      h("div", { class: "toolbar" },
-        h("div", { class: "samples", role: "group", "aria-label": "Load a synthetic sample" },
-          h("span", { class: "help", text: "Samples" }),
-          SAMPLES.map((sample) => h("button", { type: "button", text: sample.label, onclick: () => load(sample) }))),
-        h("span", { class: "spacer" }),
-        langSelect, modelSelect),
-      h("div", { class: "crossing" },
-        h("div", { class: "side" },
-          h("div", { class: "side-head" }, h("h2", null, h("label", { for: "pg-text", class: "bare-label", text: "Your application sends" }))),
-          textInput,
-          h("div", { class: "composer-foot" }, count, h("div", { class: "actions" }, analyseButton, runButton))),
-        h("div", { class: "boundary", "aria-hidden": "true" }, h("span", { class: "gate" }, GATE_ICON())),
-        h("div", { class: "side received" },
-          h("div", { class: "side-head" }, h("h2", { text: "The provider receives" }), receivedHead),
-          receivedBody)),
+    const root = h("div", { class: "stack workbench" },
+      h("div", { class: "bench" },
+        h("div", { class: "bench-bar" },
+          h("div", { class: "samples", role: "group", "aria-label": "Load a synthetic sample" },
+            h("span", { class: "help", text: "Samples" }),
+            SAMPLES.map((sample) => h("button", { type: "button", class: "ghost", text: sample.label, onclick: () => load(sample) }))),
+          h("span", { class: "spacer" }),
+          langSelect, modelSelect),
+        h("div", { class: "crossing" },
+          h("div", { class: "side" },
+            h("div", { class: "side-head" }, h("h2", null, h("label", { for: "pg-text", class: "bare-label", text: "Your application sends" })),
+              h("div", { class: "segmented view-toggle", role: "group", "aria-label": "View of your text" }, viewButtons)),
+            textInput,
+            marked,
+            h("div", { class: "composer-foot" }, count, h("div", { class: "run-actions" }, analyseButton, runButton))),
+          h("div", { class: "boundary", "aria-hidden": "true" }, h("span", { class: "gate" }, GATE_ICON())),
+          h("div", { class: "side received" },
+            h("div", { class: "side-head" }, h("h2", { text: "The provider receives" }), h("div", { class: "head-tools" }, copyHolder, receivedHead)),
+            receivedBody)),
+        insight,
+        pipeline),
       status,
-      pipeline,
       below);
+
+    // Linked states: one entity, shown in the marked text, the placeholder and the table row.
+    let active = null;
+    function link(index) {
+      if (index === active) return;
+      active = index;
+      root.querySelectorAll("[data-e].linked").forEach((n) => n.classList.remove("linked"));
+      if (index === null) { if (linkedEntities.length) insight.textContent = HINT; return; }
+      root.querySelectorAll('[data-e="' + index + '"]').forEach((n) => n.classList.add("linked"));
+      const e = linkedEntities[Number(index)];
+      if (!e) return;
+      const outcome = e.action === "mask" ? (linkedTokens[Number(index)] ? "The provider receives " + linkedTokens[Number(index)] + " in its place." : "It is replaced by a placeholder.")
+        : e.action === "block" ? "It blocks the request, so nothing is forwarded." : "The policy allows it, so it is forwarded as written.";
+      insight.replaceChildren(h("code", { text: e.type }), " ", badge(e.action), " score " + fmt(e.score, 2) + ". " + outcome);
+    }
+    const from = (event) => { const n = event.target.closest("[data-e]"); return n ? n.getAttribute("data-e") : null; };
+    root.addEventListener("mouseover", (event) => link(from(event)));
+    root.addEventListener("focusin", (event) => link(from(event)));
+    root.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && event.target !== textInput) { event.preventDefault(); send(); }
+    });
+    return root;
   }
 
   // Request Inspector -----------------------------------------------------------------------
@@ -773,6 +879,7 @@
 
     const countLine = h("p", { class: "table-note", role: "status" });
     const tableHolder = h("div", { class: "stack-tight" });
+    const pager = h("div", { class: "pager", hidden: true });
     const detailHolder = h("aside", { class: "panel detail", "aria-label": "Selected request" });
 
     function matches(row) {
@@ -829,7 +936,21 @@
     function renderTable() {
       const visible = rows.filter(matches);
       for (const button of segmented.children) button.setAttribute("aria-pressed", String(button.dataset.key === requestFilters.outcome));
-      countLine.textContent = "Showing " + visible.length + " of " + rows.length + " loaded rows.";
+      const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+      const at = visible.findIndex((r) => r.request_id === selectedRequestId);
+      if (at >= 0 && requestFilters.follow) requestFilters.page = Math.floor(at / PAGE_SIZE);
+      requestFilters.follow = false;
+      requestFilters.page = Math.min(Math.max(0, requestFilters.page), pages - 1);
+      const first = requestFilters.page * PAGE_SIZE;
+      const shown = visible.slice(first, first + PAGE_SIZE);
+      countLine.textContent = (shown.length ? "Rows " + (first + 1) + " to " + (first + shown.length) + " of " + visible.length : "No rows") +
+        (visible.length === rows.length ? " loaded" : " matching, from " + rows.length + " loaded") + ". The gateway returns the newest " + requestFilters.limit + " at most.";
+      const step = (by) => () => { requestFilters.page += by; selectedRequestId = null; renderTable(); };
+      pager.hidden = pages < 2;
+      pager.replaceChildren(
+        h("button", { type: "button", text: "Newer", disabled: requestFilters.page === 0, onclick: step(-1) }),
+        h("span", { class: "help", text: "Page " + (requestFilters.page + 1) + " of " + pages }),
+        h("button", { type: "button", text: "Older", disabled: requestFilters.page >= pages - 1, onclick: step(1) }));
       if (!rows.length || !visible.length) {
         tableHolder.replaceChildren(rows.length
           ? empty("No requests match these filters.", "Clear the search or choose another outcome.")
@@ -837,15 +958,15 @@
         renderDetail(null);
         return;
       }
-      if (!visible.some((r) => r.request_id === selectedRequestId)) selectedRequestId = null;
-      const active = selectedRequestId || visible[0].request_id;
+      if (!shown.some((r) => r.request_id === selectedRequestId)) selectedRequestId = null;
+      const active = selectedRequestId || shown[0].request_id;
       tableHolder.replaceChildren(table(null,
         [{ label: "Time (UTC)", nowrap: true }, { label: "Request ID" }, { label: "Outcome" }, { label: "Route" }, { label: "Provider" },
           { label: "Detections", num: true }, { label: "Latency ms", num: true }],
-        visible.map((row) => [h("span", null, h("span", { class: "date", text: fmtTime(row.ts_utc).slice(0, 11) }), fmtTime(row.ts_utc).slice(11, 19)), h("code", { text: String(row.request_id).slice(0, 8) }), outcomeBadge(row),
+        shown.map((row) => [h("span", null, h("span", { class: "date", text: fmtTime(row.ts_utc).slice(0, 11) }), fmtTime(row.ts_utc).slice(11, 19)), h("code", { text: String(row.request_id).slice(0, 8) }), outcomeBadge(row),
           h("code", { text: row.route }), row.provider || "-", String(detectionCount(row)), fmt(row.latency_ms, 1)]),
         { tight: true, rowProps: (cells, index) => {
-          const id = visible[index].request_id;
+          const id = shown[index].request_id;
           return {
             "data-row": "true", "data-selected": String(id === selectedRequestId), tabindex: id === active ? "0" : "-1",
             "aria-label": "Request " + String(id).slice(0, 8),
@@ -856,7 +977,7 @@
             },
             onkeydown: (event) => {
               const move = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-              if (move && visible[index + move]) { event.preventDefault(); select(visible[index + move].request_id, true); }
+              if (move && shown[index + move]) { event.preventDefault(); select(shown[index + move].request_id, true); }
               else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(id, true); }
             },
           };
@@ -864,21 +985,95 @@
       renderDetail(visible.find((r) => r.request_id === selectedRequestId) || null);
     }
 
-    search.addEventListener("input", () => { requestFilters.search = search.value; renderTable(); });
-    routeSelect.addEventListener("change", () => { requestFilters.route = routeSelect.value; renderTable(); });
+    requestFilters.follow = true;
+    search.addEventListener("input", () => { requestFilters.search = search.value; requestFilters.page = 0; renderTable(); });
+    routeSelect.addEventListener("change", () => { requestFilters.route = routeSelect.value; requestFilters.page = 0; renderTable(); });
     limitSelect.addEventListener("change", () => { requestFilters.limit = Number(limitSelect.value); render(); });
 
     renderTable();
     return h("div", { class: "stack" },
       h("div", { class: "toolbar" }, segmented, h("span", { class: "spacer" }), search, routeSelect, limitSelect),
       h("div", { class: "inspector" },
-        h("div", { class: "stack-tight" }, tableHolder, countLine),
+        h("div", { class: "stack-tight" }, tableHolder, pager, countLine),
         detailHolder));
   }
 
   // Policy Studio ------------------------------------------------------------------------------
   let policyDraft = null;       // unsaved YAML, kept in memory while the tab is open
   window.addEventListener("beforeunload", (event) => { if (policyDraft) event.preventDefault(); });
+
+  const ACTION_RANK = { allow: 0, mask: 1, block: 2 };
+
+  // Reads only simple block-style YAML. Returns null for anything it cannot edit without guessing.
+  function readPolicyText(text) {
+    const lines = text.split("\n");
+    const model = { lines: lines, entities: {}, scores: {}, entityLine: {}, scoreLine: {}, scoreHeader: -1, scoreIndent: "  ", defaultAction: null, defaultLine: -1, minScore: null };
+    let block = null;
+    const seen = {};
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (/^\s*(#.*)?$/.test(line)) continue;
+      if (!/^\s/.test(line)) {
+        const key = line.split(":")[0];
+        if (seen[key]) return null;
+        seen[key] = true;
+        block = null;
+        if (/^entities:\s*(#.*)?$/.test(line)) block = "entities";
+        else if (/^entity_min_scores:\s*(#.*)?$/.test(line)) { block = "scores"; model.scoreHeader = i; }
+        else if (key === "entities" || key === "entity_min_scores" || /[&*{<]/.test(line.split("#")[0])) return null;
+        const action = line.match(/^default_action:\s*(allow|mask|block)\s*(#.*)?$/);
+        if (action) { model.defaultAction = action[1]; model.defaultLine = i; }
+        const min = line.match(/^min_score:\s*([0-9.]+)\s*(#.*)?$/);
+        if (min) model.minScore = Number(min[1]);
+        continue;
+      }
+      if (!block) continue;
+      const item = block === "entities"
+        ? line.match(/^(\s+)([A-Z0-9_]+):\s*(allow|mask|block)\s*(#.*)?$/)
+        : line.match(/^(\s+)([A-Z0-9_]+):\s*([0-9]*\.?[0-9]+)\s*(#.*)?$/);
+      if (!item) return null;
+      if (block === "entities") {
+        if (item[2] in model.entities) return null;
+        model.entities[item[2]] = item[3];
+        model.entityLine[item[2]] = i;
+      } else {
+        if (item[2] in model.scores) return null;
+        model.scores[item[2]] = Number(item[3]);
+        model.scoreLine[item[2]] = i;
+        model.scoreIndent = item[1];
+      }
+    }
+    return model;
+  }
+
+  function sameMap(a, b) {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
+  }
+
+  function writeAction(model, type, action) {
+    const lines = model.lines.slice();
+    const i = model.entityLine[type];
+    lines[i] = lines[i].replace(/(:\s*)(allow|mask|block)/, "$1" + action);
+    return lines.join("\n");
+  }
+
+  function writeScore(model, type, value) {
+    const lines = model.lines.slice();
+    const i = model.scoreLine[type];
+    if (i !== undefined) {
+      if (value === null) {
+        lines.splice(i, 1);
+        if (Object.keys(model.scores).length === 1) lines.splice(model.scoreHeader, 1);
+      } else {
+        lines[i] = lines[i].replace(/(:\s*)[0-9]*\.?[0-9]+/, "$1" + value);
+      }
+    } else if (value !== null) {
+      if (model.scoreHeader >= 0) lines.splice(model.scoreHeader + 1, 0, model.scoreIndent + type + ": " + value);
+      else lines.push("entity_min_scores:", "  " + type + ": " + value);
+    }
+    return lines.join("\n");
+  }
 
   async function buildPolicy() {
     const [current, versions] = await Promise.all([
@@ -895,11 +1090,66 @@
     const saveButton = h("button", { type: "button", class: "primary", text: "Save as new version" });
     const resetButton = h("button", { type: "button", text: "Discard changes" });
 
+    // The form is offered only if this reading of the saved YAML matches the gateway's own parse of it.
+    const saved = readPolicyText(original);
+    const trusted = Boolean(saved) && sameMap(saved.entities, policy.entities || {}) && sameMap(saved.scores, policy.entity_min_scores || {})
+      && (saved.defaultAction === null || saved.defaultAction === policy.default_action) && (saved.minScore === null || saved.minScore === policy.min_score);
+    const rules = h("div", { class: "rules" });
+    const summary = h("p", { class: "change-summary", role: "status" });
+
+    function apply(next, focusKey) {
+      editor.value = next;
+      refreshDirty();
+      const target = focusKey && rules.querySelector('[data-focus="' + focusKey + '"]');
+      if (target) target.focus();
+    }
+
+    function renderRules() {
+      const model = trusted ? readPolicyText(editor.value) : null;
+      if (!model) {
+        summary.textContent = "";
+        rules.replaceChildren(notice("warn", "The form is not available for this YAML",
+          "Its structure is one the form cannot edit without guessing. Use the YAML tab; the gateway still validates every save."));
+        return;
+      }
+      let changes = 0;
+      let weaker = 0;
+      const effective = (m, type) => (m.scores[type] !== undefined ? m.scores[type] : policy.min_score);
+      const rows = Object.keys(model.entities).sort((a, b) => (ACTION_RANK[saved.entities[b]] || 0) - (ACTION_RANK[saved.entities[a]] || 0) || a.localeCompare(b)).map((type) => {
+        const action = model.entities[type];
+        const before = saved.entities[type];
+        const actionChanged = before !== undefined && before !== action;
+        const scoreChanged = effective(model, type) !== effective(saved, type);
+        const isWeaker = (actionChanged && ACTION_RANK[action] < ACTION_RANK[before]) || effective(model, type) > effective(saved, type);
+        if (actionChanged || scoreChanged) changes += 1;
+        if (isWeaker) weaker += 1;
+        const group = h("div", { class: "segmented action-set", role: "group", "aria-label": "Action for " + type }, ["allow", "mask", "block"].map((option) =>
+          h("button", { type: "button", "data-action": option, "data-focus": type + "-" + option, "aria-pressed": String(option === action), text: option,
+            onclick: () => apply(writeAction(model, type, option), type + "-" + option) })));
+        const score = h("input", { type: "number", min: "0", max: "1", step: "0.05", class: "score", "data-focus": type + "-score",
+          "aria-label": "Minimum score for " + type, placeholder: fmt(policy.min_score, 2) });
+        if (model.scores[type] !== undefined) score.value = String(model.scores[type]);
+        score.addEventListener("change", () => {
+          const n = score.value.trim() === "" ? null : Math.min(1, Math.max(0, Number(score.value)));
+          apply(writeScore(model, type, n), type + "-score");
+        });
+        const note = actionChanged ? "was " + before : scoreChanged ? "threshold was " + fmt(effective(saved, type), 2) : "";
+        return h("div", { class: "rule" + (actionChanged || scoreChanged ? " changed" : "") },
+          h("code", { text: type }),
+          h("span", { class: "rule-note" + (isWeaker ? " weaker" : ""), text: note ? note + (isWeaker ? ", weaker" : "") : "" }),
+          group, score);
+      });
+      summary.className = "change-summary" + (weaker ? " weaker" : "");
+      summary.textContent = changes ? changes + (changes === 1 ? " rule changed" : " rules changed") + (weaker ? ", " + weaker + " weakens protection" : "") : editor.value !== original ? "YAML text changed. No rule in this table differs." : "";
+      rules.replaceChildren(h("div", { class: "rule rule-head", "aria-hidden": "true" }, h("span", { text: "Entity type" }), h("span"), h("span", { text: "Action" }), h("span", { text: "Minimum score" })), ...rows);
+    }
+
     function refreshDirty() {
       const changed = editor.value !== original;
       policyDraft = changed ? { base: original, text: editor.value } : null;
       dirty.textContent = changed ? "Unsaved changes. The gateway still uses version " + current.version + "." : "No unsaved changes.";
       resetButton.disabled = saveButton.disabled = !changed;
+      renderRules();
     }
     editor.addEventListener("input", refreshDirty);
     resetButton.addEventListener("click", () => {
@@ -925,50 +1175,44 @@
     });
     refreshDirty();
 
-    // Effective threshold: the type's own minimum score if set, otherwise the policy-wide minimum.
-    const groups = [["block", "Blocked", "The request is refused and nothing is forwarded."],
-      ["mask", "Masked", "Replaced by a placeholder before forwarding."],
-      ["allow", "Allowed", "Forwarded as written."]].map(([action, title, meaning]) => {
-      const types = Object.entries(policy.entities || {}).filter(([, a]) => a === action).map(([type]) => type).sort();
-      if (!types.length) return null;
-      return h("div", { class: "action-group" },
-        h("div", { class: "section-head" }, h("h3", null, badge(action), " " + title + " (" + types.length + ")"), h("span", { class: "metric-note", text: meaning })),
-        h("ul", null, types.map((type) => {
-          const own = (policy.entity_min_scores || {})[type];
-          return h("li", null, h("code", { title: type, text: type }),
-            h("span", { title: own === undefined ? "Policy default threshold" : "Threshold for this type", text: fmt(own !== undefined ? own : policy.min_score, 2) }));
-        })));
-    });
-
     const versionRows = (versions.versions || []).slice().reverse().map((v, index) => [
       fmtInt(v.version), fmtTime(v.created_utc), h("code", { text: short(v.sha256) }),
       index === 0 ? badge("current") : "",
     ]);
 
-    return h("div", { class: "stack" },
-      h("div", { class: "policy-grid" },
-        h("div", { class: "stack" },
-          h("section", { class: "panel stack-tight" },
-            h("div", { class: "section-head" }, h("h2", { text: "Rules in version " + current.version }), h("span", { class: "metric-note", text: "Number is the minimum score" })),
-            kvList([
-              ["Mode", policy.mode],
-              ["Default action", policy.default_action],
-              ["Default minimum score", fmt(policy.min_score, 2)],
-              ["Saved (UTC)", fmtTime(current.created_utc)],
-              ["SHA-256", h("code", { title: current.sha256, text: short(current.sha256) })],
-            ]),
-            h("div", null, groups)),
-          h("section", { class: "panel stack-tight" },
-            h("h2", { text: "Version history" }),
-            versionRows.length
-              ? table(null, [{ label: "Version", num: true }, { label: "Saved (UTC)" }, { label: "SHA-256" }, { label: "" }], versionRows, { tight: true })
-              : empty("No versions saved.", "A version is created when a policy is saved."))),
-        h("section", { class: "panel stack-tight", "aria-labelledby": "pol-edit-h" },
-          h("div", { class: "section-head" }, h("h2", { id: "pol-edit-h", text: "Policy YAML" }), dirty),
-          h("div", null, h("label", { for: "pol-yaml", class: "visually-hidden", text: "Policy YAML" }), editor),
-          h("div", { class: "actions" }, saveButton, resetButton),
-          h("p", { class: "help", text: "Enforce mode masks or blocks detected types. Monitor mode only records what would happen. Each save is validated by the gateway and creates a new version." }),
-          saveMessage)));
+    const panes = {
+      Rules: h("div", { id: "pol-pane-rules" }, rules,
+        h("p", { class: "help", text: "An empty score uses the policy default of " + fmt(policy.min_score, 2) + ". Changing a control edits that value in the YAML and leaves the rest of the file as written." })),
+      YAML: h("div", { id: "pol-pane-yaml", hidden: true }, h("label", { for: "pol-yaml", class: "visually-hidden", text: "Policy YAML" }), editor),
+    };
+    const paneButtons = Object.keys(panes).map((name) => h("button", { type: "button", "aria-pressed": String(name === "Rules"), text: name, onclick: () => {
+      Object.entries(panes).forEach(([key, node]) => { node.hidden = key !== name; });
+      paneButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === name)));
+    } }));
+
+    return h("div", { class: "policy-grid" },
+      h("section", { class: "panel stack-tight", "aria-labelledby": "pol-edit-h" },
+        h("div", { class: "section-head" }, h("h2", { id: "pol-edit-h", text: "Rules in version " + current.version }),
+          h("div", { class: "segmented", role: "group", "aria-label": "Editor" }, paneButtons)),
+        panes.Rules, panes.YAML,
+        h("div", { class: "save-bar" }, h("div", null, dirty, summary), h("div", { class: "actions" }, resetButton, saveButton)),
+        saveMessage),
+      h("div", { class: "stack" },
+        h("section", { class: "panel stack-tight" },
+          h("h2", { text: "This version" }),
+          kvList([
+            ["Mode", policy.mode],
+            ["Default action", policy.default_action],
+            ["Default minimum score", fmt(policy.min_score, 2)],
+            ["Saved (UTC)", fmtTime(current.created_utc)],
+            ["SHA-256", h("code", { title: current.sha256, text: short(current.sha256) })],
+          ]),
+          h("p", { class: "help", text: "Enforce mode masks or blocks detected types. Monitor mode only records what would happen. Each save is validated by the gateway and creates a new version." })),
+        h("section", { class: "panel stack-tight" },
+          h("h2", { text: "Version history" }),
+          versionRows.length
+            ? table(null, [{ label: "Version", num: true }, { label: "Saved (UTC)" }, { label: "SHA-256" }, { label: "" }], versionRows, { tight: true })
+            : empty("No versions saved.", "A version is created when a policy is saved."))));
   }
 
   // Evaluation Lab -----------------------------------------------------------------------------
@@ -1291,6 +1535,10 @@
           ["Format", "OpenAI-style chat completions, non-streaming"],
           ["Providers", h("span", null, h("code", { text: "gds-mock" }), " (offline, no model) and ", h("code", { text: "gds-ollama" }), " (local Ollama)")],
         ], { tight: true })] },
+      { id: "architecture", title: "Request path and trust boundaries", body: [
+        h("p", { text: "The provider receives masked text only. The audit store receives metadata only. The placeholder map lives in memory for one request." }),
+        h("a", { class: "diagram", "aria-label": "Open the architecture diagram", href: "architecture.svg", target: "_blank", rel: "noopener" },
+          h("img", { src: "architecture.svg", width: "1200", height: "560", alt: "Application to gateway to provider. The gateway authenticates and normalises, detects locally, applies the versioned policy, replaces values with placeholders, then scans and restores the reply. A blocked request returns an error and nothing is forwarded. The audit store receives metadata only." }))] },
       { id: "auth", title: "Authentication", body: [
         h("p", { class: "muted", text: "Send the key as Authorization: Bearer <key> or as the X-API-Key header. Client keys are for /v1 routes; admin keys are for /admin routes. Keys are read from environment variables when the gateway starts." }),
         h("p", { class: "help", text: "This page never shows a key. Use your own key in your shell or your application." })] },
@@ -1361,10 +1609,13 @@
   // These figures are copied from docs/holdout-v6-results.md, the stored record in this repository. They are shown
   // as documented results, not as runs of this console. Profiles that this release does not offer are labelled.
   function leakageBars(entries) {
-    return h("ul", { class: "meters wide" }, entries.map(([name, shown]) => h("li", null,
-      h("span", { class: "name", text: name }),
-      h("progress", { class: "m", max: "100", value: String(parseFloat(shown)), "aria-hidden": "true" }),
-      h("span", { class: "val", text: shown }))));
+    return h("figure", { class: "rank" },
+      h("ul", null, entries.map(([name, shown, missed, offered]) => h("li", { class: offered ? "" : "off" },
+        h("span", { class: "name" }, name, h("small", { text: offered ? "" : "Not offered in this release" })),
+        h("progress", { class: "bar", max: "100", value: String(parseFloat(shown)), "aria-hidden": "true" }),
+        h("span", { class: "val" }, h("strong", { text: shown }), h("small", { text: missed + " missed" }))))),
+      h("div", { class: "axis", "aria-hidden": "true" }, h("span"), h("span", { class: "ticks" }, ["0%", "25%", "50%", "75%", "100%"].map((t) => h("i", { text: t }))), h("span")),
+      h("figcaption", { class: "help", text: "Lower is better. One synthetic held-out sample; not an accuracy claim about other text." }));
   }
   function documentedResults() {
     const rows = [
@@ -1379,7 +1630,7 @@
         h("span", { class: "tag held", text: "Held out, synthetic" })),
       h("p", { class: "help spaced", text: "Whole-value leakage is the share of supported gold spans that the configuration does not cover. Denominator: 1,773 supported spans in 600 synthetic documents (200 each in German, English and French). Source: docs/holdout-v6-results.md." }),
       h("h3", { text: "Whole-value leakage on a 0 to 100% scale, lower is better" }),
-      h("div", { class: "bars-block" }, leakageBars(rows.map((r) => [r[0], r[4]]))),
+      h("div", { class: "bars-block" }, leakageBars(rows.map((r) => [r[0], r[4], r[5], !String(r[0]).startsWith("ML")]))),
       h("div", null, table(null, [
         { label: "Configuration" }, { label: "Precision", num: true }, { label: "Recall", num: true }, { label: "F1", num: true },
         { label: "Whole-value leakage", num: true }, { label: "Missed spans", num: true }, { label: "Clean texts flagged", num: true },
