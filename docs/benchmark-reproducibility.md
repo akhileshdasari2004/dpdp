@@ -187,3 +187,11 @@ The release copy's code hash is `e4621ed4d61ce3ea...`. **Revision 4 does not rep
 - The benchmark passes each document's language label, so it does not exercise the language choice. No stored metric covers it.
 - The dataset is not in this repository. Reproduction was run in a scratch copy. Stored results were not overwritten.
 - The container image recorded in the manifest predates this revision and has not been rebuilt.
+
+## Revision 12 (2026-12-29)
+
+- `eval/benchmark_manifest.json` is now revision 12. Revision 11 is kept unchanged as `eval/benchmark_manifest_rev11.json`.
+- One change under `gds/`: demonstration mode serves the build scripts that `demo.html` names, because the demonstration page is now a React page. No detection, policy or masking code and no policy file changed, and `detection_core_sha256` is unchanged.
+- Reproduction of `synthetic_v1` gives exact F1 0.9368 under the standard profile and 0.9278 under the strict profile (`docs/results/synthetic_v1_reproduced_rev12_2026-12-29.json` and `..._rev12_strict_2026-12-29.json`), the same scores as revision 11.
+- The dataset is not in this repository. Reproduction was run in a scratch copy. Stored results were not overwritten.
+- The container image recorded in the manifest predates this revision and has not been rebuilt.

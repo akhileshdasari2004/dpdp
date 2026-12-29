@@ -61,13 +61,14 @@ def test_demo_server_allows_everything_its_pages_load(name: str) -> None:
         assert is_demo_path_allowed(ref), ref
 
 
-def test_demo_server_serves_none_of_the_console() -> None:
-    for ref in _assets("index.html"):
-        if ref.startswith("/ui/_next/"):
-            assert not is_demo_path_allowed(ref), ref
+def test_demo_server_does_not_serve_the_console_script() -> None:
+    console = [ref for ref in _assets("index.html") if "/chunks/pages/index-" in ref]
+    assert console
+    for ref in console + ["/ui/index.html"]:
+        assert not is_demo_path_allowed(ref), ref
 
 
 def test_hand_written_files_match_their_sources() -> None:
     """Catches an edit to frontend/public that was not rebuilt, or an edit made to the output."""
-    for name in ("style.css", "demo.js", "theme.js", "architecture.svg"):
+    for name in ("style.css", "theme.js", "architecture.svg"):
         assert (STATIC / name).read_bytes() == (ROOT / "frontend" / "public" / name).read_bytes(), name

@@ -5,6 +5,8 @@ must not be able to submit text. Normal developer mode is tested too, so the res
 from __future__ import annotations
 
 import dataclasses
+import re
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -83,8 +85,32 @@ def test_health_and_public_pages_remain_available(demo_client) -> None:
     assert demo_client.get("/health").status_code == 200
     assert demo_client.get("/ui/landing.html").status_code == 200
     assert demo_client.get("/ui/demo.html").status_code == 200
-    assert demo_client.get("/ui/demo.js").status_code == 200
     assert demo_client.get("/ui/style.css").status_code == 200
+    scripts = re.findall(r'<script[^>]*\ssrc="([^"]+)"', demo_client.get("/ui/demo.html").text)
+    assert scripts
+    for src in scripts:
+        assert demo_client.get(src).status_code == 200, src
+
+
+def test_only_the_demo_pages_build_files_are_served_in_demo_mode(demo_client) -> None:
+    static = Path(__file__).resolve().parents[1] / "gds" / "static"
+    loaded = set(re.findall(r'<script[^>]*\ssrc="/ui/([^"]+)"', (static / "demo.html").read_text(encoding="utf-8")))
+    built = {p.relative_to(static).as_posix() for p in (static / "_next").rglob("*") if p.is_file()}
+    console = [name for name in built if name.startswith("_next/static/chunks/pages/index-")]
+    assert console and built - loaded >= set(console)
+    for name in sorted(built - loaded):
+        assert demo_client.get("/ui/" + name).status_code == 404, name
+    # A literal "../" is rewritten by the client before it is sent, so only the encoded form tests the guard.
+    for path in ("/ui/_next/", "/ui/_next/static/chunks/missing.js", "/ui/_next/static/%2e%2e/%2e%2e/index.html"):
+        assert demo_client.get(path, follow_redirects=False).status_code == 404, path
+
+
+def test_demo_mode_files_contain_no_console_code(demo_client) -> None:
+    page = demo_client.get("/ui/demo.html").text
+    for src in re.findall(r'<script[^>]*\ssrc="([^"]+)"', page):
+        script = demo_client.get(src).text
+        for marker in ("gds-admin-key", "/admin/", "Policy Studio"):
+            assert marker not in script, (src, marker)
 
 
 def test_scenario_list_is_fixed_and_labelled_as_mock(demo_client) -> None:

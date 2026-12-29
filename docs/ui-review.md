@@ -1,3 +1,9 @@
+# UI review: demonstration page in React (2026-12-29)
+
+Same markup, classes and text as before; the behaviour moved from `demo.js` to React. Demo scenarios, masked and blocked results and the restricted server's file list were checked in the browser and by tests. Verdict unchanged: PASS.
+
+---
+
 # UI review: move to Next.js, pause control removed (2026-12-29)
 
 The console was rewritten in React, and the landing and demonstration pages are now rendered by Next.js, with the same stylesheet and markup. Checked on the built files: regression suite 394 passed, 6 skipped; functional checks 61 passed, 0 failed (the script now sends bubbling input events, which React needs); text contrast and name sweep at 1440 and 375 px, 2,375 text elements per theme, 0 findings; Back, Forward and deep links work without a reload; no sideways scroll at 390 px; `sloplint` 0 FAIL, 3 REFLEX, 1 NOTE (word count).

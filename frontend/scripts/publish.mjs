@@ -18,7 +18,7 @@ for (const page of PAGES) {
 
 // Only build output is removed; chunk names change between builds.
 rmSync(dest + "_next", { recursive: true, force: true });
-for (const name of [...PAGES, "style.css", "demo.js", "theme.js", "architecture.svg", "_next"]) {
+for (const name of [...PAGES, "style.css", "theme.js", "architecture.svg", "_next"]) {
   if (existsSync(out + name)) cpSync(out + name, dest + name, { recursive: true });
 }
 // Page data is only read by the Next.js client router, which no published page uses.
