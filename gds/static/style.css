@@ -728,3 +728,6 @@ button.primary:not(:disabled) { background-image: linear-gradient(135deg, var(--
 .bench { border: 1px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(100deg, var(--warn), var(--line-strong) 38%, var(--line-strong) 62%, var(--accent)) border-box; }
 .action-set button[data-action="allow"][aria-pressed="true"] { color: var(--text); }
 progress.bar::-webkit-progress-value { background: linear-gradient(90deg, var(--accent-hover), var(--accent)); }
+
+/* Next.js wraps each page in #__next; it takes no part in layout. */
+#__next { display: contents; }

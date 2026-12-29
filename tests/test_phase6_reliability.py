@@ -108,20 +108,32 @@ def test_evidence_export_disk_full_returns_fixed_code_and_leaves_no_partial_pair
 
 
 def test_console_never_writes_server_text_as_html() -> None:
-    """Server text must never reach innerHTML, insertAdjacentHTML or document.write (XSS guard)."""
-    static = Path(__file__).resolve().parents[1] / "gds" / "static"
-    unsafe = re.compile(r"\.innerHTML\s*=|insertAdjacentHTML\s*\(|document\.write\s*\(|outerHTML\s*=")
-    for path in static.glob("*.js"):
-        assert not unsafe.search(path.read_text(encoding="utf-8")), path.name
-    for path in static.glob("*.html"):
-        scripts = re.findall(r"<script[^>]*>(.*?)</script>", path.read_text(encoding="utf-8"), re.S)
-        assert not any(unsafe.search(block) for block in scripts), path.name
+    """Server text must never reach innerHTML, insertAdjacentHTML or document.write (XSS guard).
+
+    The console is React, which escapes text. These are the ways round that, checked in the sources the pages are
+    built from. The one exception is the product page: it ships no JavaScript and inserts two repository files at
+    build time, so no runtime value can reach it.
+    """
+    root = Path(__file__).resolve().parents[1]
+    unsafe = re.compile(r"\.innerHTML\s*\+?=|insertAdjacentHTML\s*\(|document\.write\s*\(|outerHTML\s*=|dangerouslySetInnerHTML|\beval\s*\(|new Function\b")
+    frontend = root / "frontend"
+    sources = [p for folder in ("components", "lib", "pages") for p in (frontend / folder).rglob("*") if p.is_file()]
+    sources += list((frontend / "public").glob("*.js")) + list((root / "gds" / "static").glob("*.js"))
+    assert len(sources) > 15
+    landing = frontend / "pages" / "landing.jsx"
+    for path in sources:
+        if path != landing:
+            assert not unsafe.search(path.read_text(encoding="utf-8")), path.name
+    text = landing.read_text(encoding="utf-8")
+    assert "export const config = { unstable_runtimeJS: false };" in text
+    assert re.findall(r"dangerouslySetInnerHTML=\{\{ __html: (\w+) \}\}", text) == ["css", "diagram"]
+    assert text.count("dangerouslySetInnerHTML") == 2 and "innerHTML =" not in text
 
 
 def test_console_assets_contain_no_external_references() -> None:
     static = Path(__file__).resolve().parents[1] / "gds" / "static"
     external = re.compile(r"(?:src|href)\s*=\s*[\"']https?://|@import\s+url\(\s*[\"']?https?://", re.I)
-    for path in list(static.glob("*.html")) + list(static.glob("*.css")):
+    for path in list(static.rglob("*.html")) + list(static.rglob("*.css")):
         assert not external.search(path.read_text(encoding="utf-8")), path.name
 
 

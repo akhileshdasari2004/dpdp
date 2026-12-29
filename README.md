@@ -45,7 +45,7 @@ The full component diagram, with the Phase 7 controls, is in [docs/architecture.
 - Presidio and spaCy (`en_core_web_md`, `de_core_news_md`, `fr_core_news_md`, pinned by release URL and SHA-256) for detection, with my own recognisers for EU identifiers
 - SQLite for metadata-only audit rows and stored evaluation records
 - An Ollama adapter for a local model, and a mock provider that is labelled as a mock
-- Plain HTML, CSS and vanilla JavaScript for the console and demo pages, with no build step and no external assets
+- Next.js (static export) with React for the console and product pages; the built files are committed, so Node is not needed to run the gateway. No external assets
 - pytest, detect-secrets and pip-audit; GitHub Actions runs the credential scan and the test suite on every pull request
 - A Docker image for the gateway, built and checked on arm64 under Colima only
 
@@ -235,7 +235,8 @@ Full details are in [docs/release-validation-v3.md](docs/release-validation-v3.m
 
 ```
 gds/          the application: gateway, detection, policy, audit, evaluation, console
-gds/static/   operator console and demo pages (plain HTML, CSS and JavaScript)
+frontend/     Next.js source of the console, product and demo pages
+gds/static/   built pages the gateway serves; do not edit by hand
 policy/       the versioned policy, and the strict profile
 tests/        automated tests
 eval/         evaluation and reproduction scripts (datasets withheld)
@@ -249,3 +250,13 @@ The project is licensed under the Apache License 2.0. The owner decided this for
 ## Feedback
 
 Issues are welcome. Please do not test it with real personal data, real credentials or real customer records.
+
+## Changing the frontend
+
+Edit `frontend/`, then rebuild `gds/static/` (Node 20.9 or later). Install scripts and telemetry stay off.
+
+```bash
+cd frontend
+npm ci --ignore-scripts
+npm run build
+```
