@@ -4,12 +4,14 @@ I built this to answer one question: what would reach a language model if my app
 
 It is a small gateway that sits between an application and an OpenAI-style chat endpoint. It looks for personal data in English, German and French text, decides for each entity type whether to allow, mask or block it, and sends only what is left to the model.
 
+**Status:** release candidate v4.0.0-rc.2, frozen. The public portfolio release waits for the owner's publication approval; see the [release notes](docs/release-notes-v4.0.0-rc.2.md).
+
 This is an experiment, not a product. It does not make an application GDPR-compliant. The numbers below come from stored runs in this repository. The development set was used for tuning. Each untouched sample was used once, for its own measurement, and was then retired.
 
 ## What it does
 
 - Accepts `POST /v1/chat/completions` in the OpenAI format. Streaming is refused for now.
-- Detects 21 entity types with Presidio and spaCy. Presidio does not cover everything I needed, so I added recognisers for German tax IDs, French NIR, SIREN and SIRET numbers, IBANs written with any grouping, postcodes, cities, written dates of birth, and API-key-shaped strings.
+- Detects personal data with Presidio and spaCy, plus my own recognisers. The strict policy covers 23 entity types. Presidio does not cover everything I needed, so I added recognisers for German tax IDs, French NIR, SIREN and SIRET numbers, IBANs written with any grouping, postcodes, cities, written dates of birth, and API-key-shaped strings.
 - Applies a versioned policy from a detection profile. A block refuses the request and forwards nothing. The default profile is `strict` (`policy/policy-strict.yaml`): it blocks low-entropy credential-shaped values and never allows anything the standard profile blocks. The `standard` profile (`policy/policy.yaml`) remains available with `GDS_PROFILE=standard`. See [docs/detection-profiles.md](docs/detection-profiles.md).
 - Replaces masked values with placeholders such as `<EMAIL_ADDRESS_1_3f9a0c2b7d1e>`. Each request gets its own random part, so a placeholder from one request cannot restore a value in another. The map from placeholder back to value exists only in memory, for one request, and is cleared when the request ends.
 - Checks the model's reply and restores only the placeholders that were issued for that request.
@@ -37,6 +39,26 @@ flowchart LR
 
 The full component diagram, with the Phase 7 controls, is in [docs/architecture.md](docs/architecture.md) section 11.
 
+## Technology stack
+
+- Python 3.12, FastAPI and Pydantic for the gateway
+- Presidio and spaCy (`en_core_web_md`, `de_core_news_md`, `fr_core_news_md`, pinned by release URL and SHA-256) for detection, with my own recognisers for EU identifiers
+- SQLite for metadata-only audit rows and stored evaluation records
+- An Ollama adapter for a local model, and a mock provider that is labelled as a mock
+- Plain HTML, CSS and vanilla JavaScript for the console and demo pages, with no build step and no external assets
+- pytest, detect-secrets and pip-audit; GitHub Actions runs the credential scan and the test suite on every pull request
+- A Docker image for the gateway, built and checked on arm64 under Colima only
+
+## Screenshots
+
+![Landing page: what the gateway does and does not do](docs/screenshots/landing.png)
+
+![Restricted demonstration: fixed synthetic scenarios, a simulated provider and no admin routes](docs/screenshots/restricted-demo.png)
+
+![Operator console before an admin key is entered](docs/screenshots/operator-console-signin.png)
+
+The operator console's other screens (Overview, Privacy Playground, Request Inspector, Policy Studio, Evaluation Lab, Privacy Evidence and Developer API) sit behind the admin key. I checked each one in a browser on a local instance. The screenshots show only the sign-in state.
+
 ## Running it
 
 The full steps, including the two keys you have to create, are in [docs/quick-start.md](docs/quick-start.md). The short version:
@@ -58,6 +80,17 @@ pytest
 ```
 
 I do not redistribute the models. The French model, `fr_core_news_md`, is LGPL-LR, and the notes are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## API usage
+
+```bash
+curl -sS http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer $GDS_CLIENT_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gds-mock", "messages": [{"role": "user", "content": "Reply to jane.doe@example.com about the invoice."}]}'
+```
+
+The gateway masks the email address before the provider sees it, and restores it in the reply for that request only. The mock provider labels its output `[MOCK PROVIDER, no model used]`. Set `"model": "gds-ollama"` to send the request to a local Ollama model instead. A request that contains a card number which passes the Luhn check is refused with HTTP 422 and error code `blocked_by_policy`, and nothing is forwarded.
 
 ### Optional detector (experimental, disabled by default)
 
@@ -158,6 +191,8 @@ The small model sometimes drops the brackets around a placeholder, or writes its
 
 On 2026-12-28 the full suite passed in a fresh environment built from `requirements-dev.lock.txt` and `requirements-models.lock.txt`: 360 passed, 6 skipped. The six skips need the withheld `synthetic_v1` dataset.
 
+On 2026-12-29 I also started the gateway on `127.0.0.1` and ran 24 end-to-end checks against it: authentication, English, German and French detection, allow, mask and block, placeholder restoration, a local Ollama reply, the metadata-only audit, evidence export, and restricted-demo isolation. All 24 passed. One expectation was corrected during the run: the restricted demo redirects the console path with HTTP 307 rather than returning 404, which is the designed behaviour.
+
 ## Known gaps
 
 - Under the standard profile (the default before this release), 32.2% of supported spans on the v4 holdout are not covered by one prediction. On holdout v5 the figure is 32.6% under standard and 23.2% under the default strict profile. The frozen strict configuration with the optional model reduces the v4 figure to 13.8% (14.5% on v5), and it needs the optional model.
@@ -173,6 +208,7 @@ On 2026-12-28 the full suite passed in a fresh environment built from `requireme
 - I tuned against the development set. The challenge set and two diagnostic sets are not independent of me.
 - I withheld the datasets from this release. They contain key-shaped strings I have not reviewed for publication, and one challenge set has defective card values.
 - Evidence exports state their own limitations. They are not a legal assessment.
+- The Evaluation Lab cannot record a new run, because the synthetic development dataset is withheld. On a fresh instance it shows no stored runs, although its text says stored results are shown. The stored results are in this README and under `docs/`.
 
 Full details are in [docs/release-validation-v3.md](docs/release-validation-v3.md).
 
@@ -186,7 +222,7 @@ Full details are in [docs/release-validation-v3.md](docs/release-validation-v3.m
 - Request bodies are capped at 256,000 bytes. Chunked bodies, duplicate or non-numeric lengths, and bodies that are not JSON are refused before any work is done.
 - Each client key has a request budget (`GDS_RATE_LIMIT_PER_MINUTE`, default 120). A refused request is audited without the key.
 - Routes that are not documented return 404 and are never forwarded.
-- The threat model, with 88 tracked threats and their status, is in [docs/threat-model.md](docs/threat-model.md). The GDPR engineering controls and the provisions they are relevant to are in [gds/control_map.yaml](gds/control_map.yaml).
+- The threat model, with 91 tracked threats and their status, is in [docs/threat-model.md](docs/threat-model.md). The GDPR engineering controls and the provisions they are relevant to are in [gds/control_map.yaml](gds/control_map.yaml).
 
 ## Layout
 
@@ -201,7 +237,7 @@ docs/         architecture, threat model, benchmark summary, quick start, licenc
 
 ## Licence
 
-The project is licensed under the Apache License 2.0. The owner decided this for release candidate v4.0.0-rc.2 (decision D2). The [LICENSE](LICENSE) file is the unmodified official text. Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This repository contains no model weights.
+The project is licensed under the Apache License 2.0. The owner decided this for release candidate v4.0.0-rc.2 (decision D2). The [LICENSE](LICENSE) file is the unmodified official text. The owner has not yet confirmed ownership and publication rights for this licence, so treat the licence as pending until that confirmation is recorded. Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This repository contains no model weights.
 
 ## Feedback
 
