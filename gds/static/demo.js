@@ -25,7 +25,7 @@
     $("result-empty").hidden = true;
     $("result").hidden = false;
     $("outcome").textContent = messages[code] || ("Request refused (" + code + ").");
-    $("outcome").className = "notice";
+    $("outcome").className = "notice error";
     clear($("entities"));
     setPre("original", "");
     setPre("provider-input", "");
@@ -41,7 +41,7 @@
     $("outcome").textContent = blocked
       ? "Blocked by policy."
       : "Forwarded to the simulated provider after masking.";
-    $("outcome").className = "notice";
+    $("outcome").className = "notice " + (blocked ? "warn" : "ok");
     setPre("original", data.original_text);
     var body = $("entities");
     clear(body);
@@ -93,10 +93,23 @@
       .finally(function () { button.disabled = false; });
   }
 
+  // The full gateway serves this page but not the /demo routes. Say so and point to the console instead.
+  function showNotDemoServer() {
+    var status = $("scenarios-status");
+    status.textContent = "This server is not running the restricted demonstration, so there are no scenarios here. Start the gateway with GDS_DEMO_MODE=1, or ";
+    var link = document.createElement("a");
+    link.href = "index.html#/playground";
+    link.textContent = "use the Privacy Playground";
+    status.appendChild(link);
+    status.appendChild(document.createTextNode("."));
+    $("summary").textContent = "No demonstration activity on this server.";
+  }
+
   function loadScenarios() {
     fetch("/demo/scenarios")
-      .then(function (r) { return r.json(); })
+      .then(function (r) { return r.status === 404 ? null : r.json(); })
       .then(function (data) {
+        if (data === null) { showNotDemoServer(); return; }
         $("scenarios-status").textContent = data.provider + ". Choose a scenario:";
         var list = $("scenario-list");
         clear(list);
@@ -121,8 +134,9 @@
 
   function loadSummary() {
     fetch("/demo/summary")
-      .then(function (r) { return r.json(); })
+      .then(function (r) { return r.status === 404 ? null : r.json(); })
       .then(function (s) {
+        if (s === null) return;
         $("summary").textContent = "Runs: " + s.requests + ". Forwarded after masking or unchanged: "
           + s.forwarded_masked_or_unchanged + ". Blocked by policy: " + s.blocked_by_policy + ". Other: "
           + s.other + ". " + s.note;

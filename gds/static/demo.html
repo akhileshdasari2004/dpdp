@@ -6,62 +6,81 @@
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; connect-src 'self'">
 <title>GDPR Shield: privacy demonstration</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
-<div class="landing">
-  <header class="landing-top">
-    <p class="mono"><strong>GDPR Shield</strong> · privacy demonstration</p>
-    <nav aria-label="Site">
-      <ul>
-        <li><a href="landing.html">About</a></li>
-      </ul>
-    </nav>
+<div class="site">
+  <header class="site-top">
+    <div class="site-top-inner">
+      <a class="site-brand" href="landing.html">
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" fill-opacity="0.12"/>
+          <rect x="6.5" y="6" width="3" height="12" rx="1.5" fill="currentColor"/>
+          <rect x="14.5" y="6" width="3" height="12" rx="1.5" fill="currentColor"/>
+          <rect x="10.5" y="10.75" width="3" height="2.5" rx="1" fill="currentColor" fill-opacity="0.45"/>
+        </svg>
+        <span>GDPR Shield</span><span class="brand-sub">Privacy demonstration</span>
+      </a>
+      <nav class="site-nav" aria-label="Site">
+        <ul>
+          <li><a href="landing.html">About this build</a></li>
+        </ul>
+      </nav>
+    </div>
   </header>
 
-  <main id="content" tabindex="-1" class="stack">
-    <div class="intro">
+  <main id="content" class="site-main" tabindex="-1">
+    <div class="demo-hero">
       <h1>See what is detected, masked, blocked and restored</h1>
-      <p>Choose a scenario. The text is synthetic and fixed: you cannot type your own. The real detection and policy code runs on it. The provider is a <strong>simulated mock</strong> and no model is used.</p>
-      <p class="muted small" id="mode-note">Restricted demonstration mode. Admin, policy and evaluation functions are not available here.</p>
+      <p class="lede">Choose a scenario. The text is synthetic and fixed: you cannot type your own. The real detection and policy code runs on it. The provider is a <strong>simulated mock</strong> and no model is used.</p>
+      <p class="hero-note" id="mode-note">Admin, policy and evaluation functions are not available here.</p>
     </div>
 
-    <section class="panel" aria-labelledby="scenarios-title">
-      <div class="panel-head"><h2 id="scenarios-title">Scenarios</h2></div>
-      <p id="scenarios-status" class="muted" role="status">Loading scenarios…</p>
-      <ul id="scenario-list" class="stack-tight" aria-live="off"></ul>
-    </section>
+    <div class="demo-workspace">
+      <section class="panel" aria-labelledby="scenarios-title">
+        <div class="panel-head"><h2 id="scenarios-title">Scenarios</h2></div>
+        <p id="scenarios-status" class="muted" role="status">Loading scenarios…</p>
+        <ul id="scenario-list" aria-live="off"></ul>
+      </section>
 
-    <section class="panel" aria-labelledby="result-title" aria-live="polite">
-      <div class="panel-head"><h2 id="result-title">Result</h2></div>
-      <p id="result-empty" class="empty">Run a scenario to see the pipeline.</p>
-      <div id="result" hidden>
-        <p id="outcome" class="notice" role="status"></p>
-        <h3>1. Original text (synthetic)</h3>
-        <pre id="original" class="mono"></pre>
-        <h3>2. Detected and policy action</h3>
-        <div class="table-wrap">
-          <table class="table-tight">
-            <thead><tr><th scope="col">Type</th><th scope="col">Value</th><th scope="col">Action</th><th scope="col">Score</th></tr></thead>
-            <tbody id="entities"></tbody>
-          </table>
+      <section class="panel demo-result" aria-labelledby="result-title" aria-live="polite">
+        <div class="panel-head"><h2 id="result-title">Result</h2></div>
+        <p id="result-empty" class="empty">Run a scenario to see the pipeline.</p>
+        <div id="result" hidden>
+          <p id="outcome" class="notice" role="status"></p>
+          <h3>1. Original text (synthetic)</h3>
+          <pre id="original" class="out"></pre>
+          <h3>2. Detected and policy action</h3>
+          <div class="table-wrap">
+            <table class="table-tight">
+              <thead><tr><th scope="col">Type</th><th scope="col">Value</th><th scope="col">Action</th><th scope="col">Score</th></tr></thead>
+              <tbody id="entities"></tbody>
+            </table>
+          </div>
+          <h3>3. Forwarded to the provider (masked)</h3>
+          <pre id="provider-input" class="out"></pre>
+          <h3>4. Simulated provider reply (mock, no model)</h3>
+          <pre id="provider-reply" class="out"></pre>
+          <h3>5. Restored for the caller</h3>
+          <pre id="restored" class="out"></pre>
+          <p class="small muted">Audit: <span id="request-id" class="mono"></span> (metadata only: counts, status, policy version; no text).</p>
         </div>
-        <h3>3. Forwarded to the provider (masked)</h3>
-        <pre id="provider-input" class="mono"></pre>
-        <h3>4. Simulated provider reply (mock, no model)</h3>
-        <pre id="provider-reply" class="mono"></pre>
-        <h3>5. Restored for the caller</h3>
-        <pre id="restored" class="mono"></pre>
-        <p class="small muted">Audit: <span id="request-id" class="mono"></span> (metadata only: counts, status, policy version; no text).</p>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <section class="panel" aria-labelledby="summary-title">
       <div class="panel-head"><h2 id="summary-title">Demonstration activity</h2></div>
       <p id="summary" class="muted" role="status">Loading…</p>
     </section>
   </main>
+
+  <footer class="site-foot">
+    <div class="site-foot-inner">
+      <p>Synthetic data only. The simulated provider never calls a model. Nothing on this page is legal advice.</p>
+    </div>
+  </footer>
 </div>
 <script src="demo.js"></script>
 </body>
