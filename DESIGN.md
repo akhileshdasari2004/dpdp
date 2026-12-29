@@ -1,13 +1,20 @@
 # GDPR Shield interface design
 
-Applies to `gds/static/`: the operator console, the landing page and the restricted demonstration. Plain HTML, CSS and JavaScript. No build step, no new dependency, no external asset.
+Applies to `frontend/`: the operator console, the landing page and the restricted demonstration. No external asset.
+
+## Stack (changed on request, 2026-12-29)
+
+The owner asked for Next.js, which replaces the earlier choice of plain HTML, CSS and JavaScript with no build step. Next.js 16 and React 19, pages router, static export, webpack builder (the default Turbopack builder writes an inline script that `script-src 'self'` blocks). `npm run build` publishes to `gds/static/`, which is committed. No Tailwind or component library: the design system is the same `style.css`.
+
+- Console: React components. Screens stay on hash routes, so links are unchanged.
+- Landing and demonstration: rendered by Next.js at build time with no Next.js runtime. The demonstration keeps its small script, `frontend/public/demo.js`, because the demo server serves an exact list of files. Making it a React client means allowing `/ui/_next/` in `gds/demo.py`, which changes the benchmark code hash.
 
 ## Direction
 
 "The boundary" (v7). A cinematic marketing page and a precise, quiet operator console.
 
 - One motif: a single vertical line that data crosses. The left side holds readable values, the right side holds placeholders, blocked content stops at the line. It is the landing hero, the Playground layout and the architecture diagram.
-- Landing: dark stage, large medium-weight headline with one muted phrase, monospace product values at the line. The animation is CSS only (the page keeps `script-src 'none'`), has a pause control, is labelled as an illustration, and is off under `prefers-reduced-motion`, where the final state is shown.
+- Landing: dark stage, large medium-weight headline with one muted phrase, monospace product values at the line. The animation is CSS only (the page keeps `script-src 'none'`), plays once, stops within five seconds, is labelled as an illustration, and is off under `prefers-reduced-motion`. There is no pause control (removed on request), so nothing may loop.
 - Console: neutral surfaces, hairlines, one accent. Dark theme surfaces match the landing stage. Motion only on state changes (result arriving, linked placeholders).
 - References: nine frames sampled from the supplied video (composition and type, not copied); linear.app, raycast.com, resend.com, workos.com and liveblocks.io were opened, and only the last two rendered their heroes fully in the capture.
 
@@ -17,7 +24,7 @@ Black ground, one green accent, orange only for values that are still exposed (a
 
 ## Tokens
 
-Defined at the top of `style.css`, light and dark. The stored theme choice wins over the system setting.
+Defined at the top of `frontend/public/style.css`, light and dark. The stored theme choice wins over the system setting.
 
 | Group | Tokens |
 |---|---|
@@ -46,7 +53,7 @@ Not built, because no screen needs them: pagination, toasts, tooltips beyond the
 
 - Every number on screen comes from an API response or a stored results document.
 - A screen with no data says so. The Overview chart buckets the loaded audit rows by their recorded time; nothing is filled in.
-- Server text is written with `textContent`. Never `innerHTML`.
+- Server text is rendered as React text (the demonstration uses `textContent`). Never `innerHTML` or `dangerouslySetInnerHTML`; the landing page's two build-time insertions of repository files are the only exception.
 - The admin key stays in `sessionStorage`. No key is ever rendered.
 - An undetected value is never described as absent from the text.
 - Unavailable features are labelled unavailable.

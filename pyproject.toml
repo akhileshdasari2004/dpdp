@@ -27,7 +27,7 @@ dev = ["pytest>=8"]
 include = ["gds*"]
 
 [tool.setuptools.package-data]
-gds = ["static/*", "control_map.yaml"]
+gds = ["static/*", "static/_next/**/*", "control_map.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,3 +1,13 @@
+# UI review: move to Next.js, pause control removed (2026-12-29)
+
+The console was rewritten in React, and the landing and demonstration pages are now rendered by Next.js, with the same stylesheet and markup. Checked on the built files: regression suite 394 passed, 6 skipped; functional checks 61 passed, 0 failed (the script now sends bubbling input events, which React needs); text contrast and name sweep at 1440 and 375 px, 2,375 text elements per theme, 0 findings; Back, Forward and deep links work without a reload; no sideways scroll at 390 px; `sloplint` 0 FAIL, 3 REFLEX, 1 NOTE (word count).
+
+The landing animation now plays once. No timed animation was still running 5.3 seconds after load, so no pause control is needed for moving content.
+
+Verdicts: console screens PASS, landing PASS, demonstration PASS. Reviewed by the author only; no independent critique was run on this pass. Not tested: screen readers, Safari, Firefox, touch devices, 200% zoom.
+
+---
+
 # UI review: black and green palette (2026-12-29)
 
 Colour changed on request. Checked again on the new palette: regression suite 383 passed, 6 skipped; functional checks 61 passed, 0 failed; sweep at 1440 and 375 px, 2,081 text elements per theme setting, 0 findings (decorative hex columns excluded); `sloplint` 0 FAIL, 3 REFLEX (the third is the gradient headline, asked for). The console and demonstration now open dark; the landing page is dark only. Verdicts per screen below are unchanged: PASS.
