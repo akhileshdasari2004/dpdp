@@ -8,7 +8,7 @@
   const main = document.getElementById("main");
   const keyInput = document.getElementById("admin-key");
   const KEY_STORE = "gds-admin-key";
-  const THEME_STORE = "gds-theme";
+  const THEME_STORE = "gds-theme-v2";
 
   function h(tag, props, ...children) {
     const node = document.createElement(tag);
@@ -1766,7 +1766,7 @@
 
   // ---------------------------------------------------------------- theme and key
   function setTheme(choice) {
-    const theme = choice === "light" || choice === "dark" ? choice : "system";
+    const theme = choice === "light" || choice === "system" ? choice : "dark";
     if (theme === "system") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem(THEME_STORE, theme);

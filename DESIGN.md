@@ -11,6 +11,10 @@ Applies to `gds/static/`: the operator console, the landing page and the restric
 - Console: neutral surfaces, hairlines, one accent. Dark theme surfaces match the landing stage. Motion only on state changes (result arriving, linked placeholders).
 - References: nine frames sampled from the supplied video (composition and type, not copied); linear.app, raycast.com, resend.com, workos.com and liveblocks.io were opened, and only the last two rendered their heroes fully in the capture.
 
+## Colour (changed on request, 2026-12-29)
+
+Black ground, one green accent, orange only for values that are still exposed (and warnings). Gradients are used at the owner's request: hero glow, headline phrase, primary buttons, the workbench edge running from orange to green. This replaces the indigo accent and the earlier no-gradient rule. The hexadecimal columns behind the hero are decoration; the product replaces values with placeholders and does not encrypt them, and no text says it does. The landing page is always dark; the console and demonstration open dark, with Light and System still available in the console.
+
 ## Tokens
 
 Defined at the top of `style.css`, light and dark. The stored theme choice wins over the system setting.

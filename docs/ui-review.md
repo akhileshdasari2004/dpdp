@@ -1,3 +1,9 @@
+# UI review: black and green palette (2026-12-29)
+
+Colour changed on request. Checked again on the new palette: regression suite 383 passed, 6 skipped; functional checks 61 passed, 0 failed; sweep at 1440 and 375 px, 2,081 text elements per theme setting, 0 findings (decorative hex columns excluded); `sloplint` 0 FAIL, 3 REFLEX (the third is the gradient headline, asked for). The console and demonstration now open dark; the landing page is dark only. Verdicts per screen below are unchanged: PASS.
+
+---
+
 # UI review: v7 design pass (2026-12-29)
 
 Checklists: `no-slop-ui` 0.8.3 review checklist and Hallmark redesign floor rules, reviewed by the author. One independent critique was run by a fresh-context reviewer from screenshots only.
