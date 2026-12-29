@@ -31,7 +31,7 @@ Fixed: evaluation chart painted over its table (class name clash), missing side 
 
 ## Not tested
 
-Screen readers, Safari, Firefox, real touch devices, real browser zoom, the operating system clipboard outside headless Chrome, JSON evidence download.
+Screen readers, Safari, Firefox, real touch devices, real browser zoom, the operating system clipboard outside headless Chrome.
 
 ---
 
