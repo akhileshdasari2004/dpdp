@@ -16,23 +16,23 @@
   --text-muted: #52525b;
   --text-subtle: #67676f;
   /* one accent */
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
+  --accent: #047857;
+  --accent-hover: #065f46;
   --accent-ink: #ffffff;
-  --accent-soft: #eef0ff;
-  --accent-line: #c7cbfa;
-  --focus: #5b54e8;
+  --accent-soft: #e6f6ee;
+  --accent-line: #a7dcc2;
+  --focus: #059669;
   /* states, used only where they mean something */
   --ok: #157a3b;
   --ok-soft: #effaf2;
   --ok-line: #bfe6cb;
-  --warn: #8a4b08;
+  --warn: #9a4a00;
   --warn-soft: #fff7e8;
   --warn-line: #f2d9a6;
   --danger: #b3241c;
   --danger-soft: #fdf0ef;
   --danger-line: #f3c6c2;
-  --mark-mask: #fdecc2;
+  --mark-mask: #ffe3bd;
   --mark-block: #fbd5d2;
   --mark-allow: #d6f1de;
   --shadow-1: 0 1px 2px rgba(23, 23, 26, 0.05);
@@ -60,32 +60,32 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #080a12;
-  --surface: #0e111b;
-  --surface-2: #141826;
-  --surface-hover: #1b2031;
-  --line: #212738;
-  --line-strong: #333b52;
-  --control-line: #6c6c76;
-  --text: #f2f2f4;
-  --text-muted: #a9a9b3;
-  --text-subtle: #92929c;
-  --accent: #9094f8;
-  --accent-hover: #abaefb;
-  --accent-ink: #0d0d1f;
-  --accent-soft: #1e1e40;
-  --accent-line: #3b3b80;
-  --focus: #abaefb;
-  --ok: #5fd586;
+  --canvas: #040605;
+  --surface: #090e0b;
+  --surface-2: #0f1612;
+  --surface-hover: #16201a;
+  --line: #19261e;
+  --line-strong: #2a3f32;
+  --control-line: #5e7266;
+  --text: #eef5f0;
+  --text-muted: #a3b4a9;
+  --text-subtle: #8a9d91;
+  --accent: #3ddc84;
+  --accent-hover: #7cf2b0;
+  --accent-ink: #03150a;
+  --accent-soft: #0c2a19;
+  --accent-line: #1f5c3a;
+  --focus: #7cf2b0;
+  --ok: #5fe39a;
   --ok-soft: #0d2416;
   --ok-line: #1d4a2e;
-  --warn: #f2be55;
-  --warn-soft: #271c07;
-  --warn-line: #5a4112;
+  --warn: #ffa03a;
+  --warn-soft: #2a1703;
+  --warn-line: #66390b;
   --danger: #f5827a;
   --danger-soft: #2b100e;
   --danger-line: #62221e;
-  --mark-mask: #46350c;
+  --mark-mask: #4d2b06;
   --mark-block: #4c1a17;
   --mark-allow: #14391f;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -94,32 +94,32 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]) {
     color-scheme: dark;
-    --canvas: #080a12;
-    --surface: #0e111b;
-    --surface-2: #141826;
-    --surface-hover: #1b2031;
-    --line: #212738;
-    --line-strong: #333b52;
-    --control-line: #6c6c76;
-    --text: #f2f2f4;
-    --text-muted: #a9a9b3;
-    --text-subtle: #92929c;
-    --accent: #9094f8;
-    --accent-hover: #abaefb;
-    --accent-ink: #0d0d1f;
-    --accent-soft: #1e1e40;
-    --accent-line: #3b3b80;
-    --focus: #abaefb;
-    --ok: #5fd586;
+    --canvas: #040605;
+    --surface: #090e0b;
+    --surface-2: #0f1612;
+    --surface-hover: #16201a;
+    --line: #19261e;
+    --line-strong: #2a3f32;
+    --control-line: #5e7266;
+    --text: #eef5f0;
+    --text-muted: #a3b4a9;
+    --text-subtle: #8a9d91;
+    --accent: #3ddc84;
+    --accent-hover: #7cf2b0;
+    --accent-ink: #03150a;
+    --accent-soft: #0c2a19;
+    --accent-line: #1f5c3a;
+    --focus: #7cf2b0;
+    --ok: #5fe39a;
     --ok-soft: #0d2416;
     --ok-line: #1d4a2e;
-    --warn: #f2be55;
-    --warn-soft: #271c07;
-    --warn-line: #5a4112;
+    --warn: #ffa03a;
+    --warn-soft: #2a1703;
+    --warn-line: #66390b;
     --danger: #f5827a;
     --danger-soft: #2b100e;
     --danger-line: #62221e;
-    --mark-mask: #46350c;
+    --mark-mask: #4d2b06;
     --mark-block: #4c1a17;
     --mark-allow: #14391f;
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -721,3 +721,10 @@ progress.bar::-moz-progress-bar { background: var(--accent); }
   .bench-bar select { flex: 1 1 100%; width: 100%; }
 }
 .toc button { height: auto; min-height: 30px; white-space: normal; text-align: left; padding-block: 4px; }
+
+/* Black and green, with orange for what is still exposed. Gradients were asked for by the owner. */
+.content { background: radial-gradient(70% 420px at 50% 0, color-mix(in srgb, var(--accent) 9%, transparent), transparent), var(--canvas); }
+button.primary:not(:disabled) { background-image: linear-gradient(135deg, var(--accent), var(--accent-hover)); }
+.bench { border: 1px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(100deg, var(--warn), var(--line-strong) 38%, var(--line-strong) 62%, var(--accent)) border-box; }
+.action-set button[data-action="allow"][aria-pressed="true"] { color: var(--text); }
+progress.bar::-webkit-progress-value { background: linear-gradient(90deg, var(--accent-hover), var(--accent)); }
