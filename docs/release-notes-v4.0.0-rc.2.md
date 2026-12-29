@@ -2,6 +2,14 @@
 
 Status: **release candidate. Not approved for production, pilot or public release.** The project licence is Apache-2.0, decided by the owner for this candidate (decision D2, 2026-12-28). This candidate supersedes `v4.0.0-rc.1` for new work. The tag `v4.0.0-rc.1` has not been moved, and its notes are unchanged in [release-notes-v4.0.0-rc.1.md](release-notes-v4.0.0-rc.1.md).
 
+**Status after the tag (2026-12-29).** Pull request #4 was merged into `main` as merge commit `e1de4a6` after CI passed on `f60b9c4`. The tag `v4.0.0-rc.2` remains on `f60b9c4`. The owner's decisions and the final acceptance verdicts are in [release-acceptance-v4.0.0-rc.2.md](release-acceptance-v4.0.0-rc.2.md). The "Decisions needed from the owner" list at the end of this file is superseded by that report.
+
+Corrections found in the 2026-12-29 review:
+
+- "The protocol was written before the sample was drawn" repeats the protocol's own declaration, dated 2026-12-28. Git cannot show the order, because the protocol and the v6 evidence were committed together in `v4.0.0-rc.1`.
+- "The synthetic development dataset is withheld" is true of the current tree only. The public repository's history still contains the `eval/datasets` paths from the initial commit `4c3db7d`. This is an open publication issue.
+- The repository is public on GitHub. This file did not say so.
+
 This candidate makes no compliance, certification or "guarantees compliance" claim. It is a control-evidence and detection prototype with the limits listed below.
 
 ## What changed from v4.0.0-rc.1
