@@ -4,11 +4,12 @@ Applies to `gds/static/`: the operator console, the landing page and the restric
 
 ## Direction
 
-A developer tool for one question: what leaves the application, and what the provider receives. The one memorable element is the **crossing**, two panes with the gateway between them. It appears in the Playground, the demonstration and the landing page. Everything around it stays quiet.
+"The boundary" (v7). A cinematic marketing page and a precise, quiet operator console.
 
-Graphite and off-white surfaces, one indigo accent, green, amber and red only for states. Thin borders, very light shadow. No gradients, glass, glow, hero art, customer logos or compliance badges.
-
-The indigo accent follows the productization brief, which replaces the emerald or teal direction in the development project's notes.
+- One motif: a single vertical line that data crosses. The left side holds readable values, the right side holds placeholders, blocked content stops at the line. It is the landing hero, the Playground layout and the architecture diagram.
+- Landing: dark stage, large medium-weight headline with one muted phrase, monospace product values at the line. The animation is CSS only (the page keeps `script-src 'none'`), has a pause control, is labelled as an illustration, and is off under `prefers-reduced-motion`, where the final state is shown.
+- Console: neutral surfaces, hairlines, one accent. Dark theme surfaces match the landing stage. Motion only on state changes (result arriving, linked placeholders).
+- References: nine frames sampled from the supplied video (composition and type, not copied); linear.app, raycast.com, resend.com, workos.com and liveblocks.io were opened, and only the last two rendered their heroes fully in the capture.
 
 ## Tokens
 
@@ -51,21 +52,19 @@ Not built, because no screen needs them: pagination, toasts, tooltips beyond the
 
 ## Skills
 
-| Source (commit reviewed) | Decision |
-|---|---|
-| `anthropics/skills` `frontend-design` (719bc4d) | Installed at project level, applied: direction, the single signature element, copy, restraint. |
-| `LeoStehlik/no-slop-ui` 0.8.3 (2f72bec) | Already installed, applied. Its shadcn, Sonner and coss recipe stays rejected. |
-| `emilkowalski/skills` `emil-design-eng` (3ee2f06) | Installed, applied: press feedback, short property-specific transitions, no motion on keyboard actions. |
-| `vercel-labs/agent-skills` `web-design-guidelines` (18e8440) | Installed with its bundled rules, applied as a review list. |
-| `addyosmani/web-quality-skills` `accessibility` (afa8da9) | Installed, applied to names, focus and contrast. Its other skills were not installed. |
-| `pbakaus/impeccable` (11c0400) | Only the critique, audit, polish, harden, adapt, clarify and craft-floor reference texts were copied. Its scripts and hooks were not installed or run. |
-| `leonxlnx/taste-skill` (033b4aa) | Rejected: it declares a Stop hook that runs a script, and ships many scripts. |
-| `nextlevelbuilder/ui-ux-pro-max-skill` (c5bf3c9) | Rejected: built around bundled scripts, and overlaps the skills above. |
-| `JaimeJunr/claude-code-frontend-skills` (fa8acd9) | Not installed: a large collection with hooks. Only its size and layout were looked at. |
-| `anthropics/skills` `webapp-testing` | Not installed: it is Playwright based, which is not present. Browser checks used local scripts that drive headless Chrome. |
-
-No third-party script was run. The clones were used for reading only.
+Applied in v7: `hallmark` redesign workflow, floor rules and `sloplint` static lint (run with network denied); `better-ui` surface rules (radii, hover only for pointers, contained scrolling); `no-slop-ui` for the console; `diagram-design` restraint rules (accent on one or two focal elements) for the architecture diagram. Installed for reference but not materially applied: `better-typography`, `better-layout`, `better-colors`, `better-accessibility`, `better-interface`, `interface-review`, `design-taste`. No third-party hooks or scripts were installed. Video generation, scroll-world, archify, Stitch and website cloning were not used.
 
 ## Deliberate exception
 
 The narrow-screen navigation drawer slides in over 180ms. The no-slop checklist advises against slide motion; a modal drawer is the case where it helps, and reduced motion turns it off.
+
+## v7 components
+
+- Playground workbench: sample bar, editor with Edit and Marked views, boundary, provider pane, explanation line, request stages. A marked value, its placeholder and its table row highlight together on hover or focus.
+- Policy rules form: edits one action or threshold token in the YAML text, so comments and fields it does not know stay as written. It is offered only when its reading of the saved YAML equals the gateway's parsed policy. Weaker changes are named as weaker.
+- Inspector: 25 rows per page over the loaded rows only; the count line states the gateway's limit.
+- `gds/static/architecture.svg`: request path, trust boundaries, metadata-only audit.
+
+## Landing lint record
+
+`sloplint` static run: 0 FAIL. Left on purpose: the muted phrase in the hero heading (the one signature use), no `:disabled` style (the page has no disabled control), and a word count above the tool's budget (the brief asks for eight sections).
