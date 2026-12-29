@@ -333,7 +333,7 @@
       });
       chart.append(group);
     });
-    return h("div", { class: "stack-tight", style: "gap:6px" },
+    return h("div", { class: "stack-tight gap-s" },
       chart,
       h("div", { class: "section-head metric-note" },
         h("span", { text: clock(first) }),
@@ -374,7 +374,7 @@
         stat("Blocked by policy", String(counts.blocked), total ? percentOf(counts.blocked, total) + " of loaded rows" : "No rows yet"),
         stat("Placeholders restored", String(restored), unresolved ? unresolved + " not resolved" : "None left unresolved"),
         stat("Median latency", medianLatency === null ? "-" : fmt(medianLatency, 1) + " ms", "Answered requests only")),
-      h("div", { class: "cols-2" },
+      h("div", { class: "cols-2 level" },
         h("section", { class: "panel stack-tight", "aria-labelledby": "ov-chart-h" },
           h("div", { class: "section-head" }, h("h2", { id: "ov-chart-h", text: "Requests over time" }),
             h("ul", { class: "legend" }, OUTCOMES.map((o) => h("li", null,
@@ -540,7 +540,7 @@
     const runButton = h("button", { type: "button", class: "primary" }, "Send through gateway ", h("kbd", { text: navigator.platform.startsWith("Mac") ? "⌘↵" : "Ctrl ↵" }));
 
     const receivedHead = h("span", { class: "badge", text: "Not analysed" });
-    const receivedBody = h("div", { style: "display:flex;flex-direction:column;flex:1;min-width:0" });
+    const receivedBody = h("div", { class: "side-body" });
     const pipeline = h("ol", { class: "pipeline", "aria-label": "Request stages" });
     const below = h("div", { class: "stack" });
     let hasResult = false;
@@ -735,7 +735,7 @@
         langSelect, modelSelect),
       h("div", { class: "crossing" },
         h("div", { class: "side" },
-          h("div", { class: "side-head" }, h("h2", null, h("label", { for: "pg-text", style: "margin:0;color:inherit;font-weight:600", text: "Your application sends" }))),
+          h("div", { class: "side-head" }, h("h2", null, h("label", { for: "pg-text", class: "bare-label", text: "Your application sends" }))),
           textInput,
           h("div", { class: "composer-foot" }, count, h("div", { class: "actions" }, analyseButton, runButton))),
         h("div", { class: "boundary", "aria-hidden": "true" }, h("span", { class: "gate" }, GATE_ICON())),
@@ -788,9 +788,11 @@
           h("p", { class: "muted", text: "Select a row to see its metadata. Use the up and down arrow keys to move between rows." }));
         return;
       }
-      const counts = (obj) => {
+      const tallies = (obj) => {
         const entries = Object.entries(obj || {}).filter(([, v]) => v);
-        return entries.length ? meters(entries) : h("p", { class: "muted", text: "None recorded." });
+        return entries.length
+          ? kvList(entries.map(([key, v]) => [key, fmtInt(v)]))
+          : h("p", { class: "help", text: "None" });
       };
       detailHolder.replaceChildren(
         h("div", { class: "section-head" }, h("h2", { text: "Request metadata" }), outcomeBadge(row)),
@@ -810,8 +812,8 @@
           ["Not resolved", fmtInt(row.unrestored_count)],
           ["Replies redacted", fmtInt(row.reply_redacted_count)],
         ]),
-        h("h3", { text: "Detections by type" }), counts(row.entity_counts),
-        h("h3", { text: "Actions applied" }), counts(row.action_counts),
+        h("h3", { text: "Detections by type" }), tallies(row.entity_counts),
+        h("h3", { text: "Actions applied" }), tallies(row.action_counts),
         h("p", { class: "help", text: "This row holds counts, codes, versions and timings. It cannot hold request text, detected values or provider replies." }));
     }
 
@@ -1105,8 +1107,7 @@
           h("label", { for: "ev-end", text: "End date (UTC, exclusive)" }), endInput,
           h("p", { id: "ev-end-help", class: "help", text: "Rows before 00:00 UTC on this date." })),
         button,
-        error,
-        h("p", { class: "help", text: "An export is a technical record of control activity. It is not a certification, a legal opinion or a finding of compliance." })),
+        error),
       resultHolder);
   }
 
@@ -1138,23 +1139,24 @@
       h("section", { class: "panel" },
         h("h2", { text: "Period and scope" }),
         kvList([
-          ["Period (UTC)", ev.report.period_start_utc + " to " + ev.report.period_end_utc],
+          ["Period", fmtTime(ev.report.period_start_utc) + " to " + fmtTime(ev.report.period_end_utc) + " (end not included)"],
           ["Generated (UTC)", fmtTime(ev.report.generated_utc)],
           ["Software version", ev.report.software_version],
           ["Audit content", ev.scope_and_configuration.audit_content],
           ["Authentication", ev.scope_and_configuration.authentication],
           ["Policy versions in period", (ev.scope_and_configuration.policy_versions_in_period || []).join(", ") || "None recorded"],
         ])),
-      h("section", { class: "panel" },
+      h("section", { class: "panel stack-tight" },
         h("h2", { text: "Control activity" }),
-        h("table", { class: "facts" }, h("tbody", null,
-          h("tr", null, h("th", { scope: "row", text: "Requests recorded" }), h("td", { text: activity.requests_recorded })),
-          h("tr", null, h("th", { scope: "row", text: "Blocked by policy" }), h("td", { text: activity.blocked_by_policy })),
-          h("tr", null, h("th", { scope: "row", text: "Refused for authentication" }), h("td", { text: activity.auth_failures })),
-          h("tr", null, h("th", { scope: "row", text: "Streaming refusals" }), h("td", { text: activity.streaming_refusals })),
-          h("tr", null, h("th", { scope: "row", text: "Placeholders restored" }), h("td", { text: activity.placeholders_restored })),
-          h("tr", null, h("th", { scope: "row", text: "Placeholders not resolved" }), h("td", { text: activity.placeholders_unrestored })),
-          h("tr", null, h("th", { scope: "row", text: "Latency p50 / p95, successful requests (ms)" }), h("td", { text: fmt(activity.latency_ms_p50_success, 1) + " / " + fmt(activity.latency_ms_p95_success, 1) })))),
+        kvList([
+          ["Requests recorded", fmtInt(activity.requests_recorded)],
+          ["Blocked by policy", fmtInt(activity.blocked_by_policy)],
+          ["Refused for authentication", fmtInt(activity.auth_failures)],
+          ["Streaming refusals", fmtInt(activity.streaming_refusals)],
+          ["Placeholders restored", fmtInt(activity.placeholders_restored)],
+          ["Placeholders not resolved", fmtInt(activity.placeholders_unrestored)],
+          ["Latency p50 / p95, ms", fmt(activity.latency_ms_p50_success, 1) + " / " + fmt(activity.latency_ms_p95_success, 1)],
+        ]),
         statusRows.length ? table("Responses by status", [{ label: "Status" }, { label: "Count", num: true }], statusRows, { tight: true }) : null,
         errorRows.length ? table("Error codes", [{ label: "Code" }, { label: "Count", num: true }], errorRows, { tight: true }) : null,
         entityRows.length ? table("Detections by type", [{ label: "Type" }, { label: "Count", num: true }], entityRows, { tight: true }) : null),
@@ -1375,15 +1377,15 @@
       h("div", { class: "section-head" },
         h("h2", { id: "doc-results-h", text: "Documented results: holdout v6" }),
         h("span", { class: "tag held", text: "Held out, synthetic" })),
-      h("p", { class: "help", style: "margin: 6px 0 12px", text: "Whole-value leakage is the share of supported gold spans that the configuration does not cover. Denominator: 1,773 supported spans in 600 synthetic documents (200 each in German, English and French). Source: docs/holdout-v6-results.md." }),
+      h("p", { class: "help spaced", text: "Whole-value leakage is the share of supported gold spans that the configuration does not cover. Denominator: 1,773 supported spans in 600 synthetic documents (200 each in German, English and French). Source: docs/holdout-v6-results.md." }),
       h("h3", { text: "Whole-value leakage on a 0 to 100% scale, lower is better" }),
-      h("div", { style: "margin: 8px 0 16px; max-width: 760px" }, leakageBars(rows.map((r) => [r[0], r[4]]))),
+      h("div", { class: "bars-block" }, leakageBars(rows.map((r) => [r[0], r[4]]))),
       h("div", null, table(null, [
         { label: "Configuration" }, { label: "Precision", num: true }, { label: "Recall", num: true }, { label: "F1", num: true },
         { label: "Whole-value leakage", num: true }, { label: "Missed spans", num: true }, { label: "Clean texts flagged", num: true },
         { label: "Clean texts blocked", num: true }, { label: "Availability" },
       ], rows, { tight: true })),
-      h("ul", { class: "plain", style: "margin-top: 12px; font-size: 13px; color: var(--text-muted)" },
+      h("ul", { class: "plain footnotes" },
         h("li", null, "Development results on the synthetic_v1 set were used for tuning and are not independent. That dataset is withheld from this release."),
         h("li", null, "Holdout v6 is a diagnostic sample. It does not guarantee results on other text."),
         h("li", null, "The ML rows need the optional model and packages, which this release does not install. They are shown for the record only.")));
