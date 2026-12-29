@@ -616,7 +616,7 @@
         [entities.length + (entities.length === 1 ? " value" : " values") + ", " + analysis.language.toUpperCase()],
         [blocked ? "Blocked" : masked ? masked + " masked" : "Unchanged", blocked ? "block" : "done"],
         blocked ? ["Not called", "block"] : run ? [PROVIDER_LABEL[run.model]] : failure ? ["Failed", "block"] : null,
-        run ? [fmtInt(run.audit ? run.audit.restored_count : null) + " placeholders"] : blocked ? ["Nothing to restore"] : null,
+        run ? [fmtInt(run.audit ? run.audit.restored_count : null) + (run.audit && run.audit.restored_count === 1 ? " placeholder" : " placeholders")] : blocked ? ["Nothing to restore"] : null,
         audit ? ["Status " + audit.status + ", " + fmt(audit.latency_ms, 1) + " ms"] : null,
       ]);
 
