@@ -6,7 +6,9 @@ It sits between an application and an OpenAI-compatible chat endpoint, finds per
 
 > **Status:** experimental open-source portfolio project. Not approved for pilot or production use. It does not by itself make an application compliant with the GDPR, and it is not a certification or legal assessment.
 
-![Privacy Playground: the text an application sends beside the masked text the provider receives](docs/screenshots/playground.png)
+[![Download the 42-second GDPR Shield film](docs/media/gdpr-shield-launch.jpg)](docs/media/gdpr-shield-launch.mp4?raw=true)
+
+The film uses synthetic data and is narrated with an AI voice. It downloads as an MP4.
 
 ## The problem
 
@@ -25,6 +27,10 @@ Prompts sent to a language model often carry names, e-mail addresses, phone numb
 ## Product tour
 
 The operator console has Overview, Privacy Playground, Request Inspector, Policy Studio, Privacy Evidence, Evaluation Lab, Integration Guide and API Reference. All screenshots use synthetic data.
+
+**Privacy Playground:** what the application sends, beside what the provider receives.
+
+![Privacy Playground: the text an application sends beside the masked text the provider receives](docs/screenshots/playground.png)
 
 **Overview:** recent requests, outcomes and detections, from metadata only.
 
