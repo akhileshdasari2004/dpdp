@@ -6,9 +6,9 @@ It sits between an application and an OpenAI-compatible chat endpoint, finds per
 
 > **Status:** experimental open-source portfolio project. Not approved for pilot or production use. It does not by itself make an application compliant with the GDPR, and it is not a certification or legal assessment.
 
-[![Watch the 42-second GDPR Shield film](docs/media/gdpr-shield-launch.jpg)](docs/media/gdpr-shield-launch.mp4)
+[![Download the 42-second GDPR Shield film](docs/media/gdpr-shield-launch.jpg)](docs/media/gdpr-shield-launch.mp4?raw=true)
 
-The film uses synthetic data and is narrated with an AI voice.
+The film uses synthetic data and is narrated with an AI voice. It downloads as an MP4.
 
 ## The problem
 
