@@ -4,7 +4,7 @@
 
 Date: 2026-12-28. Code: `gds/` at commit `e174e46` on branch `detection-v4` (PR #2). Manifest revision 7. Earlier reports are kept as written: `docs/release-validation-v3.md` and the v2 records.
 
-This report answers the five tasks in the owner's latest request. Each criterion was written down before its measurement (`docs/holdout-v5-protocol.md`). Failures are reported as failures.
+This report covers five tasks. Each criterion was written down before its measurement (`docs/holdout-v5-protocol.md`). Failures are reported as failures.
 
 ## Summary
 
@@ -110,7 +110,7 @@ Notes:
 ## Blockers and open items
 
 1. **Default leakage about 32%.** Needs an owner decision (section 4).
-2. **Disk.** Free space is 0.9 GiB. The Colima VM (2.6 GB) and its cached image (317 MB) are mine. I did not delete them, because you asked to stop disk cleanup. Deleting the VM would free the space and mean rebuilding the image later.
+2. **Disk.** Free space is 0.9 GiB. The Colima VM (2.6 GB) and its cached image (317 MB) belong to this work. They were not deleted, because disk cleanup had been stopped. Deleting the VM would free the space and mean rebuilding the image later.
 3. **Docker on amd64 and Linux** has not been run. Only arm64 under Colima was tested.
 4. **Reviewer harness.** I could not find any harness, spec or files in either repository.
 5. **Optional model.** Needs torch and transformers (outside the preferred stack) and a licence decision (T-79).

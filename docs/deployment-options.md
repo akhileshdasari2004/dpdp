@@ -5,7 +5,7 @@ Date of research: 2026-12-22. Scope: zero-cost public synthetic demo and local d
 ## Recommendation
 
 1. **Now: local demo plus a recorded walkthrough.** No external dependency, no data leaves the machine, and it matches the MVP's readiness. Use the mock provider and synthetic examples only.
-2. **Later, only with your approval:** a public synthetic demo on a free host. Consider Hugging Face Spaces, but only after the free-tier question below is settled by the host's current pricing page. You would create the account yourself.
+2. **Later, only with explicit approval:** a public synthetic demo on a free host. Consider Hugging Face Spaces, but only after the free-tier question below is settled by the host's current pricing page. The account would be created by the project owner.
 3. **Not now:** a real customer pilot. See the readiness levels in the launch checklist.
 
 ## Measured footprint (this machine, Python 3.12, detector only)
@@ -25,7 +25,7 @@ The gateway needs roughly 1 GB of RAM with headroom, plus disk for the SQLite fi
 |---|---|---|---|---|
 | **Local demo, recorded walkthrough** | €0 | Full fit | Runs only while the laptop is on. Not reachable by others. | **Recommended now** |
 | **Hugging Face Spaces (CPU Basic)** | Documented as free; not confirmed | Possible; needs Docker or Gradio runtime, which the docs say needs a paid plan for compute | Official docs: 16 GB RAM, 2 vCPU, sleeps after 48 h of inactivity, wakes on visit; no custom sleep on free tier. Recent community reports say free CPU Basic now needs PRO. Terms: no Spaces-specific commercial-use clause found. Privacy policy allows sharing anonymous data with service providers. No data-residency statement found. | **Not usable until the current pricing page confirms the free tier.** Requires your account. |
-| Other free hosts (Render, Fly.io, Cloud Run, Oracle Always Free and similar) | Varies | Not researched in this session | Not checked. Would need the same review before any use. | Not evaluated |
+| Other free hosts (Render, Fly.io, Cloud Run, Oracle Always Free and similar) | Varies | Not researched | Not checked. Would need the same review before any use. | Not evaluated |
 
 ### Hugging Face Spaces: what this means for the demo
 
