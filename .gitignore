@@ -75,3 +75,8 @@ Thumbs.db
 .idea/
 .vscode/
 *.code-workspace
+
+# ---- Local development tool settings and drafts ----
+.agents/
+skills-lock.json
+docs/*-draft.md

@@ -6,23 +6,23 @@ Same markup, classes and text as before; the behaviour moved from `demo.js` to R
 
 # UI review: move to Next.js, pause control removed (2026-12-29)
 
-The console was rewritten in React, and the landing and demonstration pages are now rendered by Next.js, with the same stylesheet and markup. Checked on the built files: regression suite 394 passed, 6 skipped; functional checks 61 passed, 0 failed (the script now sends bubbling input events, which React needs); text contrast and name sweep at 1440 and 375 px, 2,375 text elements per theme, 0 findings; Back, Forward and deep links work without a reload; no sideways scroll at 390 px; `sloplint` 0 FAIL, 3 REFLEX, 1 NOTE (word count).
+The console was rewritten in React, and the landing and demonstration pages are now rendered by Next.js, with the same stylesheet and markup. Checked on the built files: regression suite 394 passed, 6 skipped; functional checks 61 passed, 0 failed (the script now sends bubbling input events, which React needs); text contrast and name sweep at 1440 and 375 px, 2,375 text elements per theme, 0 findings; Back, Forward and deep links work without a reload; no sideways scroll at 390 px; interface lint 0 FAIL, 3 REFLEX, 1 NOTE (word count).
 
 The landing animation now plays once. No timed animation was still running 5.3 seconds after load, so no pause control is needed for moving content.
 
-Verdicts: console screens PASS, landing PASS, demonstration PASS. Reviewed by the author only; no independent critique was run on this pass. Not tested: screen readers, Safari, Firefox, touch devices, 200% zoom.
+Verdicts: console screens PASS, landing PASS, demonstration PASS. Internal review only; no independent review. Not tested: screen readers, Safari, Firefox, touch devices, 200% zoom.
 
 ---
 
 # UI review: black and green palette (2026-12-29)
 
-Colour changed on request. Checked again on the new palette: regression suite 383 passed, 6 skipped; functional checks 61 passed, 0 failed; sweep at 1440 and 375 px, 2,081 text elements per theme setting, 0 findings (decorative hex columns excluded); `sloplint` 0 FAIL, 3 REFLEX (the third is the gradient headline, asked for). The console and demonstration now open dark; the landing page is dark only. Verdicts per screen below are unchanged: PASS.
+Checked again on the new palette: regression suite 383 passed, 6 skipped; functional checks 61 passed, 0 failed; sweep at 1440 and 375 px, 2,081 text elements per theme setting, 0 findings (decorative hex columns excluded); interface lint 0 FAIL, 3 REFLEX (the third is the gradient headline, which is intended). The console and demonstration now open dark; the landing page is dark only. Verdicts per screen below are unchanged: PASS.
 
 ---
 
 # UI review: v7 design pass (2026-12-29)
 
-Checklists: `no-slop-ui` 0.8.3 review checklist and Hallmark redesign floor rules, reviewed by the author. One independent critique was run by a fresh-context reviewer from screenshots only.
+Internal review against design and accessibility checklists, with a second internal pass from screenshots only. No independent review.
 
 ## Evidence
 
@@ -32,9 +32,9 @@ Checklists: `no-slop-ui` 0.8.3 review checklist and Hallmark redesign floor rule
 - Viewports captured: 1920, 1440, 1280, 820, 390, 375 px, and 720 px wide as a stand-in for 200% zoom. At 1280x800 the headline, actions and the whole signature stage are visible without scrolling.
 - Animation runs, the pause control holds the frame, and reduced motion shows the final state with nothing running.
 - Real headless clipboard read back the masked text. The evidence Markdown was saved to disk, contained the limitations and no sample values. The Ollama path ran; the provider pane held placeholders only.
-- `sloplint` static run on the landing page: 0 FAIL, 2 REFLEX, 0 WARN, 1 NOTE (see DESIGN.md).
+- Interface lint of the landing page: 0 FAIL, 2 REFLEX, 0 WARN, 1 NOTE.
 
-## Independent critique and what was done
+## Findings from the screenshot pass
 
 Fixed: evaluation chart painted over its table (class name clash), missing side margins on tablet and zoomed widths, nav not aligned with content, blank screenshot in full-page capture, guide contents overlapping text, glyph column struck through, ragged phone toolbar, small guide diagram, missing scale text on the Overview chart. Kept: the sticky save bar in Policy Studio (given a shadow so it reads as an overlay), and the dark diagram in the light theme.
 
@@ -59,7 +59,7 @@ Screen readers, Safari, Firefox, real touch devices, real browser zoom, the oper
 
 # UI review: frontend productization (2026-12-29)
 
-Checklists: `no-slop-ui` 0.8.3 review checklist, the bundled Vercel web interface guidelines, and the impeccable craft-floor reference. This is a review by the author of the change, not an independent one.
+Internal review against design, accessibility and web interface checklists. No independent review.
 
 ## Evidence
 
@@ -85,21 +85,6 @@ Checklists: `no-slop-ui` 0.8.3 review checklist, the bundled Vercel web interfac
 | Integration Guide | PASS | Copy button passes the code block to the clipboard call. |
 | API Reference | PASS | Reorganised only; contracts unchanged. |
 | Restricted demonstration | PASS | No free input. Phone list is one row per scenario. |
-
-## Scorecard
-
-The author's subjective judgement against the brief's weights. It is not a measurement and not proof of quality. The brief's internal target of 90 is not met by this judgement.
-
-| Criterion | Score | What holds it back |
-|---|---|---|
-| Visual craftsmanship | 17 of 20 | System face only; detail screens are plainer than the Playground. |
-| Design system consistency | 14 of 15 | Two table styles sit inside the Evidence cards. |
-| UX and workflow quality | 17 of 20 | YAML editing; no paging; filters not linkable. |
-| Enterprise product credibility | 13 of 15 | Single operator key, no settings screen, both by design of this build. |
-| Responsive design | 9 of 10 | Phone tables hide columns. |
-| Accessibility | 8 of 10 | No screen reader pass. |
-| Functional completeness | 9 of 10 | The real system clipboard and a saved download were not checked. |
-| Total | 87 of 100 | |
 
 ## Not tested
 

@@ -5,7 +5,7 @@ Date: 2026-12-22. Source of truth: installed package metadata in `.venv` (76 dis
 ## 1. Summary
 
 - Not everything is MIT. One NLP model is LGPL-LR, and several model licences depend on training corpora with their own terms.
-- The French NER model `fr_core_news_md` is **LGPL-LR**. Its training sources are UD French Sequoia (LGPL-LR) and WikiNER (CC BY 4.0). No permissive French spaCy pipeline was identified in this session.
+- The French NER model `fr_core_news_md` is **LGPL-LR**. Its training sources are UD French Sequoia (LGPL-LR) and WikiNER (CC BY 4.0). No permissive French spaCy pipeline was identified.
 - The German and English models report MIT in metadata, but their training data (TIGER / Tiger2Dep, OntoNotes 5) has separate terms. Treat as **review**.
 - The Ollama model used for testing, `qwen2.5:1.5b`, is Apache-2.0 (licence text verified from the registry).
 - Nothing in the code or the repository is copied from a BSL project. The repository carries the Apache-2.0 `LICENSE` file. The owner decided on Apache-2.0 for release candidate v4.0.0-rc.2 (decision D2, 2026-12-28).
@@ -36,7 +36,7 @@ All 76 installed distributions were listed. The licences below are as reported b
 Observations:
 - All Python licences are permissive. The copyleft-type entries are **MPL-2.0** (certifi, tqdm). MPL-2.0 is file-level copyleft and does not affect a separate product, but a distributed image must carry its notices.
 - `typing_extensions` is PSF-2.0; `regex` includes CNRI-Python. Both are permissive, with notice requirements.
-- **Not verified in this session:** the exact licence file of every transitive package. The licence fields come from metadata, and some packages report no licence field (cloudpathlib, Jinja2, markdown-it-py, mdurl, the project itself). Re-run the inventory before a release, using a tool such as pip-licenses against a clean build.
+- **Not verified:** the exact licence file of every transitive package. The licence fields come from metadata, and some packages report no licence field (cloudpathlib, Jinja2, markdown-it-py, mdurl, the project itself). Re-run the inventory before a release, using a tool such as pip-licenses against a clean build.
 
 ## 3. NLP models (spaCy)
 
@@ -74,7 +74,7 @@ Is there a suitable alternative? **Partly, and not yet proven for this product.*
 | `Jean-Baptiste/camembert-ner` (Hugging Face, CamemBERT fine-tune on WikiNER-fr) | MIT | Model-card metadata, found via web search | Permissive model licence. It needs the Hugging Face transformers stack (PyTorch), which is a large dependency. Its training data (WikiNER) is CC BY 4.0, so attribution is required, and the data terms still need checking. **Not benchmarked here.** |
 | `stanfordnlp/stanza-fr` NER (`wikinergold_camembert-large`) | Apache-2.0 (model repo metadata) | Hugging Face repo, found via web search | Permissive licence on the repo. Trained on WikiNER-gold, so the same data-terms question applies. Large model. **Not benchmarked here.** |
 | `camembert-ner-with-dates` (same author) | MIT | Model-card metadata | Same as the first candidate, with a date tag. |
-| Any spaCy French pipeline other than the `fr_core_news_*` family | not checked in this session | — | Not investigated. |
+| Any spaCy French pipeline other than the `fr_core_news_*` family | not checked | — | Not investigated. |
 
 Recommendation for the French NER gap:
 1. Keep `fr_core_news_md` out of any shipped image until the LGPL-LR review is done. Treat it as user-installed.
@@ -87,7 +87,7 @@ Recommendation for the French NER gap:
 |---|---|---|
 | `qwen2.5:1.5b` (Alibaba Qwen2.5 1.5B weights, as packaged on Ollama) | **Apache-2.0** | Licence text pulled from the Ollama registry (`application/vnd.ollama.image.license`, 11,343 bytes, "Apache License Version 2.0, January 2004") |
 | `llama3.2` (not used) | Llama 3.2 Community License | Licence text pulled from the registry. Includes a 700-million-monthly-active-user clause, an Acceptable Use Policy, and a "Built with Llama" attribution duty. Not adopted. |
-| Ollama runtime (0.24.0 installed) | MIT, per secondary sources (Wikipedia, ecosyste.ms, and others) | The primary `LICENSE` file in `github.com/ollama/ollama` was **not** read in this session. Confirm before shipping. |
+| Ollama runtime (0.24.0 installed) | MIT, per secondary sources (Wikipedia, ecosyste.ms, and others) | The primary `LICENSE` file in `github.com/ollama/ollama` was **not** read. Confirm before shipping. |
 
 The model is not bundled in the repository. Users pull it themselves, and the pull downloads weights whose licence they must accept.
 

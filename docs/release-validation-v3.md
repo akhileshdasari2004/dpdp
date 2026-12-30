@@ -134,7 +134,7 @@ Limits of these tests: DNS rebinding is not tested and is not handled (T-83). Th
 | Secret scan (`detect-secrets`, version 1.5.0) over every tracked text file | 114 entries in `.secrets.baseline`, all reviewed: test fixtures, SHA-256 hashes in evidence files, policy keywords. The three token-shaped entries in `tests/test_recognizers_phase31.py` are synthetic (`ghp_aaaa…`, the AWS documentation example key, `glpat-EXAMPLE…`). The scan exits 0 against the baseline. | `.secrets.baseline` (committed) |
 | Secret scan with gitleaks or trufflehog | Not run. Neither is installed. | none |
 | CI workflow (`.github/workflows/ci.yml`) on GitHub, PR #1, run 52268539368 | **Passed.** The `test` job (install, spaCy models, pytest, pip-audit) and the `credential-scan` job (detect-secrets against the baseline) both completed with success. | GitHub Actions run 52268539368 |
-| Docker image build and runtime | **Not run.** No container runtime is installed, and CLAUDE.md requires approval before installing one. | none |
+| Docker image build and runtime | **Not run.** No container runtime is installed, and the project rules require approval before installing one. | none |
 | Reproduction under manifest revision 5 | Reproduced on `synthetic_v1` (F1 0.9368). Dataset is not in this repository, so the run used a scratch copy with the development datasets. | `docs/results/synthetic_v1_reproduced_rev5_2026-12-28.json` |
 | Reviewer harness | **Not done.** The reviewer files were not found in the searches made in earlier rounds. | none |
 

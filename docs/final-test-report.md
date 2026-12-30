@@ -1,6 +1,6 @@
 # Final test report (Phase 6, 2026-12-22)
 
-Scope: the final code of this phase. All runs were executed in this session on the local machine (macOS, Python 3.12.13,
+Scope: the final code of this phase. All runs were executed on the local machine (macOS, Python 3.12.13,
 the project venv, loopback only). Nothing was deployed or published. Results are stated as they were observed. A step
 that did not run is marked NOT VERIFIED.
 

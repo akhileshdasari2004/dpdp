@@ -65,7 +65,7 @@ The evidence below was recorded on 2026-12-28, on the tree that became `f60b9c4`
 
 | Criterion | Evidence | Result |
 |---|---|---|
-| Repository visibility is intended | `gh repo view`: PUBLIC. This session did not change visibility, and I have no record here of the approval that made it public. The earlier phase's checklist listed publishing to GitHub as an approval-gated step | DEFERRED (owner to confirm) |
+| Repository visibility is intended | `gh repo view`: PUBLIC. Visibility was not changed during this acceptance check, and no record of the approval that made it public is held here. The earlier phase's checklist listed publishing to GitHub as an approval-gated step | DEFERRED (owner to confirm) |
 | `LICENSE` is the official Apache-2.0 text | Byte comparison against apache.org on 2026-12-28. The file has been tracked since the initial commit `4c3db7d`, so the licence has been public with the code since that commit | PASS (as recorded 2026-12-28; not re-fetched in this step) |
 | Owner confirmation of ownership and publication rights for Apache-2.0 | Not given. Not assumed | DEFERRED (owner) |
 | Public history contains six `eval/datasets` paths from the initial commit `4c3db7d`. All six are `MANIFEST.json` files holding metadata such as generator names, seeds and counts, not dataset records. No `.jsonl`, `.csv`, `.parquet`, `.xlsx` or `.tsv` file appears in any reachable commit. Scan of the six manifests and of 37 dataset-named result and evidence files: zero email, phone, IBAN, card, SSN or credential-shaped matches | Read-only audit on 2026-12-29 of 16 refs and 24 reachable commits; counts only | PASS for dataset content. The manifests stay public unless the owner decides otherwise (section 9). The older working copy's publication review FAIL cites its `synthetic_v1` key-shaped strings, and that dataset is not in this repository's history |
@@ -114,7 +114,7 @@ For a stable release (the minimum):
 
 1. **Owner:** confirm ownership and publication rights for Apache-2.0, or change the licence (L-10).
 2. **Owner:** decide the two public-history questions. (a) The six `eval/datasets` manifests from the initial commit hold metadata only. Accept them as public, or stop tracking them in a future change. Stopping tracking does not remove them from history. (b) Confirm that the two key-shaped strings outside `eval/datasets` are placeholders. If either is a live credential, revoke it at the provider first; a history rewrite would then need separate approval. No history rewrite or repository change has been made, and none will be made without approval.
-3. **Owner:** confirm that making the repository public was approved, since no record of that approval exists in this session.
+3. **Owner:** confirm that making the repository public was approved, since no record of that approval is held here.
 4. **Owner:** supply the reviewer harness files and command, or retire the criterion.
 
 Not blocking a portfolio presentation, but needed before any pilot: DNS rebinding control, a rate limit that holds across processes, a timeout on model inference (if the model is ever enabled), a clean start-up refusal in the `ml` profile, amd64 testing, hash-pinned installs, and SAST.

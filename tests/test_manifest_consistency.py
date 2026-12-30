@@ -1,6 +1,6 @@
 """The benchmark manifest must describe the code, the policy files and the profiles that are in this tree.
 
-CLAUDE.md: any change under gds/ breaks reproduction until a new manifest revision is written, and stored results are
+Project rule: any change under gds/ breaks reproduction until a new manifest revision is written, and stored results are
 never overwritten. These tests make that explicit. If one fails after an edit, write a new revision (keep the old file),
 and do not edit the recorded hashes by hand.
 """
