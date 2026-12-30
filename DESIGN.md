@@ -2,9 +2,9 @@
 
 Applies to `frontend/`: the operator console, the landing page and the restricted demonstration. No external asset.
 
-## Stack (changed on request, 2026-12-29)
+## Stack (2026-12-29)
 
-The owner asked for Next.js, which replaces the earlier choice of plain HTML, CSS and JavaScript with no build step. Next.js 16 and React 19, pages router, static export, webpack builder (the default Turbopack builder writes an inline script that `script-src 'self'` blocks). `npm run build` publishes to `gds/static/`, which is committed. No Tailwind or component library: the design system is the same `style.css`.
+Next.js replaces the earlier choice of plain HTML, CSS and JavaScript with no build step. Next.js 16 and React 19, pages router, static export, webpack builder (the default Turbopack builder writes an inline script that `script-src 'self'` blocks). `npm run build` publishes to `gds/static/`, which is committed. No Tailwind or component library: the design system is the same `style.css`.
 
 - Console: React components. Screens stay on hash routes, so links are unchanged.
 - Landing: rendered by Next.js at build time with no JavaScript. Demonstration: a React page. It must not import from `components/console`, because demonstration mode serves exactly the scripts `demo.html` names (`gds/demo.py`).
@@ -14,13 +14,12 @@ The owner asked for Next.js, which replaces the earlier choice of plain HTML, CS
 "The boundary" (v7). A cinematic marketing page and a precise, quiet operator console.
 
 - One motif: a single vertical line that data crosses. The left side holds readable values, the right side holds placeholders, blocked content stops at the line. It is the landing hero, the Playground layout and the architecture diagram.
-- Landing: dark stage, large medium-weight headline with one muted phrase, monospace product values at the line. The animation is CSS only (the page keeps `script-src 'none'`), plays once, stops within five seconds, is labelled as an illustration, and is off under `prefers-reduced-motion`. There is no pause control (removed on request), so nothing may loop.
+- Landing: dark stage, large medium-weight headline with one muted phrase, monospace product values at the line. The animation is CSS only (the page keeps `script-src 'none'`), plays once, stops within five seconds, is labelled as an illustration, and is off under `prefers-reduced-motion`. There is no pause control, so nothing may loop.
 - Console: neutral surfaces, hairlines, one accent. Dark theme surfaces match the landing stage. Motion only on state changes (result arriving, linked placeholders).
-- References: nine frames sampled from the supplied video (composition and type, not copied); linear.app, raycast.com, resend.com, workos.com and liveblocks.io were opened, and only the last two rendered their heroes fully in the capture.
 
-## Colour (changed on request, 2026-12-29)
+## Colour (2026-12-29)
 
-Black ground, one green accent, orange only for values that are still exposed (and warnings). Gradients are used at the owner's request: hero glow, headline phrase, primary buttons, the workbench edge running from orange to green. This replaces the indigo accent and the earlier no-gradient rule. The hexadecimal columns behind the hero are decoration; the product replaces values with placeholders and does not encrypt them, and no text says it does. The landing page is always dark; the console and demonstration open dark, with Light and System still available in the console.
+Black ground, one green accent, orange only for values that are still exposed (and warnings). Gradients are limited to the hero glow, headline phrase, primary buttons, the workbench edge running from orange to green. This replaces the indigo accent and the earlier no-gradient rule. The hexadecimal columns behind the hero are decoration; the product replaces values with placeholders and does not encrypt them, and no text says it does. The landing page is always dark; the console and demonstration open dark, with Light and System still available in the console.
 
 ## Tokens
 
@@ -61,13 +60,9 @@ Not built, because no screen needs them: pagination, toasts, tooltips beyond the
 - The public pages keep their CSP: the landing page runs no script, the demo allows no inline style.
 - The product preview on the landing page is a transcription of a real demonstration run. Update it if detection behaviour changes.
 
-## Skills
+## Motion exception
 
-Applied in v7: `hallmark` redesign workflow, floor rules and `sloplint` static lint (run with network denied); `better-ui` surface rules (radii, hover only for pointers, contained scrolling); `no-slop-ui` for the console; `diagram-design` restraint rules (accent on one or two focal elements) for the architecture diagram. Installed for reference but not materially applied: `better-typography`, `better-layout`, `better-colors`, `better-accessibility`, `better-interface`, `interface-review`, `design-taste`. No third-party hooks or scripts were installed. Video generation, scroll-world, archify, Stitch and website cloning were not used.
-
-## Deliberate exception
-
-The narrow-screen navigation drawer slides in over 180ms. The no-slop checklist advises against slide motion; a modal drawer is the case where it helps, and reduced motion turns it off.
+The narrow-screen navigation drawer slides in over 180ms, because a slide helps a modal drawer. Reduced motion turns it off.
 
 ## v7 components
 
@@ -75,7 +70,3 @@ The narrow-screen navigation drawer slides in over 180ms. The no-slop checklist 
 - Policy rules form: edits one action or threshold token in the YAML text, so comments and fields it does not know stay as written. It is offered only when its reading of the saved YAML equals the gateway's parsed policy. Weaker changes are named as weaker.
 - Inspector: 25 rows per page over the loaded rows only; the count line states the gateway's limit.
 - `gds/static/architecture.svg`: request path, trust boundaries, metadata-only audit.
-
-## Landing lint record
-
-`sloplint` static run: 0 FAIL. Left on purpose: the muted phrase in the hero heading (the one signature use), no `:disabled` style (the page has no disabled control), and a word count above the tool's budget (the brief asks for eight sections).

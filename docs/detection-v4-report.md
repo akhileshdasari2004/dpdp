@@ -68,5 +68,5 @@ On the holdout, 322 of 323 uncertain masks overlap some gold span (supported or 
 
 ## 8. Not done in this round
 
-- **Docker build and runtime verification.** No container runtime is installed. Installing one needs your approval under `CLAUDE.md`. Waiting on your decision.
+- **Docker build and runtime verification.** No container runtime is installed. Installing one needs separate approval under the project rules, which was not given at the time of this report.
 - **Reviewer harness.** I searched both repositories and the documents for a reviewer harness, a spec or files, and found none. The PRD, the commercial roadmap and the threat model mention reviewers only in general terms. I cannot execute a harness I cannot find. I need the files or their location.

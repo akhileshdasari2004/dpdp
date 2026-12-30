@@ -99,7 +99,7 @@ and a message that names the problem.
    unpinned lower bounds, so the image does not use the lock file. Nine packages differ (fastapi 0.169.1 in the image against
    0.168.4 in the lock, and annotated-types, httpcore2, httpx2, pygments, python-dotenv, regex, smart-open and typer). The
    proposed fix is to install from the lock file in the Dockerfile and rebuild. This changes what the container runs, so it needs
-   your approval.
+   explicit approval.
 3. **Holdout v5 is no longer an independent check.** It was used to choose the default profile. Any further claim about the default
    needs a new holdout.
 4. **The leakage blocker is reduced, not resolved.** Under the default, 23.2% of supported spans on holdout v5 are not covered
