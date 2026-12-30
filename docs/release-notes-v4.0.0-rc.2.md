@@ -4,6 +4,8 @@ Status: **release candidate. Not approved for production, pilot or public releas
 
 **Status after the tag (2026-12-29).** Pull request #4 was merged into `main` as merge commit `e1de4a6` after CI passed on `f60b9c4`. The tag `v4.0.0-rc.2` remains on `f60b9c4`. The owner's decisions and the final acceptance verdicts are in [release-acceptance-v4.0.0-rc.2.md](release-acceptance-v4.0.0-rc.2.md). The "Decisions needed from the owner" list at the end of this file is superseded by that report.
 
+**Update (2026-12-30).** The owner approved publication of the repository as an open-source engineering portfolio project. This is not approval for pilot or production use, which remains not approved.
+
 Corrections found in the 2026-12-29 review:
 
 - "The protocol was written before the sample was drawn" repeats the protocol's own declaration, dated 2026-12-28. Git cannot show the order, because the protocol and the v6 evidence were committed together in `v4.0.0-rc.1`.
