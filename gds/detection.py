@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 
@@ -15,6 +16,11 @@ from spacy.lang.fr.stop_words import STOP_WORDS as FR_STOP_WORDS
 
 from gds.normalise import normalise_with_map, to_original_span
 from gds.recognizers import LANGUAGES, build_custom_recognizers, luhn_valid
+
+# Presidio's DEBUG messages quote words from the analysed text (for example its context list). Request text must not
+# reach a log, so these two loggers stay at WARNING even when the operator turns debug logging on.
+for _name in ("presidio-analyzer", "presidio-anonymizer"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 # Only these entity types are reported. Presidio returns others (URL, DATE_TIME, ...) which we ignore.
 ENTITIES = [
@@ -119,6 +125,18 @@ def _trim_model_span(text: str, start: int, end: int) -> tuple[int, int] | None:
     if not any(c.isalpha() for c in text[tokens[0][0]:tokens[-1][1]]):
         return None
     return tokens[0][0], tokens[-1][1]
+
+
+# Field labels that the statistical model reports as an organisation or a place ("IBAN DE89...", "Card 4111...").
+# A span that is nothing but one of these words holds no personal data. PERSON is deliberately not filtered:
+# several of these words are also surnames, and dropping a name would leak it.
+FIELD_LABELS = frozenset({
+    "iban", "bic", "swift", "card", "e-mail", "email", "phone", "tel", "telefon", "téléphone", "api", "ip",
+})
+
+
+def _is_field_label(entity_type: str, value: str) -> bool:
+    return entity_type in ("ORGANIZATION", "LOCATION") and value.strip(" :.#-").casefold() in FIELD_LABELS
 
 
 def _skip_person_prefix(text: str, start: int, end: int) -> int:
@@ -267,6 +285,8 @@ class Detector:
                 if trimmed is None:
                     continue  # no letters, or a digit inside the name: an identifier, not a name
                 ner_start, ner_end = trimmed
+                if _is_field_label(result.entity_type, normalised[ner_start:ner_end]):
+                    continue
                 if result.entity_type == "PERSON":
                     ner_start = _skip_person_prefix(normalised, ner_start, ner_end)
                     if ner_start >= ner_end:
