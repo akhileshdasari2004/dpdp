@@ -11,6 +11,7 @@ import pytest
 
 from gds.recognizers import CARD_LAYOUTS
 from gds.config import REPO_ROOT
+from gds.detection import Detection
 from gds.masking import RequestMap
 from gds.normalise import normalise_with_map, to_original_span
 from gds.policy import decide, parse_policy_yaml
@@ -41,6 +42,14 @@ def analyse(detector, policy, text, language):
     return decide(found, policy).actions
 
 
+def assert_wholly_replaced(masked):
+    """One placeholder stands where the card was, and nothing else is left.
+
+    The placeholder ID is random hex and can hold digits that are also in the card, so it is not searched for them.
+    """
+    assert re.fullmatch(r"Card <CREDIT_CARD_1_[0-9a-f]{12}> thanks", masked), masked
+
+
 @pytest.mark.parametrize("language", ["en", "de", "fr"])
 @pytest.mark.parametrize("value", VALUES, ids=[ascii(v) for v in VALUES])
 def test_card_is_found_at_its_original_offsets(detector, strict, value, language):
@@ -49,10 +58,36 @@ def test_card_is_found_at_its_original_offsets(detector, strict, value, language
     assert [(d.start, d.end, a) for d, a in cards] == [(5, 5 + len(value), "block")]
     request_map = RequestMap()
     masked = request_map.mask(text, [cards[0][0]])
-    assert masked.startswith("Card <CREDIT_CARD_1_") and masked.endswith("> thanks") and "1111" not in masked
+    assert_wholly_replaced(masked)
     restored, _, unresolved = request_map.restore(masked)
     assert restored == text and unresolved == 0
     request_map.clear()
+
+
+# The ID drawn when the check above failed by chance: it holds "1111", which is also in the card.
+COLLIDING_ID = "1111131d9601"
+FAILED_VALUE = "\u202e".join(GROUPS)
+
+
+def test_an_id_holding_digits_of_the_card_is_not_mistaken_for_a_leak(detector, strict):
+    text = f"Card {FAILED_VALUE} thanks"
+    cards = [d for d, _ in analyse(detector, strict, text, "de") if d.entity_type == "CREDIT_CARD"]
+    request_map = RequestMap(nonce=COLLIDING_ID)
+    masked = request_map.mask(text, cards)
+    assert masked == f"Card <CREDIT_CARD_1_{COLLIDING_ID}> thanks"
+    assert_wholly_replaced(masked)
+    assert request_map.restore(masked)[0] == text
+
+
+@pytest.mark.parametrize("kept", [slice(None, -1), slice(1, None), slice(None, 4), slice(0, 0)],
+                         ids=["last digit survives", "first digit survives", "three groups survive", "nothing masked"])
+def test_the_check_still_fails_when_part_of_the_card_survives(kept):
+    start, end, _ = kept.indices(len(FAILED_VALUE))
+    text = f"Card {FAILED_VALUE} thanks"
+    short = Detection("CREDIT_CARD", 5 + start, 5 + end, 0.9, FAILED_VALUE[start:end], "de")
+    masked = RequestMap(nonce=COLLIDING_ID).mask(text, [short] if end > start else [])
+    with pytest.raises(AssertionError):
+        assert_wholly_replaced(masked)
 
 
 @pytest.mark.parametrize("language", ["en", "de", "fr"])
