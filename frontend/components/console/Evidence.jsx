@@ -1,22 +1,12 @@
 import { useRef, useState } from "react";
 import { api } from "../../lib/api";
+import { downloadText } from "../../lib/download";
 import { fmt, fmtInt, fmtTime } from "../../lib/format";
 import { memory } from "../../lib/memory";
 import { Empty, ErrorNotice, KvList, Notice, Table } from "./ui";
 
 function isoDay(offsetDays) {
   return new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
-}
-
-function downloadText(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function Export({ data }) {

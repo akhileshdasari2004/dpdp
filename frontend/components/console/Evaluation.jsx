@@ -2,9 +2,21 @@ import { useState } from "react";
 import { api, MESSAGES } from "../../lib/api";
 import { fmt, fmtInt, fmtTime } from "../../lib/format";
 import { memory } from "../../lib/memory";
+import { Comparison, QualityGate } from "./Comparison";
 import { Empty, ErrorNotice, KvList, Notice, Table } from "./ui";
 
-export const loadEvaluation = () => api("GET", "/admin/evaluation/runs");
+export async function loadEvaluation() {
+  const [runs, options, reports] = await Promise.all([
+    api("GET", "/admin/evaluation/runs"),
+    api("GET", "/admin/evaluation/engines"),
+    api("GET", "/admin/evaluation/reports"),
+  ]);
+  const comparisons = reports.reports.filter((r) => r.kind === "comparison");
+  // The newest comparison measured here is shown first; the recorded one stands in until there is one.
+  const initial = comparisons.length ? await api("GET", "/admin/evaluation/reports/" + comparisons[0].id)
+    : reports.recorded ? { id: null, report: reports.recorded } : null;
+  return { runs, options, comparisons, gates: reports.reports.filter((r) => r.kind === "gate"), recorded: reports.recorded, initial };
+}
 
 // These figures are copied from docs/holdout-v6-results.md, the stored record in this repository. They are shown
 // as documented results, not as runs of this console. Profiles that this release does not offer are labelled.
@@ -175,8 +187,11 @@ function Runs({ data, reload }) {
 export function Evaluation({ data, reload }) {
   return (
     <div className="stack">
+      <Comparison options={data.options} stored={data.comparisons} recorded={data.recorded} initial={data.initial} />
+      <QualityGate stored={data.gates} />
       <DocumentedResults />
-      <Runs data={data} reload={reload} />
+      <h2 className="group-head">Development set runs (synthetic_v1)</h2>
+      <Runs data={data.runs} reload={reload} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // Shared pieces. All server text is rendered as React text, which is escaped.
 import { Fragment, useRef, useState } from "react";
 import { KeyMissing } from "../../lib/api";
-import { OUTCOMES, outcomeOf } from "../../lib/audit";
+import { OUTCOMES, decisionOf, outcomeOf } from "../../lib/audit";
 
 export function Notice({ kind, title, body }) {
   return (
@@ -36,8 +36,13 @@ export function Badge({ action }) {
   return <span className={"badge " + tone}>{action || "-"}</span>;
 }
 
+// An analysed row shows the decision the policy reached. Its colour follows that decision.
 export function OutcomeBadge({ row }) {
   const outcome = OUTCOMES.find((o) => o.key === outcomeOf(row));
+  if (outcome.key === "analysed") {
+    const decision = decisionOf(row);
+    return <span className={"badge " + decision}>{outcome.label + ": " + decision}</span>;
+  }
   return <span className={"badge " + outcome.badge}>{outcome.label}</span>;
 }
 
@@ -104,4 +109,15 @@ export function CopyButton({ label, text, target }) {
     timer.current = setTimeout(() => setCaption("Copy"), 1800);
   }
   return <button type="button" className="ghost copy-btn" aria-label={"Copy " + label} onClick={copy}>{caption}</button>;
+}
+
+// A labelled block of output with its copy control.
+export function Out({ label, what, text }) {
+  const pre = useRef(null);
+  return (
+    <div>
+      <div className="out-head"><p className="out-label">{label}</p><CopyButton label={what} text={text} target={pre} /></div>
+      <pre className="out" tabIndex={0} ref={pre}>{text}</pre>
+    </div>
+  );
 }

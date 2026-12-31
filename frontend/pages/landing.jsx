@@ -34,7 +34,7 @@ const S = ({ children }) => <span className="s">{children}</span>;
 const Raw = ({ type, children }) => <em data-type={type}>{children}</em>;
 
 const LEDGER = [["PERSON", "Oliver Thornbury", "0.85", "mask"], ["EMAIL_ADDRESS", "oliver.thornbury@example.org", "1.00", "mask"],
-  ["PHONE_NUMBER", "+44 20 7946 0958", "0.75", "mask"], ["ORGANIZATION", "IBAN", "0.85", "mask"],
+  ["PHONE_NUMBER", "+44 20 7946 0958", "0.75", "mask"],
   ["IBAN_CODE", "GB82 WEST 1234 5698 7654 32", "1.00", "mask"], ["CREDIT_CARD", "4111 1111 1111 1111", "1.00", "block"]];
 
 function Bar({ name, note, pct, missed, off }) {
@@ -54,8 +54,8 @@ export default function Landing({ css, diagram, rain, shot }) {
       <Head>
         <meta httpEquiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'self'" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="description" content="A self-hosted gateway that detects personal data in English, German and French and allows, masks or blocks it before a language model receives the text." />
-        <title>GDPR Shield: privacy at the AI boundary</title>
+        <meta name="description" content="Self-hosted AI privacy engineering infrastructure: a privacy API, Python and TypeScript clients, engine comparison on synthetic data, a policy quality gate and a language model gateway." />
+        <title>GDPR Shield — AI Privacy Engineering Infrastructure.</title>
         <style dangerouslySetInnerHTML={{ __html: css }} />
       </Head>
       <a className="skip" href="#main">Skip to content</a>
@@ -77,8 +77,8 @@ export default function Landing({ css, diagram, rain, shot }) {
         <div className="hero wrap">
           <div className="hero-top">
             <div>
-              <h1>Privacy at the <span>AI boundary.</span></h1>
-              <p className="lede">Inspect, mask and control sensitive data before it reaches your language model.</p>
+              <h1>AI Privacy <span>Engineering Infrastructure.</span></h1>
+              <p className="lede">Detect, redact and control sensitive data through an API or a gateway, and test each policy change before it ships.</p>
               <div className="actions">
                 <a className="btn primary" href="demo.html">Open interactive demo</a>
                 <a className="btn" href="index.html#/api">Read the API reference</a>
@@ -101,11 +101,11 @@ export default function Landing({ css, diagram, rain, shot }) {
               <div className="head" style={{ "--o": 3 }}>The model <small>receives</small></div>
               <div className="cell" style={{ "--o": 2 }}>
                 <span className="what">Request</span>
-                Ticket 48213. Requester: <Mk at="h1">Oliver Thornbury</Mk>, contact <Mk at="h2">oliver.thornbury@example.org</Mk>, phone <Mk at="h3">+44 20 7946 0958</Mk>. Refund to <Mk at="h4">IBAN</Mk> <Mk at="h5">GB82 WEST 1234 5698 7654 32</Mk>, please confirm.
+                Ticket 48213. Requester: <Mk at="h1">Oliver Thornbury</Mk>, contact <Mk at="h2">oliver.thornbury@example.org</Mk>, phone <Mk at="h3">+44 20 7946 0958</Mk>. Refund to IBAN <Mk at="h5">GB82 WEST 1234 5698 7654 32</Mk>, please confirm.
               </div>
               <div className="cell mono" style={{ "--o": 4 }}>
                 <span className="what">Masked request</span>
-                Ticket 48213. Requester: <Tok at="p1" name="PERSON_1" />, contact <Tok at="p2" name="EMAIL_ADDRESS_1" />, phone <Tok at="p3" name="PHONE_NUMBER_1" />. Refund to <Tok at="p4" name="ORGANIZATION_1" /> <Tok at="p5" name="IBAN_CODE_1" />, please confirm.
+                Ticket 48213. Requester: <Tok at="p1" name="PERSON_1" />, contact <Tok at="p2" name="EMAIL_ADDRESS_1" />, phone <Tok at="p3" name="PHONE_NUMBER_1" />. Refund to IBAN <Tok at="p5" name="IBAN_CODE_1" />, please confirm.
               </div>
               <div className="cell" style={{ "--o": 7 }}>
                 <span className="what">Reply, restored for you</span>
@@ -134,9 +134,9 @@ export default function Landing({ css, diagram, rain, shot }) {
       <main id="main">
         <section className="scene wrap" aria-labelledby="problem-h">
           <h2 id="problem-h">A prompt carries more <span>than the question.</span></h2>
-          <p className="sub">Support tickets, forms and notes put names, addresses and account numbers into the text an application sends to a model. This synthetic ticket has five values the gateway picks up.</p>
-          <p className="raw reveal">Ticket 48213. Requester: <Raw type="PERSON">Oliver Thornbury</Raw>, contact <Raw type="EMAIL_ADDRESS">oliver.thornbury@example.org</Raw>, phone <Raw type="PHONE_NUMBER">+44 20 7946 0958</Raw>. Refund to <Raw type="ORGANIZATION">IBAN</Raw> <Raw type="IBAN_CODE">GB82 WEST 1234 5698 7654 32</Raw>, please confirm.</p>
-          <p className="sub">The word “IBAN” was marked as an organisation. Detection is not perfect in either direction, and this page shows it as it is.</p>
+          <p className="sub">Support tickets, forms and notes put names, addresses and account numbers into the text an application sends to a model. This synthetic ticket has four values the gateway picks up.</p>
+          <p className="raw reveal">Ticket 48213. Requester: <Raw type="PERSON">Oliver Thornbury</Raw>, contact <Raw type="EMAIL_ADDRESS">oliver.thornbury@example.org</Raw>, phone <Raw type="PHONE_NUMBER">+44 20 7946 0958</Raw>. Refund to IBAN <Raw type="IBAN_CODE">GB82 WEST 1234 5698 7654 32</Raw>, please confirm.</p>
+          <p className="sub">All four are found in this text. One short example says nothing about accuracy: on other synthetic data some values get through, and some ordinary words are masked.</p>
         </section>
 
         <section className="scene wrap story" id="how" aria-labelledby="how-h">
@@ -177,7 +177,7 @@ export default function Landing({ css, diagram, rain, shot }) {
               <h3>The model sees placeholders</h3>
               <p>Masked values are replaced before anything is forwarded. The map that links them back is held in memory for this request only.</p>
               <div className="sheet">
-                <pre tabIndex={0}>Ticket 48213. Requester: <K>{"<PERSON_1_33081424fe5c>"}</K>, contact <K>{"<EMAIL_ADDRESS_1_33081424fe5c>"}</K>, phone <K>{"<PHONE_NUMBER_1_33081424fe5c>"}</K>. Refund to <K>{"<ORGANIZATION_1_33081424fe5c>"}</K> <K>{"<IBAN_CODE_1_33081424fe5c>"}</K>, please confirm.</pre>
+                <pre tabIndex={0}>Ticket 48213. Requester: <K>{"<PERSON_1_33081424fe5c>"}</K>, contact <K>{"<EMAIL_ADDRESS_1_33081424fe5c>"}</K>, phone <K>{"<PHONE_NUMBER_1_33081424fe5c>"}</K>. Refund to IBAN <K>{"<IBAN_CODE_1_33081424fe5c>"}</K>, please confirm.</pre>
               </div>
             </article>
             <article className="moment reveal" id="m-restore">
@@ -210,12 +210,21 @@ export default function Landing({ css, diagram, rain, shot }) {
         <section className="scene wrap split" id="developers" aria-labelledby="dev-h">
           <div>
             <h2 id="dev-h">Change the address <span>your application calls.</span></h2>
-            <p className="sub">One OpenAI-style chat route, non-streaming in this version. Any path that is not documented returns 404 and is never forwarded.</p>
+            <p className="sub">One OpenAI-style chat route, non-streaming in this version. Or call the privacy API to detect, redact or check text with no model call. Any path that is not documented returns 404 and is never forwarded.</p>
             <div className="actions"><a className="btn" href="index.html#/integrate">Integration guide</a></div>
           </div>
           <div className="sheet reveal">
             <pre tabIndex={0}><K>curl</K>{" -sS http://127.0.0.1:8080/v1/chat/completions \\\n  -H "}<S>{"\"Authorization: Bearer $GDS_CLIENT_API_KEY\""}</S>{" \\\n  -H "}<S>{"\"Content-Type: application/json\""}</S>{" \\\n  -d "}<S>{"'{\"model\":\"gds-mock\",\"messages\":[{\"role\":\"user\",\n    \"content\":\"Hallo, ich bin Anna Schmidt. IBAN DE89 3704 0044 0532 0130 00.\"}]}'"}</S></pre>
             <div className="cap">cURL against the offline mock provider. The values are synthetic.</div>
+          </div>
+        </section>
+
+        <section className="scene wrap" id="engineering" aria-labelledby="eng-h">
+          <h2 id="eng-h">Privacy checks <span>in your engineering workflow.</span></h2>
+          <div className="notes">
+            <div><h3>Privacy API and clients</h3><p>Detect, redact and check routes, with a Python client and a TypeScript client in the repository. Neither is published to a package registry. Redaction cannot be reversed.</p></div>
+            <div><h3>Engine comparison</h3><p>Score the detection engines and plain Microsoft Presidio on the same synthetic documents, including what each one leaks and over-redacts.</p></div>
+            <div><h3>Policy quality gate</h3><p>Check a policy against acceptance criteria in the console or in CI. A gate that cannot be evaluated never passes.</p></div>
           </div>
         </section>
 
