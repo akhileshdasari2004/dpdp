@@ -57,6 +57,15 @@ CREATE TABLE IF NOT EXISTS audit_events (
     error_code TEXT
 );
 CREATE INDEX IF NOT EXISTS audit_ts ON audit_events (ts_utc);
+CREATE TABLE IF NOT EXISTS eval_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts_utc TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL,
+    dataset_name TEXT NOT NULL,
+    dataset_sha256 TEXT NOT NULL,
+    report_json TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS eval_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts_utc TEXT NOT NULL,
@@ -166,6 +175,40 @@ class Store:
             ).fetchall()
         return [_decode_audit(dict(r)) for r in rows]
 
+    # metrics ----------------------------------------------------------------
+    def metric_aggregates(self, bucket_bounds_ms: tuple[float, ...]) -> dict[str, Any]:
+        """Counts and timings over the audit table, aggregated inside SQLite. Reads metadata columns only."""
+        with self._lock:
+            conn = self._conn
+            routes = [dict(r) for r in conn.execute(
+                "SELECT route, status, error_code, COUNT(*) AS count FROM audit_events"
+                " GROUP BY route, status, error_code ORDER BY route, status")]
+            entities = {r["key"]: int(r["total"]) for r in conn.execute(
+                "SELECT j.key AS key, SUM(j.value) AS total FROM audit_events, json_each(audit_events.entity_counts) j"
+                " WHERE audit_events.entity_counts IS NOT NULL GROUP BY j.key")}
+            decisions = {r["decision"]: r["count"] for r in conn.execute(
+                "SELECT CASE WHEN json_extract(action_counts, '$.block') > 0 THEN 'block'"
+                " WHEN json_extract(action_counts, '$.mask') > 0 THEN 'mask' ELSE 'allow' END AS decision,"
+                " COUNT(*) AS count FROM audit_events WHERE action_counts IS NOT NULL GROUP BY decision")}
+            count, total = conn.execute(
+                "SELECT COUNT(latency_ms), COALESCE(SUM(latency_ms), 0) FROM audit_events").fetchone()
+            buckets = [conn.execute(
+                "SELECT COUNT(*) FROM audit_events WHERE latency_ms <= ?", (bound,)).fetchone()[0]
+                for bound in bucket_bounds_ms]
+            quantiles = []
+            for share in (0.5, 0.95):
+                row = conn.execute(
+                    "SELECT latency_ms FROM audit_events WHERE latency_ms IS NOT NULL ORDER BY latency_ms"
+                    " LIMIT 1 OFFSET ?", (round(share * (count - 1)) if count else 0,)).fetchone()
+                quantiles.append(round(row[0], 3) if row else None)
+        return {"routes": routes, "entities": entities, "decisions": decisions, "latency_count": count,
+                "latency_sum_ms": round(total, 3), "bucket_counts": buckets,
+                "p50_ms": quantiles[0], "p95_ms": quantiles[1]}
+
+    def ready(self) -> bool:
+        with self._lock:
+            return self._conn.execute("SELECT 1").fetchone()[0] == 1
+
     # evaluation -------------------------------------------------------------
     def save_eval_run(self, **fields: Any) -> int:
         with self._lock:
@@ -184,6 +227,38 @@ class Store:
             )
             self._conn.commit()
             return int(cur.lastrowid)
+
+    # comparison and gate reports: metrics, hashes and configuration only --------
+    def save_report(self, ts_utc: str, kind: str, status: str, dataset_name: str, dataset_sha256: str,
+                    report: dict[str, Any]) -> int:
+        with self._lock:
+            cur = self._conn.execute(
+                "INSERT INTO eval_reports (ts_utc, kind, status, dataset_name, dataset_sha256, report_json)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (ts_utc, kind, status, dataset_name, dataset_sha256, json.dumps(report)),
+            )
+            self._conn.commit()
+            return int(cur.lastrowid)
+
+    def list_reports(self, limit: int = 30) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, ts_utc, kind, status, dataset_name, dataset_sha256 FROM eval_reports"
+                " ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_report(self, report_id: int) -> dict[str, Any] | None:
+        if not 0 < report_id < 2**62:
+            return None
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT id, ts_utc, kind, status, dataset_name, dataset_sha256, report_json FROM eval_reports"
+                " WHERE id = ?", (report_id,)).fetchone()
+        if row is None:
+            return None
+        item = dict(row)
+        item["report"] = json.loads(item.pop("report_json"))
+        return item
 
     def list_eval_runs(self, limit: int = 20) -> list[dict[str, Any]]:
         with self._lock:

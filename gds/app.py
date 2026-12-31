@@ -12,7 +12,7 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -22,9 +22,12 @@ from gds.ratelimit import TokenBucketLimiter
 from gds.demo import RunLimiter, is_demo_path_allowed, scenario_by_id, SCENARIOS
 from gds.detection import Detector
 from gds.evaluation import run_evaluation
+from gds.evaluation_api import build_router as build_evaluation_router
 from gds.evidence import build_evidence, render_markdown, save_evidence
 from gds.gateway import Gateway, GatewayError, utc_now
+from gds.metrics import render_prometheus, summarise
 from gds.policy import parse_policy_yaml
+from gds.privacy_api import BatchInput, PrivacyService, RedactInput, TextInput, build_router
 from gds.providers import ChatMessageIn, MockProvider, OllamaProvider
 from gds.store import Store
 
@@ -125,7 +128,11 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
     @app.exception_handler(GatewayError)
     async def _gateway_error(_: Request, exc: GatewayError) -> JSONResponse:
         # Request id lets a caller correlate a refused request with its audit row. It is never input text.
-        headers = {"X-GDS-Request-Id": str(exc.detail["request_id"])} if "request_id" in exc.detail else None
+        headers = {}
+        if "request_id" in exc.detail:
+            headers["X-GDS-Request-Id"] = str(exc.detail["request_id"])
+        if "retry_after_s" in exc.detail:
+            headers["Retry-After"] = str(exc.detail["retry_after_s"])
         return JSONResponse(
             status_code=exc.status, content={"error": {"code": exc.code, **exc.detail}}, headers=headers
         )
@@ -133,7 +140,10 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
         # Do not echo input values: pydantic errors include them by default.
-        fields = [".".join(str(part) for part in err["loc"]) for err in exc.errors()]
+        # An unknown key is the caller's own text (it could be a value), so it is not repeated either.
+        fields = [".".join(str(part) for part in (err["loc"][:-1] + ("unknown_field",)
+                                                  if err["type"] == "extra_forbidden" else err["loc"]))
+                  for err in exc.errors()]
         return JSONResponse(
             status_code=400, content={"error": {"code": "invalid_request", "fields": fields}}
         )
@@ -229,6 +239,21 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/ready")
+    async def ready() -> JSONResponse:
+        # Ready means a request could be served: the stored policy parses and the audit store answers.
+        try:
+            gateway.current_policy()
+            ok = store.ready()
+        except Exception:
+            ok = False
+        return JSONResponse(status_code=200 if ok else 503, content={"status": "ready" if ok else "not_ready"})
+
+    # standalone privacy API (no provider call). Registered before the /v1 catch-all. -----
+    privacy = PrivacyService(gateway, settings)
+    app.state.privacy = privacy
+    app.include_router(build_router(privacy, client_dependency))
 
     # OpenAI-compatible surface --------------------------------------------------------
     @app.get("/v1/models", dependencies=[Depends(client_dependency("/v1/models"))])
@@ -332,6 +357,54 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
             "restored_reply": result.body["choices"][0]["message"]["content"],
         }
 
+    # admin: standalone API from the console, and policy validation ------------------------
+    def console_response(operation: str, body: TextInput) -> dict:
+        # The console holds the admin key only. Same service and response shape as the /v1/privacy routes.
+        out = privacy.respond(operation, "/admin/playground/privacy", body)
+        out["policy"] = out["policy"].model_dump()
+        if "entities" in out:
+            out["entities"] = [entity.model_dump() for entity in out["entities"]]
+        return out
+
+    @app.post("/admin/playground/privacy/detect",
+              dependencies=[Depends(require_admin_for("/admin/playground/privacy"))])
+    async def playground_privacy_detect(body: TextInput) -> dict:
+        return console_response("detect", body)
+
+    @app.post("/admin/playground/privacy/redact",
+              dependencies=[Depends(require_admin_for("/admin/playground/privacy"))])
+    async def playground_privacy_redact(body: RedactInput) -> dict:
+        return console_response("redact", body)
+
+    @app.post("/admin/playground/privacy/check",
+              dependencies=[Depends(require_admin_for("/admin/playground/privacy"))])
+    async def playground_privacy_check(body: TextInput) -> dict:
+        return console_response("check", body)
+
+    @app.post("/admin/playground/privacy/batch",
+              dependencies=[Depends(require_admin_for("/admin/playground/privacy"))])
+    async def playground_privacy_batch(body: BatchInput) -> dict:
+        return privacy.respond_batch("/admin/playground/privacy", body).model_dump(exclude_unset=True)
+
+    @app.post("/admin/policy/validate", dependencies=[Depends(require_admin_for("/admin/policy/validate"))])
+    async def validate_policy(body: PolicyUpdate) -> dict:
+        try:
+            policy, sha = parse_policy_yaml(body.yaml)
+        except Exception as exc:  # generic message: YAML errors can echo policy text
+            raise GatewayError(422, "policy_invalid", {"reason": type(exc).__name__}) from None
+        return {"valid": True, "sha256": sha, "policy": policy.model_dump()}
+
+    # admin: metrics (metadata only) --------------------------------------------------------
+    @app.get("/admin/metrics", dependencies=[Depends(require_admin_for("/admin/metrics"))])
+    async def metrics() -> PlainTextResponse:
+        _, version = gateway.current_policy()
+        return PlainTextResponse(render_prometheus(summarise(store), version),
+                                 media_type="text/plain; version=0.0.4; charset=utf-8")
+
+    @app.get("/admin/metrics/summary", dependencies=[Depends(require_admin_for("/admin/metrics/summary"))])
+    async def metrics_summary() -> dict:
+        return summarise(store)
+
     # admin: evaluation ----------------------------------------------------------------
     def evaluation_inputs_present() -> bool:
         # The development dataset and its manifest are withheld from the public release.
@@ -364,6 +437,8 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
     @app.get("/admin/evaluation/runs", dependencies=[Depends(require_admin_for("/admin/evaluation/runs"))])
     async def evaluation_runs() -> dict:
         return {"runs": store.list_eval_runs(), "dataset_available": evaluation_inputs_present()}
+
+    app.include_router(build_evaluation_router(gateway, store, settings, require_admin_for))
 
     # admin: evidence and audit -----------------------------------------------------------
     @app.post("/admin/evidence/export", dependencies=[Depends(require_admin_for("/admin/evidence/export"))])

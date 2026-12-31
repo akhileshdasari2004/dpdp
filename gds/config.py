@@ -62,6 +62,16 @@ PROFILES: dict[str, tuple[str, bool]] = {
     "ml": ("policy/policy-strict.yaml", True),
 }
 DEFAULT_PROFILE = "strict"
+# Policies a client of the standalone privacy API may select (GDS_API_POLICIES). Selecting one changes only the
+# answer for the caller's own text; the gateway always enforces the stored policy.
+API_POLICY_NAMES = ("active", "standard", "strict")
+
+
+def parse_api_policies(value: str) -> tuple[str, ...]:
+    names = tuple(item.strip().lower() for item in value.split(",") if item.strip())
+    if not names or any(name not in API_POLICY_NAMES for name in names):
+        raise ConfigError("GDS_API_POLICIES must list one or more of: " + ", ".join(API_POLICY_NAMES))
+    return names
 
 
 @dataclass(frozen=True)
@@ -85,6 +95,7 @@ class Settings:
     ner_model_dir: str | None = None  # optional alternative NER model; off unless set (gds/ner_model.py)
     provider_allowed_hosts: frozenset[str] = frozenset()
     demo_mode: bool = False  # restricted public demonstration; see gds/demo.py
+    api_policies: tuple[str, ...] = API_POLICY_NAMES
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
@@ -127,4 +138,5 @@ class Settings:
             rate_limit_per_minute=int(env.get("GDS_RATE_LIMIT_PER_MINUTE", "120")),
             ner_model_dir=ner_model_dir,
             demo_mode=env.get("GDS_DEMO_MODE", "0") == "1",
+            api_policies=parse_api_policies(env.get("GDS_API_POLICIES", ",".join(API_POLICY_NAMES))),
         )
