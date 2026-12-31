@@ -7,6 +7,11 @@ data
 .env
 *.db
 docs
-eval
+frontend
+sdk
+examples
+reports
+eval/*
+!eval/gates
 tests
 scratchpad
