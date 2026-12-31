@@ -4,11 +4,12 @@ provider-generated identifiers handled by policy. Synthetic values only; provide
 from __future__ import annotations
 
 import asyncio
+import re
 import sqlite3
 from pathlib import Path
 
 from gds.providers import ChatMessageIn, ProviderReply
-from tests.conftest import CLIENT_KEY
+from tests.conftest import CLIENT_KEY, SERVER_REQUEST_ID, without_server_numbers
 
 CARD = "4111 1111 1111 1111"
 NL_BSN = "111222333"
@@ -42,7 +43,12 @@ def _audit_rows(settings) -> list[dict]:
 
 
 def _db_bytes(settings) -> bytes:
-    return Path(settings.db_path).read_bytes()
+    """The database file, with the request ids the server drew blanked (see `without_server_numbers`)."""
+    raw = Path(settings.db_path).read_bytes()
+    for row in _audit_rows(settings):
+        if re.fullmatch(SERVER_REQUEST_ID, row["request_id"]):
+            raw = raw.replace(row["request_id"].encode(), b"#" * 32)
+    return raw
 
 
 # ---- blocked requests: safe request id for correlation ----------------------------------------------
@@ -58,7 +64,7 @@ def test_blocked_request_returns_request_id_that_matches_audit_row(client, clien
 
 def test_blocked_response_and_audit_never_contain_the_card_value(client, client_headers, settings):
     response = _post(client, client_headers, f"Karte {CARD} bitte")
-    assert "4111" not in response.text
+    assert "4111" not in without_server_numbers(response.text)
     raw = _db_bytes(settings)
     assert b"4111" not in raw and b"1111 1111" not in raw
 
@@ -131,7 +137,7 @@ def test_audit_export_holds_no_values_after_mixed_traffic(client, client_headers
     _post(client, client_headers, f"Karte {CARD}")
     client.post("/v1/chat/completions", json={"model": "gds-mock", "messages": [{"role": "user", "content": "x"}],
                                               "stream": True}, headers=client_headers)
-    exported = client.get("/admin/audit", headers=admin_headers).text
+    exported = without_server_numbers(client.get("/admin/audit", headers=admin_headers).text)
     for value in ("DE89", "4111", "111222333"):
         assert value not in exported
         assert value.encode() not in _db_bytes(settings)
