@@ -28,6 +28,7 @@ LIMITATIONS = [
     "The export shows engineering control activity. It does not establish a lawful basis, a processor contract, provider retention, or a completed DPIA.",
     "Audit metadata records counts and outcomes only. Retention, access to the database file, and encryption at rest are the operator's responsibility in this MVP.",
     "Provider locations and safeguards for international transfers are not verified by this software.",
+    "Totals and latency include privacy API calls, which analyse text and forward nothing. Their mask and block actions are decisions returned to the caller, not data withheld from a provider. See the route counts.",
 ]
 
 NOT_A_CERTIFICATION = (
@@ -155,6 +156,7 @@ def render_markdown(evidence: dict[str, Any]) -> str:
         "## 2. Control activity",
         "",
         f"- Requests recorded: {act['requests_recorded']}",
+        f"- Route counts: `{json.dumps(act['route_counts'], sort_keys=True)}`",
         f"- Blocked by policy: {act['blocked_by_policy']}",
         f"- Unsupported route refusals: {act['unsupported_route_refusals']}",
         f"- Streaming refusals: {act['streaming_refusals']}",

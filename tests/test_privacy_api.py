@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from conftest import ADMIN_KEY, CLIENT_KEY
 from gds.app import create_app
+from gds.evidence import build_evidence, render_markdown
 from gds.privacy_api import MAX_BATCH_ITEMS, MAX_TEXT_CHARS
 
 EMAIL = "anna.keller@example.org"
@@ -201,3 +202,11 @@ def test_unknown_keys_and_rate_limit_details(client, client_headers, settings, d
     limited.post("/v1/privacy/check", json={"text": "x"}, headers=client_headers)
     refused = limited.post("/v1/privacy/check", json={"text": "x"}, headers=client_headers)
     assert refused.status_code == 429 and int(refused.headers["Retry-After"]) >= 1
+
+
+def test_evidence_export_separates_privacy_api_calls(client, client_headers, app, settings):
+    client.post("/v1/privacy/check", json={"text": f"Write to {EMAIL}."}, headers=client_headers)
+    evidence = build_evidence(app.state.gateway.store, settings, "2000-01-01", "2100-01-01")
+    markdown = render_markdown(evidence)
+    assert "/v1/privacy/check" in evidence["control_activity"]["route_counts"]
+    assert "Route counts" in markdown and "forward nothing" in markdown and EMAIL not in markdown

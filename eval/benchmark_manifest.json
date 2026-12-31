@@ -1,10 +1,10 @@
 {
-  "revision": 13,
-  "created_utc": "2026-12-31T04:43:02Z",
-  "supersedes": "eval/benchmark_manifest_rev12.json (kept unchanged as historical revision 12; earlier revisions are kept as files)",
-  "revision_reason": "API-first additions under gds/ (standalone privacy API, evaluation harness, gate, CLI, metrics) and two changes to gds/detection.py: a span that is only a field label (IBAN, Card and similar) is no longer reported as an organisation or place, and Presidio's loggers stay at WARNING so request text cannot reach a debug log. No recognizer, policy file or dataset changed. Strict precision on synthetic_v1 changed; recall did not.",
+  "revision": 14,
+  "created_utc": "2026-12-31T04:47:16Z",
+  "supersedes": "eval/benchmark_manifest_rev13.json (kept unchanged as historical revision 13; earlier revisions are kept as files)",
+  "revision_reason": "One change under gds/: the evidence export lists route counts and states that privacy API calls are included in its totals and forward nothing (gds/evidence.py). No detection, policy or masking code and no policy file changed.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "7ff8ddec58c9774fb40d9122cb767064b8cc26e27cfdbbb8dc58f7a69507cadf",
+  "code_sha256": "27e46e051eb4c29cb13000d09ef77a1870182847c49ed520d5cb2e75ccecdb46",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "default_profile": "strict",
   "profiles": {
@@ -79,7 +79,7 @@
     },
     "source_note_revision_11": "The image recorded here was built before revision 11 and does not contain its changes. It has not been rebuilt."
   },
-  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev13_2026-12-31.json",
+  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev14_2026-12-31.json",
   "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
   "benchmarks": {
     "synthetic_v1": {
