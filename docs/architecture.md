@@ -106,7 +106,7 @@ The map is created in a `try/finally` context manager so that it is cleared on e
   - `FR_PHONE`, `DE_PHONE` — pattern plus context words in the target language.
   - `DATE_OF_BIRTH` — context-gated date pattern.
   - `API_KEY_LIKE` — prefix patterns (`sk-`, `AKIA`, `ghp_`, etc.); labelled heuristic.
-- **Normalisation before detection:** NFKC, removal of invisible characters (Unicode category Cf, U+034F, variation selectors), mapping of full-width ASCII to ASCII. Spans are mapped back to original offsets so masking applies to the original text.
+- **Normalisation before detection:** NFKC, removal of invisible characters (Unicode category Cf, U+034F, variation selectors, Hangul fillers), mapping of full-width ASCII to ASCII. Spans are mapped back to original offsets so masking applies to the original text.
 - **Score threshold:** `min_score` from policy (default 0.5).
 - **Recognizer tests:** each custom recognizer has positive, negative and checksum-failure vectors in `tests/recognizers/`. Vectors are synthetic or from public algorithm examples.
 

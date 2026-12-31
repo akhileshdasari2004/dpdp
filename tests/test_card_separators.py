@@ -5,8 +5,11 @@ Synthetic test numbers only. This covers the listed separators; it is not a clai
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
+from gds.recognizers import CARD_LAYOUTS
 from gds.config import REPO_ROOT
 from gds.masking import RequestMap
 from gds.normalise import normalise_with_map, to_original_span
@@ -70,3 +73,33 @@ def test_invisible_characters_no_longer_hide_an_email(detector, strict):
     text = "Mail jane.doe@ex\u00adample.com now"
     found = [(d.entity_type, text[d.start:d.end]) for d, _ in analyse(detector, strict, text, "en")]
     assert ("EMAIL_ADDRESS", "jane.doe@ex\u00adample.com") in found
+
+
+BESIDE_DIGITS = ["{card} 12/27", "2 {card}", "Order 12 {card}", "{card} 123", "12\u2013{card}"]
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr"])
+@pytest.mark.parametrize("separator", [" ", "-", "\u2013", "\u2014", " \u2013 ", "\u00ad"], ids=ascii)
+@pytest.mark.parametrize("around", BESIDE_DIGITS, ids=ascii)
+def test_digits_beside_a_card_do_not_hide_it(detector, strict, around, separator, language):
+    card = separator.join(GROUPS)
+    text = "Ref " + around.format(card=card) + " end"
+    start = text.index(card)
+    cards = [(d.start, d.end) for d, a in analyse(detector, strict, text, language) if d.entity_type == "CREDIT_CARD"]
+    assert any(s <= start and e >= start + len(card) for s, e in cards), cards
+
+
+@pytest.mark.parametrize("mark", ["\U000e0100", "\u180b", "\u3164"], ids=ascii)
+def test_other_invisible_marks_do_not_hide_a_card(detector, strict, mark):
+    text = "Card " + mark.join(GROUPS) + " thanks"
+    assert [d for d, _ in analyse(detector, strict, text, "en") if d.entity_type == "CREDIT_CARD"]
+
+
+def test_the_layout_patterns_do_not_try_years_or_dates():
+    text = "Years 2019 2020 2021 2022 2023 2024 2025 2026 2027 2028, dates 2026-01-02 2027-03-04."
+    assert not [m for pattern in CARD_LAYOUTS for m in re.finditer(pattern, text)]
+
+
+@pytest.mark.parametrize("text", ["4111111111111111 12/27", "2 4111111111111111", "Order 12 5555555555554444 3"])
+def test_digits_beside_an_unsplit_card_do_not_hide_it(detector, strict, text):
+    assert [d for d, _ in analyse(detector, strict, text, "en") if d.entity_type == "CREDIT_CARD"]

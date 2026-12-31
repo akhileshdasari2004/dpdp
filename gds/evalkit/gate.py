@@ -14,6 +14,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from gds.evalkit import fixture
+from gds.policy import reject_duplicate_keys
 
 
 class GateError(ValueError):
@@ -56,6 +57,7 @@ class Criteria(BaseModel):
 
 def parse_criteria(text: str) -> Criteria:
     try:
+        reject_duplicate_keys(text)
         data = yaml.safe_load(text)
         if not isinstance(data, dict):
             raise GateError("criteria must be a YAML mapping")

@@ -10,8 +10,12 @@ import unicodedata
 
 # Invisible characters that can split a value without changing how it looks. Every format character (Unicode
 # category Cf: zero-width space and joiners, soft hyphen, direction marks and isolates, invisible operators) is
-# dropped before detection, as are the combining grapheme joiner and the variation selectors.
-INVISIBLE_MARKS = frozenset({"\u034f", *(chr(code) for code in range(0xFE00, 0xFE10))})
+# dropped before detection, as are the combining grapheme joiner, the variation selectors and the Hangul fillers.
+INVISIBLE_MARKS = frozenset(
+    {"\u034f", "\u115f", "\u1160", "\u180b", "\u180c", "\u180d", "\u180f", "\u3164", "\uffa0"}
+    | {chr(code) for code in range(0xFE00, 0xFE10)}
+    | {chr(code) for code in range(0xE0100, 0xE01F0)}
+)
 
 
 def _is_invisible(char: str) -> bool:

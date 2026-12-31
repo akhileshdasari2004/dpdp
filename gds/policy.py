@@ -7,12 +7,20 @@ from dataclasses import dataclass, field
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
 from gds.detection import ENTITIES, UNVALIDATED_NUMBER, UNVALIDATED_PHONE, Detection
 
 Action = Literal["allow", "mask", "block"]
-Score = Annotated[float, Field(ge=0.0, le=1.0, allow_inf_nan=False)]
+
+
+def _not_a_boolean(value: object) -> object:
+    if isinstance(value, bool):  # YAML reads `yes` as true, which would become a score of 1.0
+        raise ValueError("a score is a number, not true or false")
+    return value
+
+
+Score = Annotated[float, BeforeValidator(_not_a_boolean), Field(ge=0.0, le=1.0, allow_inf_nan=False)]
 # Every type a policy may name: what the detector can report, and nothing else.
 SUPPORTED_ENTITY_TYPES = frozenset({*ENTITIES, UNVALIDATED_NUMBER, UNVALIDATED_PHONE})
 
@@ -45,6 +53,13 @@ class Policy(BaseModel):
     # masked as UNVALIDATED_NUMBER and UNVALIDATED_PHONE. Strict profile only; they are never blocked.
     uncertain_detections: bool = False
 
+    @field_validator("allow_list")
+    @classmethod
+    def _encodable(cls, items: list[str]) -> list[str]:
+        for item in items:
+            item.encode("utf-8")  # an unpaired surrogate would break every later response that shows the policy
+        return items
+
     def action_for(self, entity_type: str) -> Action:
         return self.entities.get(entity_type, self.default_action)
 
@@ -52,7 +67,7 @@ class Policy(BaseModel):
         return frozenset(item.strip().lower() for item in self.allow_list if item.strip())
 
 
-def _reject_duplicate_keys(text: str) -> None:
+def reject_duplicate_keys(text: str) -> None:
     """Walk the node tree (nothing is constructed) and refuse a mapping that states one key twice."""
     pending, seen = [yaml.compose(text, Loader=yaml.SafeLoader)], set()
     while pending:
@@ -71,7 +86,7 @@ def _reject_duplicate_keys(text: str) -> None:
 
 def parse_policy_yaml(text: str) -> tuple[Policy, str]:
     """Parse YAML with safe_load only. Returns the policy and the SHA-256 of the exact text."""
-    _reject_duplicate_keys(text)
+    reject_duplicate_keys(text)
     data = yaml.safe_load(text)
     if not isinstance(data, dict):
         raise ValueError("policy must be a YAML mapping")

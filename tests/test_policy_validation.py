@@ -6,6 +6,7 @@ import pytest
 
 from gds.cli import main
 from gds.config import REPO_ROOT
+from gds.evalkit.gate import GateError, parse_criteria
 from gds.policy import SUPPORTED_ENTITY_TYPES, parse_policy_yaml
 
 BASE = "mode: enforce\ndefault_action: mask\n"
@@ -19,6 +20,9 @@ REJECTED = {
     "threshold not a number": BASE + "entity_min_scores: {EMAIL_ADDRESS: .nan}\n",
     "min_score above one": BASE + "min_score: 5\n",
     "min_score not a number": BASE + "min_score: .nan\n",
+    "min_score boolean": BASE + "min_score: yes\n",
+    "threshold boolean": BASE + "entity_min_scores: {EMAIL_ADDRESS: true}\n",
+    "unpaired surrogate": BASE + 'allow_list: ["\\ud800"]\n',
     "unsupported action": BASE + "entities: {CREDIT_CARD: redact}\n",
     "unsupported default": "default_action: deny\n",
     "unsupported mode": "mode: off\n",
@@ -82,3 +86,8 @@ def test_a_stored_policy_that_is_now_invalid_stops_traffic(client, app, admin_he
     good = (REPO_ROOT / "policy" / "policy.yaml").read_text(encoding="utf-8")
     assert client.put("/admin/policy", headers=admin_headers, json={"yaml": good}).status_code == 200
     assert client.post("/v1/chat/completions", headers=client_headers, json=body).status_code == 200
+
+
+def test_criteria_with_a_repeated_key_are_refused():
+    with pytest.raises(GateError):
+        parse_criteria("overall: {max_any_leakage: 0.1}\noverall: {min_recall: 0.5}\n")

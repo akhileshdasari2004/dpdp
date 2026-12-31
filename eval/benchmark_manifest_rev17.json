@@ -1,0 +1,265 @@
+{
+  "revision": 17,
+  "created_utc": "2026-12-31T05:55:17Z",
+  "supersedes": "eval/benchmark_manifest_rev16.json (kept unchanged as historical revision 16; earlier revisions are kept as files)",
+  "revision_reason": "Detection core changed: invisible format characters are removed before detection (gds/normalise.py) and Unicode dashes and spaced card layouts are accepted between card digits (gds/recognizers.py). Policy validation rejects unknown entity types, repeated keys and out-of-range scores (gds/policy.py, gds/cli.py, gds/app.py). No policy file changed.",
+  "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
+  "code_sha256": "acd47ebe9a773901f2fef6178f43c130e447317dbbdfbe8164ae06cca73392fd",
+  "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
+  "default_profile": "strict",
+  "profiles": {
+    "strict": {
+      "status": "default (GDS_PROFILE unset or strict)",
+      "policy_file": "policy/policy-strict.yaml",
+      "policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+      "optional_model": "not used"
+    },
+    "standard": {
+      "status": "compatibility option (GDS_PROFILE=standard)",
+      "policy_file": "policy/policy.yaml",
+      "policy_sha256": "01c0340f31095f3d4c77025ba4e1f693c8c11ceb557ae70ef0e0acc99c86e45d",
+      "optional_model": "not used"
+    },
+    "ml": {
+      "status": "optional (GDS_PROFILE=ml; requires GDS_NER_MODEL_DIR)",
+      "policy_file": "policy/policy-strict.yaml",
+      "policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+      "optional_model": {
+        "name": "Davlan/distilbert-base-multilingual-cased-ner-hrl",
+        "hub_commit": "d421f57d5b1d36b375408588669e9340f9b11a89",
+        "weights_sha256": "c702d2d069b66236f57552155c90b50b0b89a7762190b423ded3910ef953ac29",
+        "licence": "AFL-3.0; training-data terms unresolved (T-79)",
+        "needs": "torch, transformers (not in the preferred stack)"
+      }
+    }
+  },
+  "policy_file": "policy/policy.yaml",
+  "policy_sha256": "01c0340f31095f3d4c77025ba4e1f693c8c11ceb557ae70ef0e0acc99c86e45d",
+  "policy_sha256_note": "standard profile; eval/reproduce.py uses this file by default (--profile standard)",
+  "strict_policy_file": "policy/policy-strict.yaml",
+  "strict_policy_sha256": "80f962f0efc35c688a116d10373edc04a26bb0ca1ca9bfce0895d8caad03c9a5",
+  "previous_policy_sha256": {
+    "policy/policy.yaml": "f139f014a73444af4c626cfc4f4f4ab8f2094100b5f3eb17c3c45beebb54b5d2",
+    "policy/policy-strict.yaml": "1dc666b8785bf15d962b14ffbde45009ff9864ad9950474bbc1cc284aa695927"
+  },
+  "project_version": "0.1.0",
+  "python": "3.12.13",
+  "dependency_versions": {
+    "presidio-analyzer": "2.2.366",
+    "presidio-anonymizer": "2.2.366",
+    "spacy": "3.8.21",
+    "en_core_web_md": "3.8.0",
+    "de_core_news_md": "3.8.0",
+    "fr_core_news_md": "3.8.0",
+    "fastapi": "0.168.4",
+    "pydantic": "2.14.4",
+    "starlette": "1.11.2",
+    "uvicorn": "0.58.0",
+    "pyyaml": "6.0.5",
+    "httpx": "0.29.0",
+    "phonenumbers": "9.0.46",
+    "numpy": "2.4.6",
+    "pytest": "9.2.0"
+  },
+  "dependency_versions_recorded_by": "eval/reproduce.py (importlib.metadata) in each output record",
+  "container_dependencies": {
+    "image": "gds-shield:v4.0.0-rc.2",
+    "image_id": "sha256:514eeb6314abd4441242b7fe15efd2ef4719993e1518089a8a2cca3768b5beb0",
+    "build_record": "docs/evidence/rc2/build-summary.txt",
+    "source_tree_record": "docs/evidence/rc2/image-tree.txt (tree ids of the paths the Dockerfile copies)",
+    "install": "requirements.lock.txt (67 runtime pins) installed with --no-deps; the runtime lock has no model URL lines, so nothing is filtered; pip check run after install",
+    "pins_installed": 67,
+    "pip_freeze": "docs/evidence/rc2/container/pip-freeze-rc2.txt (67 pins plus the project package)",
+    "pip_check": "docs/evidence/rc2/container/pip-check-rc2.txt",
+    "models_in_image": "none",
+    "previous_image": {
+      "image": "gds-shield:v4.0.0-rc.1",
+      "image_id": "sha256:a45e407c9231b50cc9d8cfe51ced2d7a93ecb955dc4e82a3731a02c65d33948c",
+      "install": "requirements.lock.txt of rc.1: 70 pins including pytest, with the three model URL lines filtered out; historical, kept"
+    },
+    "source_note_revision_11": "The image recorded here was built before revision 11 and does not contain its changes. It has not been rebuilt."
+  },
+  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev17_2026-12-31.json",
+  "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
+  "benchmarks": {
+    "synthetic_v1": {
+      "status": "development; tuned on; not an independent accuracy claim",
+      "dataset": "eval/datasets/synthetic_v1.jsonl",
+      "dataset_manifest": "eval/datasets/MANIFEST.json",
+      "dataset_sha256": "5017bdb18be4e10aa00b38e528fa0b37a9029a57b83f5e0da2172a48a876d5e8",
+      "generator": "eval/generate.py --seed 20261222",
+      "note_rev8": "eval/datasets/synthetic_v1.jsonl is not in the release tree; reproduction is not runnable here (publication review pending)"
+    }
+  },
+  "external_holdout_v5": {
+    "protocol": "docs/holdout-v5-protocol.md",
+    "dataset_file": "openpii_holdout_v5.jsonl (stored outside the repository)",
+    "dataset_sha256": "92de38affe5826ee523d927a08bc827c42e310c3c32c2af094987cc2c62d9ff7",
+    "evidence": "docs/evidence/v5/",
+    "reproduction": "docs/evidence/v5/reproduction-2026-12-28/",
+    "status": "used. Measured once, reproduced once more, and used to choose the default profile. It is not a clean holdout for any future claim."
+  },
+  "historical_records": {
+    "synthetic_v1_phase31_exact_f1_0.912": {
+      "status": "reproduced numerically only with an empty allow list (see docs/benchmark-reproducibility.md). Original command and policy file not recorded; provenance unverified.",
+      "reproduce": "eval/reproduce.py --benchmark synthetic_v1 --allow-list empty"
+    },
+    "synthetic_v1_current_exact_f1_0.9206": {
+      "status": "reproduced under the enforced policy with code revision 1 and 2; not reproduced by revision 3 code (see synthetic_v1_phase6_rev3)",
+      "reproduce": "eval/reproduce.py --benchmark synthetic_v1"
+    }
+  },
+  "unverified_by_this_manifest": [
+    "challenge_v1 and challenge_v1_1 (frozen, separate manifests; run with eval/run_challenge.py)",
+    "fresh_v3, heldout_v1, heldout_v2 (separate manifests; run with eval/run_heldout.py)",
+    "reviewer harness (named gds_reviewer_smoke.py and gds_reviewer_baseline.json in docs/acceptance-report-v2.md): no file in the repository history, the working tree or Spotlight",
+    "reviewer harness: no files were supplied for v4.0.0-rc.1; no commit on any branch contains a file with 'reviewer' in its path, so the criterion stays unverified",
+    "container tests for v4.0.0-rc.1 ran on arm64 under Colima only; amd64 and Linux were not tested",
+    "the ML profile was measured in an environment outside the release lock file (torch 2.16.0, transformers 4.57.6 from requirements-optional-ner.txt)",
+    "The container image was built and checked on arm64 under Colima only. No amd64 or Linux host was tested.",
+    "The independent reviewer harness has not been supplied or run. The reviewer criterion is unverified.",
+    "The owner's right to license the project's own code under Apache-2.0 is not verified by this manifest.",
+    "No container image has been built or checked for revision 11."
+  ],
+  "strict_policy_note": "policy/policy-strict.yaml",
+  "detection_core_sha256": "1ca36a0526aac074766f252dfa4544e29299f2eae4122dc10fa8dc8cd00e6305",
+  "detection_core_files": [
+    "gds/detection.py",
+    "gds/recognizers.py",
+    "gds/ner_model.py",
+    "gds/policy.py",
+    "gds/normalise.py"
+  ],
+  "detection_core_sha256_revision_6": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_sha256_revision_7": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_unchanged_in_revision_8": true,
+  "detection_core_method": "sha256 over each listed file: the path as listed, then the file bytes, in list order (verified against the revision 7 value)",
+  "release_candidate": {
+    "version": "v4.0.0-rc.2",
+    "package_version": "0.1.0 (unchanged, so the code hash stays at revision 8)",
+    "branch": "release-candidate-v4-rc2",
+    "tag": "v4.0.0-rc.2 (annotated; points at the release commit, see the release notes)",
+    "release_notes": "docs/release-notes-v4.0.0-rc.2.md",
+    "previous_candidate": "v4.0.0-rc.1 (tag not moved; its image and notes are unchanged)"
+  },
+  "external_holdout_v6": {
+    "protocol": "docs/holdout-v6-protocol.md",
+    "results": "docs/holdout-v6-results.md",
+    "dataset_file": "openpii_holdout_v6.jsonl (stored outside the repository)",
+    "dataset_revision": "ecfdc547f4a0955600cfe6ab98ba2a162207fcc0",
+    "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+    "acquisition_manifest": "docs/evidence/v6/acquisition_manifest_holdout_v6.json",
+    "seed": 20310101,
+    "offsets": {
+      "de": 140000000,
+      "en": 240000000,
+      "fr": 445000000
+    },
+    "documents": 600,
+    "overlap_with_earlier_files": {
+      "openpii_dev.jsonl": 0,
+      "openpii_eval.jsonl": 0,
+      "openpii_final.jsonl": 0,
+      "openpii_holdout_v4.jsonl": 0,
+      "openpii_holdout_v5.jsonl": 0,
+      "discarded_openpii_holdout_v4_offsets_335M_525M.jsonl": 0
+    },
+    "clean_texts": "the 120 template texts from eval/external/negatives.py (same set as v4 and v5; not drawn from the dataset)",
+    "environment": "docs/evidence/v6/holdout_v6/environment.txt",
+    "pre_declared_criteria": {
+      "C1": "pass",
+      "C2": "pass",
+      "C3": "pass",
+      "C4": "pass"
+    },
+    "measured_once": true,
+    "configurations": {
+      "gds": {
+        "profile": "standard (compatibility option)",
+        "result_file": "docs/evidence/v6/holdout_v6/gds.json",
+        "negatives_file": "docs/evidence/v6/holdout_v6/negatives-gds.json",
+        "exact_precision": 0.5332,
+        "exact_recall": 0.5572,
+        "exact_f1": 0.545,
+        "whole_value_leakage": 0.3226,
+        "gold_supported_spans": 1773,
+        "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+        "negatives_flagged_of_120": null,
+        "negatives_blocked": null
+      },
+      "gds_strict": {
+        "profile": "strict (default)",
+        "result_file": "docs/evidence/v6/holdout_v6/gds_strict.json",
+        "negatives_file": "docs/evidence/v6/holdout_v6/negatives-gds_strict.json",
+        "exact_precision": 0.4734,
+        "exact_recall": 0.5572,
+        "exact_f1": 0.5119,
+        "whole_value_leakage": 0.2324,
+        "gold_supported_spans": 1773,
+        "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+        "negatives_flagged_of_120": null,
+        "negatives_blocked": null
+      },
+      "product_union": {
+        "profile": "ML with standard policy",
+        "result_file": "docs/evidence/v6/holdout_v6/product_union.json",
+        "negatives_file": "docs/evidence/v6/holdout_v6/negatives-product_union.json",
+        "exact_precision": 0.526,
+        "exact_recall": 0.6435,
+        "exact_f1": 0.5789,
+        "whole_value_leakage": 0.2267,
+        "gold_supported_spans": 1773,
+        "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+        "negatives_flagged_of_120": null,
+        "negatives_blocked": null
+      },
+      "product_union_strict": {
+        "profile": "ML with strict policy (enhanced)",
+        "result_file": "docs/evidence/v6/holdout_v6/product_union_strict.json",
+        "negatives_file": "docs/evidence/v6/holdout_v6/negatives-product_union_strict.json",
+        "exact_precision": 0.4748,
+        "exact_recall": 0.6435,
+        "exact_f1": 0.5465,
+        "whole_value_leakage": 0.1365,
+        "gold_supported_spans": 1773,
+        "dataset_sha256": "ae1a50aecba8ffc7b6e1975df9af6db8c2919fec6d247364103c358ffa37fcad",
+        "negatives_flagged_of_120": null,
+        "negatives_blocked": null
+      }
+    },
+    "commands": [
+      "python eval/external/openpii_acquire.py <data-dir> --holdout-v6",
+      "PYTHONPATH=<repo> GDS_NER_MODEL_DIR=<model-dir> python eval/external/run_external.py <data-dir> <gds|gds_strict|product_union|product_union_strict> holdout_v6 <out.json>",
+      "python eval/external/run_negatives.py <data-dir>/negatives.jsonl <system> <out.json>"
+    ]
+  },
+  "dependency_locks": {
+    "requirements.lock.txt": {
+      "purpose": "runtime; the container image",
+      "pins": 67,
+      "sha256": "cbc41d6bbeeceebdc2d9523537c2522ac75a22113bba1911e90722cf01e86f01"
+    },
+    "requirements-dev.lock.txt": {
+      "purpose": "development, tests and CI tools (includes every runtime pin at the same version)",
+      "pins": 88,
+      "sha256": "4a7946f22519be4de659eae47bc3dd2c8307a93ca8fb449ff6d158c32029833b"
+    },
+    "requirements-models.lock.txt": {
+      "purpose": "spaCy models by release URL and SHA-256; not in the image",
+      "entries": 3,
+      "sha256": "819f44ae5e7d5c90c8290ba2e6d7da9ee93ea52d6fd46e8f4805363457f5390f"
+    },
+    "requirements-dev.in": {
+      "purpose": "input for requirements-dev.lock.txt",
+      "sha256": "4dc190ba745f87b128bbc6e61baf36859c0712fa0b9440a52663936f472d9474"
+    },
+    "regeneration": "see the header of each lock file"
+  },
+  "licence": {
+    "project": "Apache-2.0 (owner decision D2, 2026-12-28); LICENSE compared byte for byte with apache.org",
+    "table_script": "eval/licence_table.py",
+    "records": "docs/evidence/rc2/locks/licence-runtime.md, docs/evidence/rc2/locks/licence-models.md"
+  },
+  "detection_core_sha256_revision_10": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_sha256_revision_16": "7b337753d1d222533f55f180ed58196301944eb8e8ad65ce9100991ab91b234a"
+}
