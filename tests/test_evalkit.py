@@ -9,7 +9,7 @@ import pytest
 from gds.cli import main
 from gds.config import REPO_ROOT
 from gds.evalkit import fixture
-from gds.evalkit.engines import Finding
+from gds.evalkit.engines import Finding, build_engine
 from gds.evalkit.gate import GateError, evaluate_gate, parse_criteria
 from gds.evalkit.runner import load_dataset
 from gds.evalkit.scoring import Scorer
@@ -131,3 +131,26 @@ def test_admin_gate_tests_a_draft_policy_and_reads_no_arbitrary_file(client, adm
         response = client.post("/admin/policy/gate", json={"criteria_yaml": criteria}, headers=admin_headers)
         assert response.status_code == 422 and response.json()["error"]["code"] == "criteria_invalid"
     assert client.get("/admin/policy/gate", headers=admin_headers).json()["criteria_yaml"].startswith("#")
+
+
+def test_gate_refuses_a_monitor_mode_policy(tmp_path, capsys):
+    """Monitor mode forwards the original text, so detection quality must not turn into a pass."""
+    policy = tmp_path / "monitor.yaml"
+    policy.write_text((REPO_ROOT / "policy" / "policy-strict.yaml").read_text().replace("mode: enforce", "mode: monitor"))
+    assert "mode: monitor" in policy.read_text()
+    code = main(["check", "--criteria", str(REPO_ROOT / "eval" / "gates" / "regression.yaml"), "--policy", str(policy)])
+    assert code == 3
+    assert "monitor mode" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("text", ["dataset: 2024-13-45", "dataset: !!bool abc"])
+def test_criteria_the_yaml_loader_cannot_build_are_a_gate_error(text):
+    with pytest.raises(GateError):
+        parse_criteria(text)
+
+
+def test_configured_presidio_detects_cards_in_every_language():
+    engine = build_engine("presidio-configured")
+    for language in ("en", "de", "fr"):
+        found = {f.type for f in engine.analyze("4111 1111 1111 1111", language)}
+        assert "CREDIT_CARD" in found, language

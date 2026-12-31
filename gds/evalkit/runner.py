@@ -18,8 +18,8 @@ from gds.evalkit.engines import BUILTIN_ENGINES, Engine, EngineUnavailable, Find
 from gds.evalkit.scoring import DEFINITIONS, Scorer
 from gds.evaluation import _percentile
 
-# Entity types that plain Presidio and this project both claim to detect in all three languages. The shared-types
-# view scores every engine on these only, so neither side gains from types the other never set out to find.
+# Common types for a narrower view: every engine is scored on these only. Presidio's default registry detects cards
+# in English only, so that one setup is still at a disadvantage here; `presidio-configured` is not.
 SHARED_TYPES = ("PERSON", "LOCATION", "EMAIL_ADDRESS", "PHONE_NUMBER", "IBAN_CODE", "CREDIT_CARD", "IP_ADDRESS")
 # Another engine's name for the same thing, used for type-aware scores only. Leakage does not depend on it.
 TYPE_ALIASES = {"DATE_TIME": "DATE_OF_BIRTH", "MEDICAL_LICENSE": "MEDICAL_LICENSE"}

@@ -29,11 +29,12 @@ from gds.store import Store
 
 GATES_DIR = REPO_ROOT / "eval" / "gates"
 DEFAULT_CRITERIA = GATES_DIR / "regression.yaml"
-RECORDED_COMPARISON = REPO_ROOT / "docs" / "results" / "comparison_synthetic_compare_v1.json"
+RECORDED_COMPARISON = REPO_ROOT / "docs" / "results" / "comparison_synthetic_compare_v1_rev15.json"
 _BASELINE_NAME = re.compile(r"[A-Za-z0-9_.-]+\.json")
 _log = logging.getLogger("gds.evaluation_api")
 
-EngineId = Literal["gds-active", "gds-standard", "gds-strict", "presidio-plain", "litellm-content-filter"]
+EngineId = Literal["gds-active", "gds-standard", "gds-strict", "presidio-configured", "presidio-plain",
+                   "litellm-content-filter"]
 DatasetId = Literal["synthetic_compare_v1", "synthetic_v1"]
 
 
@@ -52,7 +53,7 @@ class GateRequest(BaseModel):
 def build_router(gateway: Gateway, store: Store, settings: Settings, require_admin_for) -> APIRouter:
     router = APIRouter(include_in_schema=False)
     busy = threading.Lock()  # one evaluation at a time: it is CPU-bound and would starve request handling
-    plain: list[Engine] = []  # the second Presidio instance is loaded once, on first use
+    presidio: dict[str, Engine] = {}  # each comparison instance of Presidio is loaded once, on first use
 
     def guard(route: str) -> list:
         return [Depends(require_admin_for(route))]
@@ -91,10 +92,10 @@ def build_router(gateway: Gateway, store: Store, settings: Settings, require_adm
             try:
                 if engine_id == "gds-active":
                     ready.append(policy_engine(None))
-                elif engine_id == "presidio-plain":
-                    if not plain:
-                        plain.append(build_engine(engine_id))
-                    ready.append(plain[0])
+                elif engine_id.startswith("presidio-"):
+                    if engine_id not in presidio:
+                        presidio[engine_id] = build_engine(engine_id)
+                    ready.append(presidio[engine_id])
                 else:
                     ready.append(build_engine(engine_id, gateway.detector))
             except EngineUnavailable as exc:

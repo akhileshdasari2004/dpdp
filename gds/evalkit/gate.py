@@ -65,6 +65,8 @@ def parse_criteria(text: str) -> Criteria:
     except ValidationError as exc:
         fields = ", ".join(".".join(str(p) for p in err["loc"]) or "(root)" for err in exc.errors())
         raise GateError(f"criteria are invalid at: {fields}") from exc
+    except (ValueError, KeyError, TypeError) as exc:  # the YAML loader raises these for impossible dates and tags
+        raise GateError("criteria are not valid YAML") from exc
 
 
 def _metric(slice_: dict[str, Any], name: str) -> float | None:
@@ -91,6 +93,8 @@ def evaluate_gate(criteria: Criteria, report: dict[str, Any], base_dir: Path) ->
     engine = report["engines"][0]
     if engine["status"] != "ok":
         raise GateError(f"engine did not run: {engine.get('reason', 'unavailable')}")
+    if engine["config"].get("policy_mode") == "monitor":
+        raise GateError("the policy is in monitor mode, so the gateway forwards text unchanged and nothing can pass")
     metrics = engine["metrics"]
     checks: list[dict[str, Any]] = []
     for name, limit in criteria.overall.model_dump(exclude_none=True).items():

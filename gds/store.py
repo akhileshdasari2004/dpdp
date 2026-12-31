@@ -106,12 +106,11 @@ class Store:
 
     # policy -----------------------------------------------------------------
     def save_policy(self, yaml_text: str, sha256: str, created_utc: str) -> int:
-        with self._lock:
+        with self._lock, self._conn:  # commits, or rolls back if anything fails
             cur = self._conn.execute(
                 "INSERT INTO policy_versions (sha256, yaml_text, created_utc) VALUES (?, ?, ?)",
                 (sha256, yaml_text, created_utc),
             )
-            self._conn.commit()
             return int(cur.lastrowid)
 
     def current_policy(self) -> dict[str, Any] | None:
@@ -138,11 +137,10 @@ class Store:
                 fields[key] = json.dumps(fields[key], sort_keys=True)
         columns = ", ".join(fields)
         placeholders = ", ".join("?" for _ in fields)
-        with self._lock:
+        with self._lock, self._conn:  # commits, or rolls back if anything fails
             self._conn.execute(
                 f"INSERT INTO audit_events ({columns}) VALUES ({placeholders})", tuple(fields.values())
             )
-            self._conn.commit()
 
     def update_audit(self, request_id: str, **fields: Any) -> None:
         unknown = set(fields) - set(AUDIT_COLUMNS)
@@ -152,12 +150,11 @@ class Store:
             if key in fields and not isinstance(fields[key], str):
                 fields[key] = json.dumps(fields[key], sort_keys=True)
         assignments = ", ".join(f"{k} = ?" for k in fields)
-        with self._lock:
+        with self._lock, self._conn:  # commits, or rolls back if anything fails
             self._conn.execute(
                 f"UPDATE audit_events SET {assignments} WHERE request_id = ?",
                 (*fields.values(), request_id),
             )
-            self._conn.commit()
 
     def query_audit(self, start_utc: str | None, end_utc: str | None, limit: int = 200) -> list[dict[str, Any]]:
         clauses, params = [], []
@@ -211,7 +208,7 @@ class Store:
 
     # evaluation -------------------------------------------------------------
     def save_eval_run(self, **fields: Any) -> int:
-        with self._lock:
+        with self._lock, self._conn:  # commits, or rolls back if anything fails
             cur = self._conn.execute(
                 "INSERT INTO eval_runs (ts_utc, dataset_sha256, dataset_name, policy_version, seed, metrics_json, environment_json)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -225,19 +222,17 @@ class Store:
                     json.dumps(fields["environment"], sort_keys=True),
                 ),
             )
-            self._conn.commit()
             return int(cur.lastrowid)
 
     # comparison and gate reports: metrics, hashes and configuration only --------
     def save_report(self, ts_utc: str, kind: str, status: str, dataset_name: str, dataset_sha256: str,
                     report: dict[str, Any]) -> int:
-        with self._lock:
+        with self._lock, self._conn:  # commits, or rolls back if anything fails
             cur = self._conn.execute(
                 "INSERT INTO eval_reports (ts_utc, kind, status, dataset_name, dataset_sha256, report_json)"
                 " VALUES (?, ?, ?, ?, ?, ?)",
                 (ts_utc, kind, status, dataset_name, dataset_sha256, json.dumps(report)),
             )
-            self._conn.commit()
             return int(cur.lastrowid)
 
     def list_reports(self, limit: int = 30) -> list[dict[str, Any]]:

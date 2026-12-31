@@ -72,6 +72,7 @@ class GdsEngine(Engine):
         return {
             "policy_sha256": self.policy_sha256,
             "min_score": self.policy.min_score,
+            "policy_mode": self.policy.mode,
             "presidio_analyzer": _version("presidio-analyzer"),
             "spacy": _version("spacy"),
             "ner_model_attached": getattr(self.detector, "ner_model", None) is not None,
@@ -103,6 +104,15 @@ class GdsEngine(Engine):
         finally:
             request_map.clear()
         return restored == text and unresolved == 0
+
+
+def _outermost(results: list[Any]) -> list[Any]:
+    """Drop spans contained in another span; return the rest in text order."""
+    kept: list[Any] = []
+    for result in sorted(results, key=lambda r: (-(r.end - r.start), -r.score, r.start)):
+        if not any(other.start <= result.start and result.end <= other.end for other in kept):
+            kept.append(result)
+    return sorted(kept, key=lambda r: r.start)
 
 
 class PlainPresidioEngine(Engine):
@@ -146,12 +156,58 @@ class PlainPresidioEngine(Engine):
 
     def analyze(self, text: str, language: str) -> list[Finding]:
         results = self.analyzer.analyze(text=text, language=language)
-        ordered = sorted(results, key=lambda r: (-(r.end - r.start), -r.score, r.start))
-        kept = []
-        for result in ordered:
-            if not any(other.start <= result.start and result.end <= other.end for other in kept):
-                kept.append(result)
-        return [Finding(r.entity_type, r.start, r.end) for r in sorted(kept, key=lambda r: r.start)]
+        return [Finding(r.entity_type, r.start, r.end) for r in _outermost(results)]
+
+
+# Recognizers that ship with Presidio but are not loaded for every language by default.
+CONFIGURED_RECOGNIZERS = (
+    "CreditCardRecognizer", "DeTaxIdRecognizer", "DePassportRecognizer", "EsNifRecognizer", "EsNieRecognizer",
+    "ItFiscalCodeRecognizer", "ItPassportRecognizer", "UkNinoRecognizer", "UkPassportRecognizer",
+    "UsPassportRecognizer",
+)
+# The types the built-in comparison set labels, under Presidio's names. Anything else is not asked for, so Presidio
+# is not charged with over-redacting types the labels do not cover.
+CONFIGURED_ENTITIES = (
+    "PERSON", "LOCATION", "ORGANIZATION", "EMAIL_ADDRESS", "PHONE_NUMBER", "IBAN_CODE", "CREDIT_CARD",
+    "IP_ADDRESS", "DATE_TIME", "DE_TAX_ID", "DE_PASSPORT", "ES_NIF", "ES_NIE", "IT_FISCAL_CODE", "IT_PASSPORT",
+    "UK_NINO", "UK_PASSPORT", "US_PASSPORT",
+)
+CONFIGURED_ALIASES = {
+    "ES_NIF": "ES_DNI", "DE_PASSPORT": "PASSPORT_NUMBER", "IT_PASSPORT": "PASSPORT_NUMBER",
+    "UK_PASSPORT": "PASSPORT_NUMBER", "US_PASSPORT": "PASSPORT_NUMBER",
+}
+
+
+class ConfiguredPresidioEngine(PlainPresidioEngine):
+    """Presidio set up for this task: its own built-in recognizers, registered for all three languages.
+
+    Still no GDPR Shield recognizers, no text normalisation, no policy and no tuning.
+    """
+
+    id = "presidio-configured"
+    label = "Presidio, built-in recognizers for en/de/fr"
+
+    def __init__(self) -> None:
+        super().__init__()
+        import presidio_analyzer.predefined_recognizers as predefined
+
+        registry = self.analyzer.registry
+        for language in LANGUAGES:
+            loaded = {r.name for r in registry.get_recognizers(language=language, all_fields=True)}
+            for name in CONFIGURED_RECOGNIZERS:
+                if name not in loaded:
+                    registry.add_recognizer(getattr(predefined, name)(supported_language=language))
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            **super().describe(),
+            "recognizers": "Presidio defaults plus its built-in " + ", ".join(CONFIGURED_RECOGNIZERS) + " for en, de, fr",
+            "entities": list(CONFIGURED_ENTITIES),
+        }
+
+    def analyze(self, text: str, language: str) -> list[Finding]:
+        results = self.analyzer.analyze(text=text, language=language, entities=list(CONFIGURED_ENTITIES))
+        return [Finding(CONFIGURED_ALIASES.get(r.entity_type, r.entity_type), r.start, r.end) for r in _outermost(results)]
 
 
 def gds_engine_from_file(profile: str, detector=None) -> GdsEngine:
@@ -163,6 +219,7 @@ def gds_engine_from_file(profile: str, detector=None) -> GdsEngine:
 BUILTIN_ENGINES = {
     "gds-standard": "GDPR Shield standard",
     "gds-strict": "GDPR Shield strict",
+    "presidio-configured": "Presidio, built-in recognizers for en/de/fr",
     "presidio-plain": "Plain Microsoft Presidio",
     "litellm-content-filter": "LiteLLM content filter",
 }
@@ -174,6 +231,8 @@ def build_engine(spec: str, detector=None) -> Engine:
         return gds_engine_from_file("standard", detector)
     if spec == "gds-strict":
         return gds_engine_from_file("strict", detector)
+    if spec == "presidio-configured":
+        return ConfiguredPresidioEngine()
     if spec == "presidio-plain":
         return PlainPresidioEngine()
     if spec == "litellm-content-filter":

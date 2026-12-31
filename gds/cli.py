@@ -111,7 +111,7 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     from gds.evalkit.engines import BUILTIN_ENGINES
     from gds.evalkit.runner import render_markdown, run_comparison
 
-    specs = args.engine or ["gds-standard", "gds-strict", "presidio-plain"]
+    specs = args.engine or ["gds-standard", "gds-strict", "presidio-configured", "presidio-plain"]
     for spec in specs:
         if spec not in BUILTIN_ENGINES and ":" not in spec:
             raise UsageError(f"unknown engine {spec}; built in: {', '.join(BUILTIN_ENGINES)}")
