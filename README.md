@@ -198,7 +198,7 @@ Holdout v6: 600 synthetic documents from an external source, 1,773 supported spa
 
 No clean text was blocked. **The default configuration left about 23% of supported values uncovered on this sample.** It was measured on the release-candidate code and has not been re-run since a later change to language selection for short German and French text.
 
-On this code (2026-12-31) the test suite reports **472 passed, 6 skipped**, and the TypeScript client tests 11 passed. The six skipped tests need the withheld development dataset. What was run by hand, and what was not, is in [the test record](docs/privacy-platform-test-record.md).
+On this code (2026-12-31) the test suite reports **920 passed, 6 skipped**, and the TypeScript client tests 11 passed. The six skipped tests need the withheld development dataset. What was run by hand, and what was not, is in [the test record](docs/privacy-platform-test-record.md).
 
 ## Security and limitations
 
