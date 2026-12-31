@@ -114,6 +114,14 @@ function ResultTabs({ items, initial }) {
   );
 }
 
+// These codes arise only after the request left for the provider, so "not sent" would be false.
+const AFTER_SEND = ["provider_timeout", "provider_error", "provider_bad_reply", "provider_reply_too_large", "provider_reply_blocked", "reply_scan_unavailable"];
+function sendState({ run, failure }) {
+  if (run) return "Sent";
+  if (!failure) return "Preview, not sent";
+  return AFTER_SEND.includes(failure.error.code) ? "May have been sent" : "Send failed";
+}
+
 function stageValues(result) {
   if (!result) return null;
   const { analysis, run, failure } = result;
@@ -314,7 +322,7 @@ function Gateway() {
   if (analysis) {
     badge = blocked
       ? <span className="badge block">Blocked</span>
-      : <span className={"badge " + (masked ? "mask" : "allow")}>{result.run ? "Sent" : "Preview, not sent"}</span>;
+      : <span className={"badge " + (result.failure ? "block" : masked ? "mask" : "allow")}>{sendState(result)}</span>;
   }
 
   let insight = "Analyse or send to see each value, its decision and its placeholder.";

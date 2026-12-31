@@ -114,7 +114,7 @@ Some errors, including 401, 403, 429 and most 400s, carry no request id.
 | 411, 415 | `length_required`, `unsupported_media_type` | `ValidationError` | `ValidationError` | Send JSON with `Content-Length` (no chunked bodies) |
 | 413 | `request_too_large`, `batch_too_large` | `ValidationError` | `ValidationError` | Send less |
 | 422 | `blocked_by_policy` (with `entity_counts`) | `BlockedByPolicyError` | `BlockedByPolicyError` | Do not send this text; route it to a person |
-| 429 | `rate_limited` | `RateLimitError` (`retry_after`) | `RateLimitError` (`retryAfter`) | Wait `retry_after_s` (in the body; there is no `Retry-After` header) |
+| 429 | `rate_limited` | `RateLimitError` (`retry_after`) | `RateLimitError` (`retryAfter`) | Wait `retry_after_s` (in the body, and in the `Retry-After` header) |
 | 502 | `provider_reply_blocked` | `BlockedByPolicyError` | `BlockedByPolicyError` | The reply held a blocked value and was withheld |
 | 502, 503, 504 | `provider_unavailable`, `provider_bad_reply`, `provider_reply_too_large`, `provider_timeout`, `detection_unavailable`, `audit_unavailable`, `policy_missing`, `policy_invalid_stored`, `masking_failed`, `reply_scan_unavailable` | `ServiceUnavailableError` | `ServiceUnavailableError` | Stop; try later |
 | none | timeout | `RequestTimeoutError` | `RequestTimeoutError` | Stop; the server may have processed it |

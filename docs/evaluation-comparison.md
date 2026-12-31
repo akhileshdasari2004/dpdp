@@ -1,9 +1,14 @@
 # Comparing privacy engines
 
 `gdpr-shield compare` runs several engines over the same labelled documents and writes one report. The recorded
-report is [docs/results/comparison_synthetic_compare_v1.md](results/comparison_synthetic_compare_v1.md)
-([JSON](results/comparison_synthetic_compare_v1.json)). These are new measurements. They do not replace or change
+report is [docs/results/comparison_synthetic_compare_v1_rev15.md](results/comparison_synthetic_compare_v1_rev15.md)
+([JSON](results/comparison_synthetic_compare_v1_rev15.json)). These are new measurements. They do not replace or change
 the historical benchmarks and manifests. The one detector change made here is recorded as manifest revision 13.
+
+An earlier report, [comparison_synthetic_compare_v1](results/comparison_synthetic_compare_v1.md), is kept. It compared
+against Presidio's default registry only, which detects cards in English only and does not load several national
+identifier recognisers that Presidio ships. That understated Presidio. The current report adds `presidio-configured`;
+the figures for the other three engines are the same in both.
 
 ## Run it
 
@@ -11,7 +16,7 @@ the historical benchmarks and manifests. The one detector change made here is re
 gdpr-shield compare --out reports/comparison.json --markdown reports/comparison.md
 ```
 
-Engines: `gds-standard`, `gds-strict`, `presidio-plain`. Add your own with `--engine your_module:YourEngine`.
+Engines: `gds-standard`, `gds-strict`, `presidio-configured`, `presidio-plain`. Add your own with `--engine your_module:YourEngine`.
 
 ## The dataset: synthetic_compare_v1
 
@@ -33,18 +38,19 @@ these figures as accuracy on your data. Measure your own.
 |---|---|---|
 | GDPR Shield standard | `policy/policy.yaml`, spaCy md models | spans whose policy action is mask or block |
 | GDPR Shield strict | `policy/policy-strict.yaml`, spaCy md models | spans whose policy action is mask or block |
-| Plain Presidio | Presidio 2.2 default recognizers for en, de, fr; no score threshold; the same spaCy md models | every reported span |
+| Presidio, configured | Presidio 2.2 default recognizers plus its built-in card, German tax ID, passport, Spanish NIF/NIE, Italian fiscal code and UK NINO recognizers, registered for en, de, fr; asked only for the labelled types; no score threshold; the same spaCy md models | every reported span |
+| Presidio, default registry | Presidio 2.2 default recognizers for en, de, fr; no score threshold; the same spaCy md models | every reported span |
 
-The plain Presidio configuration is deliberately untuned. A Presidio deployment with custom recognizers would do
-better. Its default registry, for example, detects card numbers in English only.
+Neither Presidio setup is tuned. A deployment with custom recognizers and thresholds would do better. The configured
+setup is the baseline to compare against; the default registry is shown because it is what a new install does.
 
-Scores are reported twice: over all labelled types, and over the types both Presidio and this project claim to
-detect in all three languages (name, location, e-mail, phone, IBAN, card, IP address). The second view is the
-fairer comparison. In the first, Presidio is scored on national identifiers it never set out to find.
+Scores are reported twice: over all labelled types, and over seven shared types (name, location, e-mail, phone, IBAN,
+card, IP address). The default registry detects cards in English only, so it is at a disadvantage on that type in the
+second view too.
 
 ## Metric definitions
 
-Precision, recall and F1 use the type of each finding (Presidio's `DATE_TIME` is read as a date of birth). Leakage
+Precision, recall and F1 use the type of each finding (Presidio's `DATE_TIME` is read as a date of birth; its `ES_NIF` and country passport types are read as this project's names). Leakage
 and over-redaction ignore types and look only at which characters are removed. The full definitions travel inside
 every report under `definitions`.
 

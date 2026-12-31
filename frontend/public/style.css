@@ -428,6 +428,7 @@ dialog.palette input { border: 0; border-bottom: 1px solid var(--line); border-r
 .chart text { fill: var(--text-subtle); font: 11px var(--sans); }
 .chart .c-answered { fill: var(--accent); }
 .chart .c-analysed { fill: var(--accent-line); }
+.chart .c-admin { fill: var(--line); }
 .chart .c-blocked { fill: var(--warn); }
 .chart .c-refused { fill: var(--text-subtle); }
 .chart .c-other { fill: var(--danger); }
@@ -438,6 +439,7 @@ dialog.palette input { border: 0; border-bottom: 1px solid var(--line); border-r
 .legend .sw { width: 9px; height: 9px; border-radius: 2px; }
 .legend .answered { background: var(--accent); }
 .legend .analysed { background: var(--accent-line); }
+.legend .admin { background: var(--line); }
 .legend .blocked { background: var(--warn); }
 .legend .refused { background: var(--text-subtle); }
 .legend .other { background: var(--danger); }

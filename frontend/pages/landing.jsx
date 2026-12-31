@@ -223,7 +223,7 @@ export default function Landing({ css, diagram, rain, shot }) {
           <h2 id="eng-h">Privacy checks <span>in your engineering workflow.</span></h2>
           <div className="notes">
             <div><h3>Privacy API and clients</h3><p>Detect, redact and check routes, with a Python client and a TypeScript client in the repository. Neither is published to a package registry. Redaction cannot be reversed.</p></div>
-            <div><h3>Engine comparison</h3><p>Score the detection engines and plain Microsoft Presidio on the same synthetic documents, including what each one leaks and over-redacts.</p></div>
+            <div><h3>Engine comparison</h3><p>Score the detection engines and Microsoft Presidio on the same synthetic documents, including what each one leaks and over-redacts.</p></div>
             <div><h3>Policy quality gate</h3><p>Check a policy against acceptance criteria in the console or in CI. A gate that cannot be evaluated never passes.</p></div>
           </div>
         </section>
@@ -236,7 +236,7 @@ export default function Landing({ css, diagram, rain, shot }) {
 
         <section className="scene wrap" id="evidence" aria-labelledby="results-h">
           <h2 id="results-h">Measured results, <span>with their limits.</span></h2>
-          <p className="sub">Whole-value leakage on holdout v6, a held-out synthetic sample stored in this repository: 1,773 supported personal-data spans in 600 documents. Lower is better. Bars use a 0 to 100% scale.</p>
+          <p className="sub">Whole-value leakage on holdout v6, a held-out synthetic sample whose results are recorded in this repository. 1,773 supported personal-data spans in 600 documents. Lower is better. Bars use a 0 to 100% scale. Measured on the v4.0.0-rc.2 release candidate; detection code has changed since and it has not been re-run.</p>
           <div className="chart">
             <Bar name="Standard" note="Compatibility profile" pct="32.26" missed="572" />
             <Bar name="Strict" note="Default in this release" pct="23.24" missed="412" />
@@ -253,7 +253,7 @@ export default function Landing({ css, diagram, rain, shot }) {
               <li>It is not a certification, a legal opinion or a finding of compliance. The evidence it produces is a technical record that a controller may use in its own assessment.</li>
               <li>It does not find every item of personal data. In provider replies, the standard profile does not redact names or places; the default strict profile redacts those it detects. See the threat model in the repository.</li>
               <li>The licence is Apache-2.0, but the owner has not yet confirmed ownership and publication rights. Treat it as pending until then.</li>
-              <li>The container image is written but not built or run in this build, so it is unverified.</li>
+              <li>The container image was built and checked on arm64 under Colima only. No image is published.</li>
             </ul>
           </div>
         </section>

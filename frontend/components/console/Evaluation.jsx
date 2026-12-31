@@ -55,7 +55,7 @@ function DocumentedResults() {
             <span className="ticks">{["0%", "25%", "50%", "75%", "100%"].map((t) => <i key={t}>{t}</i>)}</span>
             <span />
           </div>
-          <figcaption className="help">Lower is better. One synthetic held-out sample; not an accuracy claim about other text.</figcaption>
+          <figcaption className="help">Lower is better. One synthetic held-out sample, measured on the v4.0.0-rc.2 release candidate and not re-run since detection code changed; not an accuracy claim about other text.</figcaption>
         </figure>
       </div>
       <div>

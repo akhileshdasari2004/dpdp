@@ -61,7 +61,7 @@ function Export({ data }) {
         <p className="help">Markdown is shown below. Files were written to the server's export folder.</p>
         {files.length ? <ul className="plain">{files.map((f) => <li key={f}><code>{f}</code></li>)}</ul> : <p className="muted">No files were written.</p>}
         <div className="actions">
-          <button type="button" onClick={() => downloadText("gds-evidence-" + memory.evidence.start + "-to-" + memory.evidence.end + ".md", data.markdown)}>Download Markdown</button>
+          <button type="button" onClick={() => downloadText("gds-" + (String(files.find((f) => String(f).endsWith(".md")) || "evidence.md").split("/").pop()), data.markdown)}>Download Markdown</button>
         </div>
         <p className="out-label">Markdown preview</p>
         <pre className="out">{data.markdown}</pre>

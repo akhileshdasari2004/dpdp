@@ -20,6 +20,7 @@ export const MESSAGES = {
   masking_failed: "Masking failed, so nothing was forwarded to a provider.",
   provider_timeout: "The provider did not answer in time.",
   provider_error: "The provider returned an error.",
+  provider_bad_reply: "The provider did not return a usable reply.",
   provider_unavailable: "The provider could not be reached. The request was not completed and no reply was returned.",
   model_not_found: "The provider does not have the requested model. Check the model name in the configuration.",
   reply_scan_unavailable: "The provider reply could not be checked, so it was withheld.",

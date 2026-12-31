@@ -18,7 +18,7 @@ Prompts sent to a language model often carry names, e-mail addresses, phone numb
 
 - **Standalone privacy API.** `POST /v1/privacy/detect`, `/redact`, `/check` and `/batch`, and `GET /v1/privacy/capabilities`. No model call, no network request, irreversible redaction.
 - **Python SDK, TypeScript client and examples.** In [sdk/](sdk/) and [examples/](examples/); not published to a package registry.
-- **Cross-engine evaluation.** `gdpr-shield compare` scores GDPR Shield and plain Microsoft Presidio on the same data; add engines through an adapter.
+- **Cross-engine evaluation.** `gdpr-shield compare` scores GDPR Shield and Microsoft Presidio on the same data; add engines through an adapter.
 - **Privacy-as-Code.** Version-controlled YAML policies and acceptance criteria, a `gdpr-shield` command and a quality gate with exit codes for CI.
 - **Metrics.** Prometheus text and JSON from audit metadata, behind the admin key.
 - **OpenAI-compatible gateway.** `POST /v1/chat/completions`. Streaming is not supported and is refused.
@@ -45,7 +45,7 @@ A ten-minute route through the product is in [docs/walkthrough.md](docs/walkthro
 
 **Evaluation Lab:** engines compared on the same synthetic data.
 
-![Comparison of GDPR Shield and plain Microsoft Presidio with breakdowns by language and entity type](docs/screenshots/evaluation-comparison.png)
+![Comparison of GDPR Shield and Microsoft Presidio with breakdowns by language and entity type](docs/screenshots/evaluation-comparison.png)
 
 **Overview:** recent requests, outcomes and detections, from metadata only.
 
@@ -147,31 +147,33 @@ The provider receives a placeholder instead of the address, and the reply to the
 
 ## Evaluation
 
-### Comparison with plain Microsoft Presidio
+### Comparison with Microsoft Presidio
 
-`synthetic_compare_v1`: 360 generated documents with 1,084 labelled values, SHA-256 `eb4db3d4394b…`. Presidio runs with its default recognisers and the same spaCy models, untuned. [Full report](docs/results/comparison_synthetic_compare_v1.md) and [method](docs/evaluation-comparison.md).
+`synthetic_compare_v1`: 360 generated documents with 1,084 labelled values, SHA-256 `eb4db3d4394b…`. The Presidio baseline uses only recognisers that ship with Presidio, registered for English, German and French, with the same spaCy models. It is not tuned. [Full report](docs/results/comparison_synthetic_compare_v1_rev15.md) and [method](docs/evaluation-comparison.md).
 
-Types both claim to detect (name, location, e-mail, phone, IBAN, card, IP address), the fairer view:
-
-| Engine | Precision | Recall | F1 (exact) | Values surviving in whole or part | Over-redaction |
-|---|---|---|---|---|---|
-| GDPR Shield standard | 69.5% | 79.8% | 74.3% | 15.7% | 3.5% |
-| GDPR Shield strict | 69.2% | 79.8% | 74.1% | 15.7% | 3.5% |
-| Plain Microsoft Presidio | 64.7% | 70.9% | 67.7% | 21.0% | 4.8% |
-
-All labelled types, including national identifiers that plain Presidio does not set out to find:
+All labelled types:
 
 | Engine | Precision | Recall | F1 (exact) | Values surviving in whole or part | Over-redaction |
 |---|---|---|---|---|---|
 | GDPR Shield standard | 69.7% | 75.4% | 72.4% | 24.5% | 3.4% |
 | GDPR Shield strict | 65.6% | 75.4% | 70.2% | 18.2% | 6.0% |
-| Plain Microsoft Presidio | 52.1% | 61.7% | 56.5% | 25.1% | 10.5% |
+| Presidio, built-in recognisers for en/de/fr | 55.2% | 66.0% | 60.1% | 21.0% | 10.0% |
+| Presidio, default registry | 52.1% | 61.7% | 56.5% | 25.1% | 10.5% |
 
-Presidio does better on some things: on birth dates it lets fewer values through. The data was written by an AI agent told not to read the detector, but for this project, so it is not an independent benchmark, and none of these figures is accuracy on real text.
+Seven types that every setup covers except as noted (name, location, e-mail, phone, IBAN, card, IP address; the default registry detects cards in English only):
+
+| Engine | Precision | Recall | F1 (exact) | Values surviving in whole or part | Over-redaction |
+|---|---|---|---|---|---|
+| GDPR Shield standard | 69.5% | 79.8% | 74.3% | 15.7% | 3.5% |
+| GDPR Shield strict | 69.2% | 79.8% | 74.1% | 15.7% | 3.5% |
+| Presidio, built-in recognisers for en/de/fr | 65.2% | 72.4% | 68.6% | 19.5% | 4.8% |
+| Presidio, default registry | 64.7% | 70.9% | 67.7% | 21.0% | 4.8% |
+
+Presidio does better on several things. With its recognisers set up it lets fewer values through than GDPR Shield strict in English (17.2% against 18.1%), and on birth dates, Spanish DNI, Dutch BSN, names, organisations and phone numbers. It lets fewer through than the GDPR Shield standard profile overall. The data was written by an AI agent told not to read the detector, but for this project, so it is not an independent benchmark, and none of these figures is accuracy on real text.
 
 ### Historical benchmarks
 
-All data is synthetic. In these records, **whole-value leakage** is the share of supported gold spans that no single detection covers completely; it is the main measure. Dataset, code and policy hashes are pinned in [eval/benchmark_manifest.json](eval/benchmark_manifest.json) (revision 14), and a test fails if code or policy changes without a new revision. Earlier records are kept.
+All data is synthetic. In these records, **whole-value leakage** is the share of supported gold spans that no single detection covers completely; it is the main measure. Dataset, code and policy hashes are pinned in [eval/benchmark_manifest.json](eval/benchmark_manifest.json) (revision 15), and a test fails if code or policy changes without a new revision. Earlier records are kept.
 
 ### Development benchmark: used for tuning
 
@@ -196,7 +198,7 @@ Holdout v6: 600 synthetic documents from an external source, 1,773 supported spa
 
 No clean text was blocked. **The default configuration left about 23% of supported values uncovered on this sample.** It was measured on the release-candidate code and has not been re-run since a later change to language selection for short German and French text.
 
-On this code (2026-12-31) the test suite reports **466 passed, 6 skipped**, and the TypeScript client tests 11 passed. The six skipped tests need the withheld development dataset. What was run by hand, and what was not, is in [the test record](docs/privacy-platform-test-record.md).
+On this code (2026-12-31) the test suite reports **471 passed, 6 skipped**, and the TypeScript client tests 11 passed. The six skipped tests need the withheld development dataset. What was run by hand, and what was not, is in [the test record](docs/privacy-platform-test-record.md).
 
 ## Security and limitations
 
@@ -205,7 +207,8 @@ Controls: separate client and admin keys with no defaults, loopback bind, a prov
 Limitations:
 
 - **Detection misses values and also masks ordinary words.** Birth dates with abbreviated months, national ID numbers with no keyword nearby, parts of addresses in CSV rows and `..._API_KEY=` environment variables are missed; see [known failures](docs/evaluation-comparison.md#known-failures-of-gdpr-shield-on-this-set).
-- **One process.** Detection is CPU-bound and runs one request at a time, so concurrency adds latency, not throughput.
+- **Values can be hidden from the detector on purpose.** A card number split by soft hyphens, direction marks or em dashes is not detected and is allowed through. An IBAN split across two lines, names inside JSON values, first names in CSV rows, digits-only passport numbers (not typed as passports) and `password:` values are also missed.
+- **One process.** Detection is CPU-bound and runs one request at a time, so concurrency adds latency, not throughput. A large batch also delays `/health` for as long as it runs (measured at about 2.2 s for a 100,000-character batch), so set probe timeouts accordingly. Run more processes behind a proxy for more throughput; each needs about 1 GB of memory at start and keeps its own rate limit.
 - **`redacted_text` is only as good as detection.** Treat it as reduced risk, not as anonymised data.
 - **Three languages only.** Text in other languages is not covered. Entity types outside the supported list are only partly covered.
 - **Local models can break restoration.** A small model may rewrite a placeholder, which then is not restored.

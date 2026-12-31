@@ -9,6 +9,7 @@ Branch `feature/privacy-platform-enhancements`, from `main` at `28100d0`.
 |---|---|
 | Baseline on `main` before any change | 396 passed, 6 skipped |
 | This branch, full suite | 466 passed, 6 skipped |
+| After the release acceptance fixes | 471 passed, 6 skipped |
 | TypeScript client (`node --test`) | 11 passed |
 
 The six skipped tests need the withheld development dataset. The suite was run in three parts that together cover
@@ -52,6 +53,27 @@ One server process, client on the same machine, loopback. Raw record:
 
 Throughput barely rises with concurrency: detection runs in one process. These figures say nothing about other
 hardware or about scaling.
+
+## Release acceptance load test
+
+`eval/perf_load.py`, one run, same machine, with other applications open (load average about 4.8 at the start).
+Raw record: [results/perf_release_acceptance_2026-12-31.json](results/perf_release_acceptance_2026-12-31.json).
+
+| Workload | Concurrency | Requests | p50 ms | p95 ms | p99 ms | Requests/s | Errors |
+|---|---|---|---|---|---|---|---|
+| redact, one short text | 1 | 1000 | 9.4 | 11.6 | 14.4 | 102.9 | 0 |
+| redact, one short text | 5 | 1000 | 44.7 | 55.6 | 99.0 | 106.6 | 0 |
+| redact, one short text | 10 | 1000 | 81.6 | 93.0 | 111.6 | 120.4 | 0 |
+| redact, one short text | 20 | 1000 | 161.5 | 184.3 | 213.7 | 121.8 | 0 |
+| redact, 5,000 characters | 1 | 100 | 110.4 | 112.2 | | 9.0 | 0 |
+| redact, 5,000 characters | 20 | 100 | 2228.2 | 2729.4 | | 8.6 | 0 |
+| batch check, 20 short texts | 1 | 100 | 108.8 | 116.4 | | 9.0 | 0 |
+| batch check, 20 short texts | 20 | 100 | 2132.1 | 2463.0 | | 9.2 | 0 |
+
+- Start-up to ready: about 5 s. Resident memory at start: about 1.1 GB. Shutdown: under 1 s, exit 0.
+- The server used one CPU core. Two processes gave 204 requests/s against 107 for one (short text, concurrency 10).
+- `/health` took 2.2 s while a 100,000-character batch was running, against 6 ms idle: the privacy handlers run the
+  synchronous detector on the event loop.
 
 ## Installation and container
 

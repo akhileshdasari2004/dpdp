@@ -58,7 +58,7 @@ function Report({ report }) {
               <button type="button" aria-pressed={shared} onClick={() => setView("shared")}>Shared types only</button>
             </div>
           </div>
-          {shared ? <p className="help">{"Every engine is scored on the types they all set out to find: " + report.shared_types.join(", ") + "."}</p> : null}
+          {shared ? <p className="help">{"Every engine is scored on these types only: " + report.shared_types.join(", ") + ". Presidio's default registry detects cards in English only."}</p> : null}
           <Table tight
             columns={[{ label: "Engine" }, { label: "Precision", num: true }, { label: "Recall", num: true }, { label: "F1", num: true },
               { label: "Recall, overlap", num: true }, { label: "Whole leak", num: true }, { label: "Partial leak", num: true },
@@ -101,7 +101,7 @@ function Report({ report }) {
 
 export function Comparison({ options, stored, recorded, initial }) {
   const usable = options.engines.filter((e) => e.available).map((e) => e.id);
-  const [engines, setEngines] = useState(() => (memory.comparison.engines || ["gds-active", "presidio-plain"]).filter((id) => usable.includes(id)));
+  const [engines, setEngines] = useState(() => (memory.comparison.engines || ["gds-active", "presidio-configured"]).filter((id) => usable.includes(id)));
   const [dataset, setDataset] = useState(memory.comparison.dataset);
   const [list, setList] = useState(stored);
   const [shown, setShown] = useState(initial); // { id, report }; id is null for the recorded report

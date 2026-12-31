@@ -129,7 +129,7 @@ export function Overview({ data, health }) {
   const rows = audit.rows || [];
   const total = rows.length;
   const latestRun = (runs.runs || [])[0];
-  const counts = { answered: 0, analysed: 0, blocked: 0, refused: 0, other: 0 };
+  const counts = { answered: 0, analysed: 0, admin: 0, blocked: 0, refused: 0, other: 0 };
   rows.forEach((r) => { counts[outcomeOf(r)] += 1; });
   const restored = sumBy(rows, (r) => r.restored_count);
   const unresolved = sumBy(rows, (r) => r.unrestored_count);
