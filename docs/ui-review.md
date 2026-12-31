@@ -93,3 +93,22 @@ Screen readers, Safari, Firefox, real touch devices, browser zoom at 200%, the r
 ## Outside the frontend
 
 The detector labels the word "IBAN" as ORGANIZATION in the sample sentences, and the landing page says so.
+
+## Privacy platform screens (2026-12-31)
+
+Checked against a running server in headless Chrome at 1440×900, with some screens also at 375 px and in the light
+theme. No console errors and no page-level horizontal overflow. The one 404 was the missing favicon.
+
+| Screen | Verdict | Note |
+|---|---|---|
+| Landing page | PASS | New headline and one section on the API, comparison and gate. The illustration was corrected to four detections. |
+| Privacy Playground, Privacy API mode | PASS | Detect, redact, check; request and response shown; Copy passes the right text (clipboard call stubbed). |
+| Evaluation Lab | PASS | Comparison and gate run live; both downloads wrote files. Tables scroll inside their panel at 375 px. |
+| Policy Studio, Privacy-as-Code | PASS | Validate and gate on a draft, without saving. Rule editing is unchanged from the earlier REVISE. |
+| Overview | PASS | Recorded metrics and latest reports. Sparse data gives a sparse chart. |
+| Request Inspector | REVISE | Privacy calls show as "Analysed". Admin actions such as a gate run still show "Answered". |
+| Integration Guide and API Reference | PASS | New routes, SDK, command line and CI sections. |
+
+Not tested: screen readers, full keyboard order, Safari, Firefox, touch devices, 200% zoom, the real clipboard.
+The note below about the word "IBAN" no longer applies: the detector now ignores a bare field label.
+

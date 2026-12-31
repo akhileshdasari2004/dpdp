@@ -4,9 +4,9 @@ How to call a GDPR Shield server that you run yourself. Route schemas are in [`o
 running server serves no schema or documentation route. Runnable code is in [`examples/`](../examples/).
 Neither client library is published to a package registry: use them from this repository.
 
-Detection can miss values and can report values that are not personal data. For example, with the default strict
-profile the words "IBAN" or "Card" next to a number can be reported as `ORGANIZATION`. Measure detection on data
-like yours before relying on it.
+Detection can miss values and can report values that are not personal data. The
+[known failures](evaluation-comparison.md#known-failures-of-gdpr-shield-on-this-set) on the comparison set are listed
+separately. Measure detection on data like yours before relying on it.
 
 ## Quick start
 

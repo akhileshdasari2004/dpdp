@@ -275,3 +275,19 @@ Still open from earlier phases, with the new evidence recorded against each: T-4
 | ID | Threat | Control or evidence | Status |
 |---|---|---|---|
 | T-92 | A request without a `language` field is analysed with the wrong model, so ordinary words are masked and a name can be missed. | Language chosen from spaCy stop words that belong to one language only; `language` field overrides. `tests/test_reply_echo_and_language.py`. Short messages with no stop word are still analysed as English. | Reduced, open |
+
+## 8. Standalone privacy API, evaluation and metrics (2026-12-31)
+
+| Threat | Mitigation | Remaining risk |
+|---|---|---|
+| Unauthenticated or cross-role use of new routes | Client key for `/v1/privacy/*`, admin key for `/admin/*`; tests cover 401 and 403 | One shared client key; no per-application identity or quota |
+| A client selects a weaker policy | Selection changes only the answer for the caller's own text; the gateway keeps the stored policy; `GDS_API_POLICIES=active` removes the choice | A caller that enforces on `check` must pick the policy it means |
+| Raw values returned or persisted | Responses carry offsets and types; audit rows and metrics carry counts; `Cache-Control: no-store` | `redacted_text` contains whatever detection missed. Detection is best effort |
+| Restoration abuse | No map is returned, stored or restorable | None added |
+| Resource exhaustion | 20,000 characters per text, 50 items and 100,000 characters per batch, 256,000-byte body, rate limit, one evaluation at a time | Detection runs in one process; a busy client delays others |
+| Request text in logs | Presidio's loggers are held at WARNING: at DEBUG the library quotes words from the text. This affected the gateway before this change | Other libraries could log at DEBUG; do not enable debug logging in real use |
+| Echo of values in errors | Fixed codes; unknown keys are reported as `unknown_field` | Caller-chosen batch ids are returned to the caller |
+| Code execution or file read through evaluation requests | Engine and dataset are fixed names; a gate baseline must be a file name inside `eval/gates`; adapters load from the command line only | A command-line adapter runs with the user's rights: install only ones you trust |
+| Demonstration mode exposing new routes | Allow-list unchanged, so all new routes are 404; tested | |
+| Metrics disclosure | Admin key; labels come from fixed sets | Counts and timings reveal usage volume to anyone with the admin key |
+
