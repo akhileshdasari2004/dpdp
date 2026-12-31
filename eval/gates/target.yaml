@@ -1,0 +1,7 @@
+# A stricter goal. The current detectors do NOT meet it, so this gate fails today. It is kept to show what a
+# failing gate looks like and to make the gap visible. Do not loosen it to get a pass.
+dataset: synthetic_compare_v1
+overall:
+  max_any_leakage: 0.05
+  min_recall: 0.95
+  max_over_redaction: 0.03

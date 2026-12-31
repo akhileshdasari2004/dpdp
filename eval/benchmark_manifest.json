@@ -1,10 +1,10 @@
 {
-  "revision": 12,
-  "created_utc": "2026-12-29T14:56:35Z",
-  "supersedes": "eval/benchmark_manifest_rev11.json (kept unchanged as historical revision 11; earlier revisions are kept as files)",
-  "revision_reason": "One change under gds/. The restricted demonstration page is now a React page, so demonstration mode serves the build scripts that gds/static/demo.html names instead of the removed /ui/demo.js (gds/demo.py). No other build file is served there. No detection, policy or masking code and no policy file changed.",
+  "revision": 13,
+  "created_utc": "2026-12-31T04:43:02Z",
+  "supersedes": "eval/benchmark_manifest_rev12.json (kept unchanged as historical revision 12; earlier revisions are kept as files)",
+  "revision_reason": "API-first additions under gds/ (standalone privacy API, evaluation harness, gate, CLI, metrics) and two changes to gds/detection.py: a span that is only a field label (IBAN, Card and similar) is no longer reported as an organisation or place, and Presidio's loggers stay at WARNING so request text cannot reach a debug log. No recognizer, policy file or dataset changed. Strict precision on synthetic_v1 changed; recall did not.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "67df9c2d5780375eaef0f65267433e161fce24037ff8fea62b8598b632852425",
+  "code_sha256": "7ff8ddec58c9774fb40d9122cb767064b8cc26e27cfdbbb8dc58f7a69507cadf",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "default_profile": "strict",
   "profiles": {
@@ -79,7 +79,7 @@
     },
     "source_note_revision_11": "The image recorded here was built before revision 11 and does not contain its changes. It has not been rebuilt."
   },
-  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev4_2026-12-22.json",
+  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev13_2026-12-31.json",
   "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
   "benchmarks": {
     "synthetic_v1": {
@@ -122,7 +122,7 @@
     "No container image has been built or checked for revision 11."
   ],
   "strict_policy_note": "policy/policy-strict.yaml",
-  "detection_core_sha256": "0f9be94616489772ff08e276e2657764c7a6a475f1b22dad646ec94eb6ae2c67",
+  "detection_core_sha256": "7b337753d1d222533f55f180ed58196301944eb8e8ad65ce9100991ab91b234a",
   "detection_core_files": [
     "gds/detection.py",
     "gds/recognizers.py",

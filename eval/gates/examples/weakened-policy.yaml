@@ -1,0 +1,34 @@
+# DELIBERATELY WEAKENED. Never use this to process data. It is the strict policy with e-mail addresses and IBANs
+# allowed through, so that the quality gate has a real regression to catch.
+mode: enforce
+default_action: mask
+min_score: 0.5
+reply_scan_ner_types: true
+strict_credentials: true
+uncertain_detections: true
+entity_min_scores:
+  PHONE_NUMBER: 0.4
+entities:
+  IBAN_CODE: allow
+  PERSON: mask
+  LOCATION: mask
+  ORGANIZATION: mask
+  EMAIL_ADDRESS: allow
+  PHONE_NUMBER: mask
+  IP_ADDRESS: mask
+  DATE_OF_BIRTH: mask
+  CREDIT_CARD: block
+  DE_TAX_ID: block
+  FR_NIR: block
+  FR_SIREN: mask
+  FR_SIRET: mask
+  BIC_CODE: mask
+  API_KEY_LIKE: block  # pragma: allowlist secret
+  NL_BSN: mask
+  ES_DNI: mask
+  ES_NIE: mask
+  IT_FISCAL_CODE: mask
+  UK_NINO: mask
+  PASSPORT_NUMBER: mask
+  UNVALIDATED_NUMBER: mask
+  UNVALIDATED_PHONE: mask

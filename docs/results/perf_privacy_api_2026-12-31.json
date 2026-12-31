@@ -1,0 +1,68 @@
+{
+  "recorded_utc": "2026-12-31T04:41:41+00:00",
+  "hardware": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.13",
+    "logical_cpus": "8",
+    "cpu": "Apple M1",
+    "memory_bytes": "8589934592"
+  },
+  "server": "one process (python -m gds), loopback, client on the same machine",
+  "results": [
+    {
+      "workload": "redact, one short text",
+      "concurrency": 1,
+      "requests": 300,
+      "succeeded": 300,
+      "p50_ms": 9.529,
+      "p95_ms": 12.625,
+      "requests_per_second": 103.5
+    },
+    {
+      "workload": "redact, one short text",
+      "concurrency": 4,
+      "requests": 300,
+      "succeeded": 300,
+      "p50_ms": 32.258,
+      "p95_ms": 36.005,
+      "requests_per_second": 123.1
+    },
+    {
+      "workload": "redact, 5,000 characters",
+      "concurrency": 1,
+      "requests": 60,
+      "succeeded": 60,
+      "p50_ms": 110.331,
+      "p95_ms": 110.882,
+      "requests_per_second": 9.1
+    },
+    {
+      "workload": "redact, 5,000 characters",
+      "concurrency": 4,
+      "requests": 60,
+      "succeeded": 60,
+      "p50_ms": 438.42,
+      "p95_ms": 439.965,
+      "requests_per_second": 9.1
+    },
+    {
+      "workload": "batch check, 20 short texts",
+      "concurrency": 1,
+      "requests": 60,
+      "succeeded": 60,
+      "p50_ms": 109.756,
+      "p95_ms": 112.605,
+      "requests_per_second": 9.2
+    },
+    {
+      "workload": "batch check, 20 short texts",
+      "concurrency": 4,
+      "requests": 60,
+      "succeeded": 60,
+      "p50_ms": 443.607,
+      "p95_ms": 497.284,
+      "requests_per_second": 9.0
+    }
+  ]
+}
