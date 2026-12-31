@@ -1,10 +1,10 @@
 {
-  "revision": 20,
-  "created_utc": "2026-12-31T06:18:44Z",
-  "supersedes": "eval/benchmark_manifest_rev19.json (kept unchanged as historical revision 19; earlier revisions are kept as files)",
-  "revision_reason": "Third independent check: joining card matches in revision 19 could reach into a neighbouring date or IBAN and drop the whole card. A card that overlaps another detection now keeps its uncovered digits, and a value beside a card is not uncovered by it (gds/detection.py). No policy file changed.",
+  "revision": 21,
+  "created_utc": "2026-12-31T06:23:58Z",
+  "supersedes": "eval/benchmark_manifest_rev20.json (kept unchanged as historical revision 20; earlier revisions are kept as files)",
+  "revision_reason": "Final check of revision 20: grouped cards of some issuer ranges beside other digits were not blocked, so the card layouts are tried for the full card-like lead range again (gds/recognizers.py). No policy file changed.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "8d1b98742169328452beec14543d38e1f18ac88a240a219c8add595487dc304b",
+  "code_sha256": "1b9829afae31b9208cd2da9927b0a3de39b382bd60ced5c3b6ce925926e84bc6",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "default_profile": "strict",
   "profiles": {
@@ -79,7 +79,7 @@
     },
     "source_note_revision_11": "The image recorded here was built before revision 11 and does not contain its changes. It has not been rebuilt."
   },
-  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev20_2026-12-31.json",
+  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev21_2026-12-31.json",
   "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
   "benchmarks": {
     "synthetic_v1": {
@@ -122,7 +122,7 @@
     "No container image has been built or checked for revision 11."
   ],
   "strict_policy_note": "policy/policy-strict.yaml",
-  "detection_core_sha256": "35a85d9f27ef7bcf1a2c40bb6fa9a684e3de5b6bfef6b5717ab76b6fae33a7c7",
+  "detection_core_sha256": "ca04c498eeacea0a5f244a8c41c22e998f7dd5bf3520ab45a67cd5068208d27d",
   "detection_core_files": [
     "gds/detection.py",
     "gds/recognizers.py",
@@ -264,5 +264,6 @@
   "detection_core_sha256_revision_16": "7b337753d1d222533f55f180ed58196301944eb8e8ad65ce9100991ab91b234a",
   "detection_core_sha256_revision_17": "1ca36a0526aac074766f252dfa4544e29299f2eae4122dc10fa8dc8cd00e6305",
   "detection_core_sha256_revision_18": "92608050bde33de32989c25184b0705557166e8edd2074dbd812598d1e5c9d31",
-  "detection_core_sha256_revision_19": "a722889d8eed982141d792591e89ce4015f84b7e21a10b1922ad1d17d5fe391b"
+  "detection_core_sha256_revision_19": "a722889d8eed982141d792591e89ce4015f84b7e21a10b1922ad1d17d5fe391b",
+  "detection_core_sha256_revision_20": "35a85d9f27ef7bcf1a2c40bb6fa9a684e3de5b6bfef6b5717ab76b6fae33a7c7"
 }

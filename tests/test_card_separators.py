@@ -124,10 +124,21 @@ def test_overlapping_card_matches_are_joined_so_no_digits_are_left(detector, str
     assert hits, "no prefix produced an overlapping match, so the join was not exercised"
 
 
-@pytest.mark.parametrize("separator", [" ", "\n"], ids=ascii)
-def test_number_tables_without_a_card_prefix_are_not_tried(separator):
-    text = separator.join(["3000", "3100", "5000", "6300", "3200", "6700", "3900", "5800"])
-    assert not [m for pattern in CARD_LAYOUTS for m in re.finditer(pattern, text)]
+def _with_check_digit(first_fifteen: str) -> str:
+    total = sum(sum(divmod(int(d) * (2 if i % 2 == 0 else 1), 10)) for i, d in enumerate(first_fifteen))
+    return first_fifteen + str(-total % 10)
+
+
+@pytest.mark.parametrize("separator", [" ", "\u2013"], ids=ascii)
+@pytest.mark.parametrize("lead", ["2200", "2223", "3912", "4111", "5018", "5612", "6304", "6759", "8100"])
+def test_a_grouped_card_of_any_issuer_range_beside_digits_is_blocked(detector, strict, lead, separator):
+    number = _with_check_digit(lead + "92908100339")
+    card = separator.join(number[i:i + 4] for i in range(0, 16, 4))
+    for text in (f"2 {card}", f"Order 12 {card}", f"{card} 12/27"):
+        start = text.index(card)
+        actions = analyse(detector, strict, text, "en")
+        assert any(d.entity_type == "CREDIT_CARD" and a == "block" and d.start <= start and d.end >= start + len(card)
+                   for d, a in actions), (text, [(d.entity_type, text[d.start:d.end]) for d, _ in actions])
 
 
 NEIGHBOURS_BEFORE = ["born 1985-03-06 ", "IBAN DE89 3704 0044 0532 0130 00 ", "SIRET 73282932000074 ", "Tel +44 20 7946 0958 "]

@@ -238,19 +238,14 @@ CARD_NUMBER = r"(?<!\d)(?P<value>\d(?:[ \t\r\n\u00a0" + CARD_DASH + r"]?\d){12,1
 
 # The pattern above takes the longest digit run, so a quantity or expiry date beside a card spoils the checksum.
 # An unbroken number and the printed layouts are therefore also tried on their own, including with a spaced dash.
-# Layouts are limited to the prefixes of the issuers that print them, so that other number tables are not tried.
+# A printed layout is only tried where the first group starts like a card (2200-2799, 3000-6999 or 81), so that
+# lists of years are not tried. A table of other four-digit numbers in that range can still match by chance.
 CARD_UNBROKEN = r"(?<!\d)(?P<value>\d{13,19})(?!\d)"
 _CARD_GAP = r"(?:[ \u00a0]?[" + CARD_DASH + r"][ \u00a0]?|[ \t\r\n\u00a0])"
-_LEAD_SIXTEEN = (r"(?:4\d{3}|5[1-5]\d\d|222[1-9]|22[3-9]\d|2[3-6]\d\d|27[01]\d|2720"
-                 r"|35\d\d|62\d\d|6011|64[4-9]\d|65\d\d)")
+_CARD_LEAD = r"(?:2[2-7]\d\d|[3-6]\d{3}|81\d\d)"
 CARD_LAYOUTS = tuple(
-    r"(?<!\d)(?=(?P<value>" + lead + "".join(_CARD_GAP + r"\d{%d}" % size for size in sizes) + r")(?!\d))"
-    for lead, sizes in (
-        (_LEAD_SIXTEEN, (4, 4, 4)),
-        (_LEAD_SIXTEEN, (4, 4, 4, 3)),
-        (r"3[47]\d\d", (6, 5)),
-        (r"(?:30[0-5]\d|3[68]\d\d)", (6, 4)),
-    )
+    r"(?<!\d)(?=(?P<value>" + _CARD_LEAD + "".join(_CARD_GAP + r"\d{%d}" % size for size in sizes) + r")(?!\d))"
+    for sizes in ((4, 4, 4), (4, 4, 4, 3), (6, 5), (6, 4))
 )
 
 
