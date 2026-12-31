@@ -173,7 +173,7 @@ Presidio does better on several things. With its recognisers set up it lets fewe
 
 ### Historical benchmarks
 
-All data is synthetic. In these records, **whole-value leakage** is the share of supported gold spans that no single detection covers completely; it is the main measure. Dataset, code and policy hashes are pinned in [eval/benchmark_manifest.json](eval/benchmark_manifest.json) (revision 19), and a test fails if code or policy changes without a new revision. Earlier records are kept.
+All data is synthetic. In these records, **whole-value leakage** is the share of supported gold spans that no single detection covers completely; it is the main measure. Dataset, code and policy hashes are pinned in [eval/benchmark_manifest.json](eval/benchmark_manifest.json) (revision 20), and a test fails if code or policy changes without a new revision. Earlier records are kept.
 
 ### Development benchmark: used for tuning
 

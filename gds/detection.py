@@ -160,6 +160,20 @@ def merge_card_spans(detections: list[Detection], text: str) -> list[Detection]:
     return [d for d in detections if d.entity_type != "CREDIT_CARD"] + merged
 
 
+def _uncovered(det: Detection, clashes: list[Detection], counts) -> list[Detection]:
+    """The parts of `det` outside `clashes`, each trimmed to start and end on a character that `counts`."""
+    pieces: list[Detection] = []
+    at = det.start
+    for start, end in [*sorted((o.start, o.end) for o in clashes), (det.end, det.end)]:
+        stop = min(start, det.end)
+        inside = [i for i in range(at, stop) if counts(det.value[i - det.start])]
+        if inside:
+            first, last = inside[0], inside[-1] + 1
+            pieces.append(replace(det, start=first, end=last, value=det.value[first - det.start:last - det.start]))
+        at = max(at, end)
+    return pieces
+
+
 def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
     """Keep one span per region. Anchored identifiers beat NER and generic hits; then score, then length.
 
@@ -177,8 +191,14 @@ def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
         ),
     )
     for det in ranked:
-        if all(det.end <= other.start or det.start >= other.end for other in kept):
+        clashes = [other for other in kept if det.start < other.end and other.start < det.end]
+        if not clashes:
             kept.append(det)
+        elif det.entity_type == "CREDIT_CARD":
+            # A card that loses part of itself to a neighbour (a date, an IBAN, an e-mail) must not vanish.
+            kept.extend(p for p in _uncovered(det, clashes, str.isdigit) if sum(c.isdigit() for c in p.value) >= 13)
+        elif det.entity_type not in NER_TYPES and any(other.entity_type == "CREDIT_CARD" for other in clashes):
+            kept.extend(_uncovered(det, clashes, str.isalnum))  # a card must not uncover the value beside it
     return sorted(kept, key=lambda d: d.start)
 
 

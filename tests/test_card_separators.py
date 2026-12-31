@@ -128,3 +128,27 @@ def test_overlapping_card_matches_are_joined_so_no_digits_are_left(detector, str
 def test_number_tables_without_a_card_prefix_are_not_tried(separator):
     text = separator.join(["3000", "3100", "5000", "6300", "3200", "6700", "3900", "5800"])
     assert not [m for pattern in CARD_LAYOUTS for m in re.finditer(pattern, text)]
+
+
+NEIGHBOURS_BEFORE = ["born 1985-03-06 ", "IBAN DE89 3704 0044 0532 0130 00 ", "SIRET 73282932000074 ", "Tel +44 20 7946 0958 "]
+NEIGHBOURS_AFTER = ["", " 18@example.org", " 06.03.1985", " IBAN GB29 NWBK 6016 1331 9268 19"]
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr"])
+@pytest.mark.parametrize("card", ["4111 1111 1111 1111", "4111\u20131111\u20131111\u20131111", "378282246310005"], ids=ascii)
+@pytest.mark.parametrize("after", NEIGHBOURS_AFTER)
+@pytest.mark.parametrize("before", NEIGHBOURS_BEFORE)
+def test_a_neighbouring_value_never_uncovers_a_card(detector, strict, before, after, card, language):
+    text = before + card + after
+    actions = analyse(detector, strict, text, language)
+    covered = {i for d, _ in actions for i in range(d.start, d.end)}
+    exposed = [text[i] for i in range(len(before), len(before) + len(card)) if text[i].isdigit() and i not in covered]
+    assert not exposed, [(d.entity_type, text[d.start:d.end]) for d, _ in actions]
+    assert any(d.entity_type == "CREDIT_CARD" and action == "block" for d, action in actions)
+
+
+def test_a_card_match_reaching_into_an_iban_leaves_the_whole_iban_covered(detector, strict):
+    iban = "DE89 3704 0044 0532 0130 00"
+    text = f"IBAN {iban} 4111 1111 1111 1111"
+    covered = {i for d, _ in analyse(detector, strict, text, "en") for i in range(d.start, d.end)}
+    assert all(i in covered for i in range(5, len(text)) if text[i].isalnum())
