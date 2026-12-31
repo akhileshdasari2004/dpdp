@@ -115,6 +115,10 @@ def evaluate_gate(criteria: Criteria, report: dict[str, Any], base_dir: Path) ->
         checks += _regression(criteria.baseline, report, metrics, base_dir)
     if not checks:
         raise GateError("criteria define no check, so nothing would be verified")
+    # Recall and precision count values that are detected and then allowed through. Only leakage sees what is sent.
+    leakage = any(value is not None for name, value in criteria.overall.model_dump().items() if name.endswith("_leakage"))
+    if not leakage and not criteria.baseline:
+        raise GateError("criteria need an overall leakage limit or a baseline: recall alone passes a policy that allows everything")
     return {
         "status": "pass" if all(c["passed"] for c in checks) else "fail",
         "checks": checks,

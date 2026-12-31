@@ -15,7 +15,7 @@ gdpr-shield check --criteria eval/gates/regression.yaml --policy policy/policy-s
 | 0 | Passed |
 | 1 | Failed: at least one criterion not met |
 | 2 | Wrong usage, unreadable or invalid criteria or policy |
-| 3 | Not evaluated: no data for a criterion, missing or mismatched baseline, unreadable dataset, no checks defined |
+| 3 | Not evaluated: no data for a criterion, missing or mismatched baseline, unreadable dataset, no checks defined, no overall leakage limit or baseline, or a monitor-mode policy |
 
 A gate that cannot be evaluated never exits 0.
 
@@ -39,6 +39,9 @@ baseline:
 ```
 
 Also available: `max_whole_value_leakage`, `max_character_leakage`, `min_precision`.
+
+The file must set an overall `max_..._leakage` limit or a `baseline`. Recall and precision count values that are detected
+and then allowed through, so on their own they would pass a policy that allows everything.
 
 `eval/gates/regression.yaml` is a regression floor set just under what the strict policy measured when it was
 written. Passing it means "no worse than then". `eval/gates/target.yaml` is a stricter goal that the detectors do

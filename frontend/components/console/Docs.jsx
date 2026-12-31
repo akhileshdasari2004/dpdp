@@ -172,7 +172,7 @@ const ERRORS = [
   ["422", "invalid_range", "Admin only. The evidence end date is before the start date."],
   ["500", "export_write_failed", "Admin only. The evidence files could not be written."],
   ["503", "detection_unavailable", "Detection is unavailable. Nothing is forwarded."],
-  ["503", "audit_unavailable", "The audit row could not be written, so the request is refused."],
+  ["503", "audit_unavailable", "The audit row could not be written, so no result is returned. On a chat request the masked text may already have reached the provider."],
   ["504", "provider_timeout", "The provider did not answer within the configured timeout."],
   ["403", "policy_not_allowed", "Privacy API. The server does not offer the requested policy choice."],
   ["411", "length_required", "A chunked body was sent. Send Content-Length."],

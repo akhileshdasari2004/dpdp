@@ -154,3 +154,12 @@ def test_configured_presidio_detects_cards_in_every_language():
     for language in ("en", "de", "fr"):
         found = {f.type for f in engine.analyze("4111 1111 1111 1111", language)}
         assert "CREDIT_CARD" in found, language
+
+
+def test_gate_needs_a_limit_on_what_is_actually_removed(tmp_path, capsys):
+    """A policy that detects everything and allows everything has good recall and leaks every value."""
+    criteria = tmp_path / "recall-only.yaml"
+    criteria.write_text("overall:\n  min_recall: 0.5\n")
+    code = main(["check", "--criteria", str(criteria), "--policy", str(REPO_ROOT / "policy" / "policy-strict.yaml")])
+    assert code == 3
+    assert "leakage limit or a baseline" in capsys.readouterr().err

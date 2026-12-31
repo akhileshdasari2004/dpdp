@@ -13,8 +13,8 @@ export function outcomeOf(row) {
   if (row.error_code === "blocked_by_policy") return "blocked";
   if (row.status === 200) {
     if (isAnalysis(row.route)) return "analysed";
-    // Only these two routes call a provider. A policy save or a gate run is not an answered request.
-    return row.route === "/v1/chat/completions" || row.route === "/admin/playground/run" ? "answered" : "admin";
+    // Only these routes call a provider. A policy save or a gate run is not an answered request.
+    return ["/v1/chat/completions", "/admin/playground/run", "/demo/run"].includes(row.route) ? "answered" : "admin";
   }
   if (row.error_code === "unauthorised" || row.error_code === "forbidden" || row.status === 401 || row.status === 403) return "refused";
   return "other";

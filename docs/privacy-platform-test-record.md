@@ -9,7 +9,7 @@ Branch `feature/privacy-platform-enhancements`, from `main` at `28100d0`.
 |---|---|
 | Baseline on `main` before any change | 396 passed, 6 skipped |
 | This branch, full suite | 466 passed, 6 skipped |
-| After the release acceptance fixes | 471 passed, 6 skipped |
+| After the release acceptance fixes | 472 passed, 6 skipped |
 | TypeScript client (`node --test`) | 11 passed |
 
 The six skipped tests need the withheld development dataset. The suite was run in three parts that together cover

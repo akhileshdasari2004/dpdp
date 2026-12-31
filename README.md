@@ -169,11 +169,11 @@ Seven types that every setup covers except as noted (name, location, e-mail, pho
 | Presidio, built-in recognisers for en/de/fr | 65.2% | 72.4% | 68.6% | 19.5% | 4.8% |
 | Presidio, default registry | 64.7% | 70.9% | 67.7% | 21.0% | 4.8% |
 
-Presidio does better on several things. With its recognisers set up it lets fewer values through than GDPR Shield strict in English (17.2% against 18.1%), and on birth dates, Spanish DNI, Dutch BSN, names, organisations and phone numbers. It lets fewer through than the GDPR Shield standard profile overall. The data was written by an AI agent told not to read the detector, but for this project, so it is not an independent benchmark, and none of these figures is accuracy on real text.
+Presidio does better on several things. With its recognisers set up it lets fewer values through than GDPR Shield strict in English (17.2% against 18.1%), on JSON, CSV, log and form documents (30.8% against 33.3%), and on birth dates, Spanish DNI, Dutch BSN, names, organisations and phone numbers. It lets fewer through than the GDPR Shield standard profile overall. The data was written by an AI agent told not to read the detector, but for this project, so it is not an independent benchmark, and none of these figures is accuracy on real text.
 
 ### Historical benchmarks
 
-All data is synthetic. In these records, **whole-value leakage** is the share of supported gold spans that no single detection covers completely; it is the main measure. Dataset, code and policy hashes are pinned in [eval/benchmark_manifest.json](eval/benchmark_manifest.json) (revision 15), and a test fails if code or policy changes without a new revision. Earlier records are kept.
+All data is synthetic. In these records, **whole-value leakage** is the share of supported gold spans that no single detection covers completely; it is the main measure. Dataset, code and policy hashes are pinned in [eval/benchmark_manifest.json](eval/benchmark_manifest.json) (revision 16), and a test fails if code or policy changes without a new revision. Earlier records are kept.
 
 ### Development benchmark: used for tuning
 
@@ -198,7 +198,7 @@ Holdout v6: 600 synthetic documents from an external source, 1,773 supported spa
 
 No clean text was blocked. **The default configuration left about 23% of supported values uncovered on this sample.** It was measured on the release-candidate code and has not been re-run since a later change to language selection for short German and French text.
 
-On this code (2026-12-31) the test suite reports **471 passed, 6 skipped**, and the TypeScript client tests 11 passed. The six skipped tests need the withheld development dataset. What was run by hand, and what was not, is in [the test record](docs/privacy-platform-test-record.md).
+On this code (2026-12-31) the test suite reports **472 passed, 6 skipped**, and the TypeScript client tests 11 passed. The six skipped tests need the withheld development dataset. What was run by hand, and what was not, is in [the test record](docs/privacy-platform-test-record.md).
 
 ## Security and limitations
 
@@ -207,7 +207,7 @@ Controls: separate client and admin keys with no defaults, loopback bind, a prov
 Limitations:
 
 - **Detection misses values and also masks ordinary words.** Birth dates with abbreviated months, national ID numbers with no keyword nearby, parts of addresses in CSV rows and `..._API_KEY=` environment variables are missed; see [known failures](docs/evaluation-comparison.md#known-failures-of-gdpr-shield-on-this-set).
-- **Values can be hidden from the detector on purpose.** A card number split by soft hyphens, direction marks or em dashes is not detected and is allowed through. An IBAN split across two lines, names inside JSON values, first names in CSV rows, digits-only passport numbers (not typed as passports) and `password:` values are also missed.
+- **Values can be hidden from the detector on purpose.** A card number split by soft hyphens, direction marks, en dashes, em dashes or minus signs is not detected and is allowed through. An IBAN split across two lines, names inside some JSON values, names in CSV rows (often missed, wholly or partly), digits-only passport numbers (not typed as passports) and `password:` values are also missed.
 - **One process.** Detection is CPU-bound and runs one request at a time, so concurrency adds latency, not throughput. A large batch also delays `/health` for as long as it runs (measured at about 2.2 s for a 100,000-character batch), so set probe timeouts accordingly. Run more processes behind a proxy for more throughput; each needs about 1 GB of memory at start and keeps its own rate limit.
 - **`redacted_text` is only as good as detection.** Treat it as reduced risk, not as anonymised data.
 - **Three languages only.** Text in other languages is not covered. Entity types outside the supported list are only partly covered.

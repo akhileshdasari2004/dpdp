@@ -114,12 +114,13 @@ function ResultTabs({ items, initial }) {
   );
 }
 
-// These codes arise only after the request left for the provider, so "not sent" would be false.
-const AFTER_SEND = ["provider_timeout", "provider_error", "provider_bad_reply", "provider_reply_too_large", "provider_reply_blocked", "reply_scan_unavailable"];
+// Only these codes are raised before anything leaves for the provider. For any other failure it may have.
+const BEFORE_SEND = ["blocked_by_policy", "model_not_found", "detection_unavailable", "masking_failed", "policy_missing",
+  "policy_invalid_stored", "unauthorised", "forbidden", "invalid_request", "rate_limited", "request_too_large"];
 function sendState({ run, failure }) {
   if (run) return "Sent";
   if (!failure) return "Preview, not sent";
-  return AFTER_SEND.includes(failure.error.code) ? "May have been sent" : "Send failed";
+  return BEFORE_SEND.includes(failure.error.code) ? "Send failed" : "May have been sent";
 }
 
 function stageValues(result) {
