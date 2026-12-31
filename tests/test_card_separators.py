@@ -103,3 +103,28 @@ def test_the_layout_patterns_do_not_try_years_or_dates():
 @pytest.mark.parametrize("text", ["4111111111111111 12/27", "2 4111111111111111", "Order 12 5555555555554444 3"])
 def test_digits_beside_an_unsplit_card_do_not_hide_it(detector, strict, text):
     assert [d for d, _ in analyse(detector, strict, text, "en") if d.entity_type == "CREDIT_CARD"]
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr"])
+@pytest.mark.parametrize("text", ["Order 12 2223003122003222", "2 2223003122003222", "2223003122003222 12/27"])
+def test_digits_beside_an_unbroken_card_do_not_hide_it(detector, strict, text, language):
+    start = text.index("2223003122003222")
+    cards = [(d.start, d.end, a) for d, a in analyse(detector, strict, text, language) if d.entity_type == "CREDIT_CARD"]
+    assert cards and cards[0][0] <= start and cards[0][1] >= start + 16 and cards[0][2] == "block"
+
+
+def test_overlapping_card_matches_are_joined_so_no_digits_are_left(detector, strict):
+    card = "\u2013".join(GROUPS)
+    hits = 0
+    for tail in range(10):
+        text = f"Ref 4000 400{tail} {card} end"
+        cards = [(d.start, d.end) for d, _ in analyse(detector, strict, text, "en") if d.entity_type == "CREDIT_CARD"]
+        assert any(start <= text.index(card) and end >= text.index(card) + len(card) for start, end in cards), text
+        hits += cards[0][0] < text.index(card)
+    assert hits, "no prefix produced an overlapping match, so the join was not exercised"
+
+
+@pytest.mark.parametrize("separator", [" ", "\n"], ids=ascii)
+def test_number_tables_without_a_card_prefix_are_not_tried(separator):
+    text = separator.join(["3000", "3100", "5000", "6300", "3200", "6700", "3900", "5800"])
+    assert not [m for pattern in CARD_LAYOUTS for m in re.finditer(pattern, text)]

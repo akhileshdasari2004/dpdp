@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import phonenumbers
 from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
@@ -144,6 +144,20 @@ def _skip_person_prefix(text: str, start: int, end: int) -> int:
     if not match:
         return start
     return start + match.end()
+
+
+def merge_card_spans(detections: list[Detection], text: str) -> list[Detection]:
+    """Join overlapping card matches, so that choosing one of them never leaves part of another in the text."""
+    cards = sorted((d for d in detections if d.entity_type == "CREDIT_CARD"), key=lambda d: (d.start, d.end))
+    merged: list[Detection] = []
+    for card in cards:
+        last = merged[-1] if merged else None
+        if last is not None and card.start < last.end:
+            end = max(last.end, card.end)
+            merged[-1] = replace(last, end=end, score=max(last.score, card.score), value=text[last.start:end])
+        else:
+            merged.append(card)
+    return [d for d in detections if d.entity_type != "CREDIT_CARD"] + merged
 
 
 def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
@@ -354,4 +368,4 @@ class Detector:
                     Detection(entity_type=kind, start=start, end=end, score=UNCERTAIN_SCORE, value=value,
                               language=language, source="uncertain")
                 )
-        return resolve_overlaps(detections)
+        return resolve_overlaps(merge_card_spans(detections, text))
