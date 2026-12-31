@@ -182,7 +182,7 @@ const ERRORS = [
   ["404", "report_not_found", "Admin only. No stored report has that number."],
   ["409", "evaluation_busy", "Admin only. Another evaluation is running."],
   ["409", "criteria_missing", "Admin only. No criteria were sent and no default file exists."],
-  ["422", "policy_invalid", "Admin only. The policy YAML does not parse or does not match the schema."],
+  ["422", "policy_invalid", "Admin only. The policy YAML does not parse, repeats a key, or has an unknown entity type, action or setting."],
   ["422", "criteria_invalid", "Admin only. The gate criteria cannot be used. The response gives a reason."],
   ["500", "evaluation_failed", "Admin only. The evaluation did not complete and nothing was recorded."],
 ];

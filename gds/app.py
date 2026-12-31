@@ -299,7 +299,10 @@ def create_app(settings: Settings, detector: Detector | None = None) -> FastAPI:
     @app.get("/admin/policy", dependencies=[Depends(require_admin_for("/admin/policy"))])
     async def get_policy() -> dict:
         row = store.current_policy()
-        policy, _ = parse_policy_yaml(row["yaml_text"])
+        try:
+            policy, _ = parse_policy_yaml(row["yaml_text"])
+        except Exception:  # stored before a rule that now rejects it; PUT /admin/policy replaces it
+            raise GatewayError(503, "policy_invalid_stored") from None
         return {
             "version": row["version"],
             "sha256": row["sha256"],

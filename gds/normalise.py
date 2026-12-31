@@ -8,7 +8,15 @@ from __future__ import annotations
 
 import unicodedata
 
-ZERO_WIDTH = frozenset({"\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"})
+# Invisible characters that can split a value without changing how it looks. Every format character (Unicode
+# category Cf: zero-width space and joiners, soft hyphen, direction marks and isolates, invisible operators) is
+# dropped before detection, as are the combining grapheme joiner and the variation selectors.
+INVISIBLE_MARKS = frozenset({"\u034f", *(chr(code) for code in range(0xFE00, 0xFE10))})
+
+
+def _is_invisible(char: str) -> bool:
+    return char in INVISIBLE_MARKS or unicodedata.category(char) == "Cf"
+
 # Non-breaking, figure and en dashes are common in pasted text. NFKC leaves U+2010 to U+2012 unchanged, so a
 # word such as "Event‑Buch" split into two tokens. Each maps to one ASCII hyphen, so offsets are preserved.
 DASH_VARIANTS = frozenset({"\u2010", "\u2011", "\u2012"})
@@ -19,7 +27,7 @@ def normalise_with_map(text: str) -> tuple[str, list[int]]:
     out: list[str] = []
     origin: list[int] = []
     for index, char in enumerate(text):
-        if char in ZERO_WIDTH:
+        if _is_invisible(char):
             continue
         if char in DASH_VARIANTS:
             out.append("-")

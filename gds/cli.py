@@ -14,7 +14,7 @@ from typing import Any
 
 from gds.config import REPO_ROOT
 from gds.evalkit import fixture
-from gds.policy import Policy, decide, parse_policy_yaml
+from gds.policy import SUPPORTED_ENTITY_TYPES, Policy, UnknownEntityType, decide, parse_policy_yaml
 
 EXIT_OK, EXIT_GATE_FAILED, EXIT_USAGE, EXIT_UNAVAILABLE = 0, 1, 2, 3
 PROFILE_FILES = {"standard": "policy/policy.yaml", "strict": "policy/policy-strict.yaml"}
@@ -31,6 +31,9 @@ def _load_policy(spec: str) -> tuple[Policy, str, str]:
         policy, sha = parse_policy_yaml(path.read_text(encoding="utf-8"))
     except OSError as exc:
         raise UsageError(f"cannot read policy file: {spec}") from exc
+    except UnknownEntityType as exc:
+        supported = ", ".join(sorted(SUPPORTED_ENTITY_TYPES))
+        raise UsageError(f"invalid policy {spec} (UnknownEntityType); supported types: {supported}") from exc
     except Exception as exc:  # the YAML or schema error text can quote the file
         raise UsageError(f"invalid policy {spec} ({type(exc).__name__})") from exc
     return policy, sha, spec

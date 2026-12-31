@@ -173,7 +173,7 @@ Presidio does better on several things. With its recognisers set up it lets fewe
 
 ### Historical benchmarks
 
-All data is synthetic. In these records, **whole-value leakage** is the share of supported gold spans that no single detection covers completely; it is the main measure. Dataset, code and policy hashes are pinned in [eval/benchmark_manifest.json](eval/benchmark_manifest.json) (revision 16), and a test fails if code or policy changes without a new revision. Earlier records are kept.
+All data is synthetic. In these records, **whole-value leakage** is the share of supported gold spans that no single detection covers completely; it is the main measure. Dataset, code and policy hashes are pinned in [eval/benchmark_manifest.json](eval/benchmark_manifest.json) (revision 17), and a test fails if code or policy changes without a new revision. Earlier records are kept.
 
 ### Development benchmark: used for tuning
 
@@ -207,7 +207,7 @@ Controls: separate client and admin keys with no defaults, loopback bind, a prov
 Limitations:
 
 - **Detection misses values and also masks ordinary words.** Birth dates with abbreviated months, national ID numbers with no keyword nearby, parts of addresses in CSV rows and `..._API_KEY=` environment variables are missed; see [known failures](docs/evaluation-comparison.md#known-failures-of-gdpr-shield-on-this-set).
-- **Values can be hidden from the detector on purpose.** A card number split by soft hyphens, direction marks, en dashes, em dashes or minus signs is not detected and is allowed through. An IBAN split across two lines, names inside some JSON values, names in CSV rows (often missed, wholly or partly), digits-only passport numbers (not typed as passports) and `password:` values are also missed.
+- **Values can be hidden from the detector on purpose.** Dashes and invisible characters inside card numbers are handled, but this is not general evasion resistance. Card numbers split by double spaces or underscores are forwarded. With dots or slashes, the `strict` profile masks them as `UNVALIDATED_PHONE` instead of blocking, and `standard` forwards them. IBANs split by en or em dashes or across two lines are missed or only partly masked. Names inside some JSON values, names in CSV rows (often missed, wholly or partly), digits-only passport numbers (not typed as passports) and `password:` values are also missed.
 - **One process.** Detection is CPU-bound and runs one request at a time, so concurrency adds latency, not throughput. A large batch also delays `/health` for as long as it runs (measured at about 2.2 s for a 100,000-character batch), so set probe timeouts accordingly. Run more processes behind a proxy for more throughput; each needs about 1 GB of memory at start and keeps its own rate limit.
 - **`redacted_text` is only as good as detection.** Treat it as reduced risk, not as anonymised data.
 - **Three languages only.** Text in other languages is not covered. Entity types outside the supported list are only partly covered.

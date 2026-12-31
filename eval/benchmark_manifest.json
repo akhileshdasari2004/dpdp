@@ -1,10 +1,10 @@
 {
-  "revision": 16,
-  "created_utc": "2026-12-31T05:45:33Z",
-  "supersedes": "eval/benchmark_manifest_rev15.json (kept unchanged as historical revision 15; earlier revisions are kept as files)",
-  "revision_reason": "One change under gds/: the quality gate requires an overall leakage limit or a baseline, so recall and precision alone cannot pass a policy that allows everything (gds/evalkit/gate.py). No detection, policy or masking code and no policy file changed.",
+  "revision": 17,
+  "created_utc": "2026-12-31T05:55:17Z",
+  "supersedes": "eval/benchmark_manifest_rev16.json (kept unchanged as historical revision 16; earlier revisions are kept as files)",
+  "revision_reason": "Detection core changed: invisible format characters are removed before detection (gds/normalise.py) and Unicode dashes and spaced card layouts are accepted between card digits (gds/recognizers.py). Policy validation rejects unknown entity types, repeated keys and out-of-range scores (gds/policy.py, gds/cli.py, gds/app.py). No policy file changed.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "89bdff68c0247e04088854f68367fe7ab1e329d65dee5134b3a296ea54920171",
+  "code_sha256": "acd47ebe9a773901f2fef6178f43c130e447317dbbdfbe8164ae06cca73392fd",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "default_profile": "strict",
   "profiles": {
@@ -79,7 +79,7 @@
     },
     "source_note_revision_11": "The image recorded here was built before revision 11 and does not contain its changes. It has not been rebuilt."
   },
-  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev16_2026-12-31.json",
+  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev17_2026-12-31.json",
   "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
   "benchmarks": {
     "synthetic_v1": {
@@ -122,7 +122,7 @@
     "No container image has been built or checked for revision 11."
   ],
   "strict_policy_note": "policy/policy-strict.yaml",
-  "detection_core_sha256": "7b337753d1d222533f55f180ed58196301944eb8e8ad65ce9100991ab91b234a",
+  "detection_core_sha256": "1ca36a0526aac074766f252dfa4544e29299f2eae4122dc10fa8dc8cd00e6305",
   "detection_core_files": [
     "gds/detection.py",
     "gds/recognizers.py",
@@ -260,5 +260,6 @@
     "table_script": "eval/licence_table.py",
     "records": "docs/evidence/rc2/locks/licence-runtime.md, docs/evidence/rc2/locks/licence-models.md"
   },
-  "detection_core_sha256_revision_10": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8"
+  "detection_core_sha256_revision_10": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_sha256_revision_16": "7b337753d1d222533f55f180ed58196301944eb8e8ad65ce9100991ab91b234a"
 }

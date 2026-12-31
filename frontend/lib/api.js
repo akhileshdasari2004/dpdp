@@ -5,7 +5,7 @@ export const MESSAGES = {
   forbidden: "That key is for the client API, not the admin console. Use the admin key.",
   invalid_request: "The request was rejected because one or more fields are not valid.",
   invalid_range: "The end date is before the start date.",
-  policy_invalid: "The policy could not be read or does not match the policy schema. Nothing was saved or run.",
+  policy_invalid: "The policy could not be read or does not match the policy schema. Check entity type names, actions, thresholds and repeated keys. Nothing was saved or run.",
   criteria_invalid: "The acceptance criteria could not be used, so the gate did not run.",
   criteria_missing: "No acceptance criteria were sent and this instance has no default criteria file.",
   evaluation_busy: "Another evaluation is running on this instance. Wait for it to finish and try again.",

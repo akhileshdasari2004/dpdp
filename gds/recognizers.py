@@ -229,10 +229,20 @@ TAX_CONTEXT = (
 )
 
 
-# Card numbers of 13 to 19 digits, plain or in groups separated by at most one space, tab, line break, hyphen
-# or NBSP. Presidio's CreditCardRecognizer misses 17 to 19 digit numbers and some split forms, and a missed card
-# is forwarded, so this recognizer closes that gap (Phase 5 finding; see docs/phase5-decisions.md). Luhn is checked.
-CARD_NUMBER = r"(?<!\d)(?P<value>\d(?:[ \t\r\n\-\u00a0\u2011]?\d){12,18})(?!\d)"
+# Card numbers of 13 to 19 digits, plain or in groups separated by at most one space, tab, line break, hyphen,
+# NBSP or Unicode dash, or written in the printed card layouts with a spaced dash ("4111 - 1111 - 1111 - 1111").
+# Presidio's CreditCardRecognizer misses 17 to 19 digit numbers and some split forms, and a missed card is
+# forwarded, so this recognizer closes that gap (Phase 5 finding; see docs/phase5-decisions.md). Luhn is checked.
+# Other separators (dots, slashes, repeated spaces) are not covered.
+CARD_DASH = r"\-\u2011\u2013\u2014\u2015\u2212"
+_SPACED_DASH = r"[ \u00a0][" + CARD_DASH + r"][ \u00a0]"
+CARD_NUMBER = (
+    r"(?<!\d)(?P<value>"
+    r"\d{4}(?:" + _SPACED_DASH + r"\d{4}){3}"
+    r"|\d{4}" + _SPACED_DASH + r"\d{6}" + _SPACED_DASH + r"\d{5}"
+    r"|\d(?:[ \t\r\n\u00a0" + CARD_DASH + r"]?\d){12,18}"
+    r")(?!\d)"
+)
 
 
 def card_number_valid(value: str) -> bool:
