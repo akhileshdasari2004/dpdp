@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+*.env
 *.key
 *.pem
 *.p12
@@ -18,6 +19,10 @@ data/
 *.db
 exports/
 evidence-exports/
+# Reports written by the documented gdpr-shield commands
+/reports/
+# The development set is withheld from the public repository
+eval/datasets/synthetic_v1.jsonl
 
 # ---- Model weights and NLP artefacts (licence obligations; never bundle) ----
 *.onnx

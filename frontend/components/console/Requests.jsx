@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
-import { OUTCOMES, detectionCount, outcomeOf } from "../../lib/audit";
+import { OUTCOMES, detectionCount, isAnalysis, outcomeOf } from "../../lib/audit";
 import { fmt, fmtInt, fmtTime, listText } from "../../lib/format";
 import { memory } from "../../lib/memory";
 import { Empty, KvList, OutcomeBadge, Table } from "./ui";
@@ -44,6 +44,7 @@ function Detail({ row }) {
   return (
     <>
       <div className="section-head"><h2>Request metadata</h2><OutcomeBadge row={row} /></div>
+      {isAnalysis(row.route) ? <p className="help">A privacy API request. The text was analysed here and nothing was forwarded to a provider.</p> : null}
       <KvList pairs={[
         ["Request ID", <code key="r">{row.request_id}</code>],
         ["Time (UTC)", fmtTime(row.ts_utc)],

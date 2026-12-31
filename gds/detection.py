@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import phonenumbers
 from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
@@ -15,6 +16,11 @@ from spacy.lang.fr.stop_words import STOP_WORDS as FR_STOP_WORDS
 
 from gds.normalise import normalise_with_map, to_original_span
 from gds.recognizers import LANGUAGES, build_custom_recognizers, luhn_valid
+
+# Presidio's DEBUG messages quote words from the analysed text (for example its context list). Request text must not
+# reach a log, so these two loggers stay at WARNING even when the operator turns debug logging on.
+for _name in ("presidio-analyzer", "presidio-anonymizer"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 # Only these entity types are reported. Presidio returns others (URL, DATE_TIME, ...) which we ignore.
 ENTITIES = [
@@ -121,11 +127,51 @@ def _trim_model_span(text: str, start: int, end: int) -> tuple[int, int] | None:
     return tokens[0][0], tokens[-1][1]
 
 
+# Field labels that the statistical model reports as an organisation or a place ("IBAN DE89...", "Card 4111...").
+# A span that is nothing but one of these words holds no personal data. PERSON is deliberately not filtered:
+# several of these words are also surnames, and dropping a name would leak it.
+FIELD_LABELS = frozenset({
+    "iban", "bic", "swift", "card", "e-mail", "email", "phone", "tel", "telefon", "téléphone", "api", "ip",
+})
+
+
+def _is_field_label(entity_type: str, value: str) -> bool:
+    return entity_type in ("ORGANIZATION", "LOCATION") and value.strip(" :.#-").casefold() in FIELD_LABELS
+
+
 def _skip_person_prefix(text: str, start: int, end: int) -> int:
     match = PERSON_PREFIX.match(text[start:end])
     if not match:
         return start
     return start + match.end()
+
+
+def merge_card_spans(detections: list[Detection], text: str) -> list[Detection]:
+    """Join overlapping card matches, so that choosing one of them never leaves part of another in the text."""
+    cards = sorted((d for d in detections if d.entity_type == "CREDIT_CARD"), key=lambda d: (d.start, d.end))
+    merged: list[Detection] = []
+    for card in cards:
+        last = merged[-1] if merged else None
+        if last is not None and card.start < last.end:
+            end = max(last.end, card.end)
+            merged[-1] = replace(last, end=end, score=max(last.score, card.score), value=text[last.start:end])
+        else:
+            merged.append(card)
+    return [d for d in detections if d.entity_type != "CREDIT_CARD"] + merged
+
+
+def _uncovered(det: Detection, clashes: list[Detection], counts) -> list[Detection]:
+    """The parts of `det` outside `clashes`, each trimmed to start and end on a character that `counts`."""
+    pieces: list[Detection] = []
+    at = det.start
+    for start, end in [*sorted((o.start, o.end) for o in clashes), (det.end, det.end)]:
+        stop = min(start, det.end)
+        inside = [i for i in range(at, stop) if counts(det.value[i - det.start])]
+        if inside:
+            first, last = inside[0], inside[-1] + 1
+            pieces.append(replace(det, start=first, end=last, value=det.value[first - det.start:last - det.start]))
+        at = max(at, end)
+    return pieces
 
 
 def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
@@ -145,8 +191,14 @@ def resolve_overlaps(detections: list[Detection]) -> list[Detection]:
         ),
     )
     for det in ranked:
-        if all(det.end <= other.start or det.start >= other.end for other in kept):
+        clashes = [other for other in kept if det.start < other.end and other.start < det.end]
+        if not clashes:
             kept.append(det)
+        elif det.entity_type == "CREDIT_CARD":
+            # A card that loses part of itself to a neighbour (a date, an IBAN, an e-mail) must not vanish.
+            kept.extend(p for p in _uncovered(det, clashes, str.isdigit) if sum(c.isdigit() for c in p.value) >= 13)
+        elif det.entity_type not in NER_TYPES and any(other.entity_type == "CREDIT_CARD" for other in clashes):
+            kept.extend(_uncovered(det, clashes, str.isalnum))  # a card must not uncover the value beside it
     return sorted(kept, key=lambda d: d.start)
 
 
@@ -267,6 +319,8 @@ class Detector:
                 if trimmed is None:
                     continue  # no letters, or a digit inside the name: an identifier, not a name
                 ner_start, ner_end = trimmed
+                if _is_field_label(result.entity_type, normalised[ner_start:ner_end]):
+                    continue
                 if result.entity_type == "PERSON":
                     ner_start = _skip_person_prefix(normalised, ner_start, ner_end)
                     if ner_start >= ner_end:
@@ -334,4 +388,4 @@ class Detector:
                     Detection(entity_type=kind, start=start, end=end, score=UNCERTAIN_SCORE, value=value,
                               language=language, source="uncertain")
                 )
-        return resolve_overlaps(detections)
+        return resolve_overlaps(merge_card_spans(detections, text))

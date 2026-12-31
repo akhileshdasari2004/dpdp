@@ -1,8 +1,8 @@
 # GDPR Shield gateway image.
-# STATUS (release candidate v4.0.0-rc.2): runtime dependencies come only from requirements.lock.txt (67 pins, no test
+# Runtime dependencies come only from requirements.lock.txt (67 pins, no test
 # tools, no spaCy models). Test and CI tools are in requirements-dev.lock.txt and are not installed here.
 # The image contains no spaCy models: it refuses to start the detector without them (fail closed). Operators mount
-# the models at run time (see docs/release-notes-v4.0.0-rc.2.md). Built and checked on arm64 under Colima only.
+# the models at run time (see docs/model-provisioning.md). Built and checked on arm64 under Colima only.
 #
 # Model weights are NOT included. spaCy models have licences that must be reviewed before redistribution
 # (see docs/license-inventory.md; fr_core_news_md is LGPL-LR). The optional NER model is not in the image either.
@@ -14,6 +14,8 @@ WORKDIR /app
 COPY pyproject.toml README.md requirements.lock.txt ./
 COPY gds ./gds
 COPY policy ./policy
+# Default acceptance criteria and baseline for the console's quality gate.
+COPY eval/gates ./eval/gates
 # Install exactly the pins in requirements.lock.txt with no dependency resolution, then the project itself without
 # dependencies. pip check confirms that the installed set satisfies every declared dependency.
 RUN pip install --no-cache-dir --no-deps -r requirements.lock.txt \

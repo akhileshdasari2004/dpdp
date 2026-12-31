@@ -4,11 +4,14 @@ import { api } from "../../lib/api";
 import { fmt, fmtInt, fmtTime, short } from "../../lib/format";
 import { memory } from "../../lib/memory";
 import { ACTION_RANK, readPolicyText, sameMap, writeAction, writeScore } from "../../lib/policy";
+import { GateResult } from "./Gate";
 import { Badge, Empty, ErrorNotice, KvList, Notice, Table } from "./ui";
 
 export async function loadPolicy() {
-  const [current, versions] = await Promise.all([api("GET", "/admin/policy"), api("GET", "/admin/policy/versions")]);
-  return { current, versions };
+  const [current, versions, gate] = await Promise.all([
+    api("GET", "/admin/policy"), api("GET", "/admin/policy/versions"), api("GET", "/admin/policy/gate"),
+  ]);
+  return { current, versions, gate };
 }
 
 // Commits on the native change event (blur or Enter), not on every keystroke.
@@ -75,8 +78,56 @@ function Rules({ policy, original, saved, trusted, text, onEdit }) {
   };
 }
 
+// Validation and the gate read the draft as it is in the editor. Neither one saves it.
+function PolicyAsCode({ text, changed, version, defaults }) {
+  const [criteria, setCriteria] = useState(() => (memory.criteriaDraft === null ? defaults : memory.criteriaDraft));
+  const [result, setResult] = useState(null); // { text, criteria, valid } or { text, criteria, gate } or { error, title }
+  const [busy, setBusy] = useState("");
+
+  async function attempt(label, title, work) {
+    setBusy(label);
+    setResult(null);
+    try {
+      setResult({ text, criteria, ...(await work()) });
+    } catch (error) {
+      setResult({ error, title });
+    } finally {
+      setBusy("");
+    }
+  }
+  const validate = () => attempt("Validating…", "Draft not validated", async () => ({ valid: await api("POST", "/admin/policy/validate", { yaml: text }) }));
+  const gate = () => attempt("Running the gate on the draft. This can take a while.", "Gate not run",
+    async () => ({ gate: await api("POST", "/admin/policy/gate", { policy_yaml: text, criteria_yaml: criteria }) }));
+  const stale = result && !result.error && (result.text !== text || (result.gate && result.criteria !== criteria));
+
+  return (
+    <section className="panel stack-tight" aria-labelledby="pac-h">
+      <h2 id="pac-h">Privacy-as-Code</h2>
+      <p className="help">{(changed ? "Checks the unsaved draft above." : "Checks the text of version " + version + ".") +
+        " Neither action saves the policy. In CI, the same gate runs with "}<code>gdpr-shield check --criteria eval/gates/regression.yaml --policy your-policy.yaml</code>.</p>
+      <div className="field">
+        <label htmlFor="pac-criteria">Acceptance criteria (YAML)</label>
+        <textarea id="pac-criteria" className="mono-input" rows={16} spellCheck={false} autoComplete="off" value={criteria}
+          onInput={(e) => { memory.criteriaDraft = e.target.value === defaults ? null : e.target.value; setCriteria(e.target.value); }} />
+      </div>
+      <div className="actions">
+        <button type="button" disabled={Boolean(busy)} onClick={validate}>Validate draft</button>
+        <button type="button" className="primary" disabled={Boolean(busy) || !criteria.trim()} onClick={gate}>Run gate on draft</button>
+      </div>
+      <p className="status-line" role="status">{busy || (stale ? "The draft or the criteria changed since this result." : "")}</p>
+      {!result ? null : result.error ? <ErrorNotice error={result.error} title={result.title} /> : (
+        <div className={stale ? "stale" : undefined}>
+          {result.valid ? <Notice kind="ok" title="The draft is a valid policy"
+            body={result.valid.policy.mode + " mode, default " + result.valid.policy.default_action + ", SHA-256 " + short(result.valid.sha256) + ". Not saved."} />
+            : <GateResult result={result.gate} />}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function Policy({ data, reload }) {
-  const { current, versions } = data;
+  const { current, versions, gate } = data;
   const policy = current.policy;
   const original = current.yaml;
   const [text, setText] = useState(() => (memory.policyDraft && memory.policyDraft.base === original ? memory.policyDraft.text : original));
@@ -119,6 +170,7 @@ export function Policy({ data, reload }) {
   ]);
 
   return (
+    <div className="stack">
     <div className="policy-grid">
       <section className="panel stack-tight" aria-labelledby="pol-edit-h">
         <div className="section-head">
@@ -176,6 +228,8 @@ export function Policy({ data, reload }) {
             : <Empty title="No versions saved." body="A version is created when a policy is saved." />}
         </section>
       </div>
+    </div>
+      <PolicyAsCode text={text} changed={changed} version={current.version} defaults={gate.criteria_yaml} />
     </div>
   );
 }

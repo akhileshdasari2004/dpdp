@@ -60,6 +60,14 @@ Only one external connection is possible: the provider adapter the operator enab
 | `/admin/evidence/export` | POST | admin key | Generate JSON and Markdown for a date range |
 | `/admin/audit` | GET | admin key | Paginated audit metadata |
 | `/health` | GET | none | Liveness only; returns no configuration details |
+| `/ready` | GET | none | `ready` or `not_ready` (stored policy parses, audit store answers); no details |
+| `/v1/privacy/detect`, `/redact`, `/check`, `/batch` | POST | client key | Standalone privacy API; never calls a provider (section 12) |
+| `/v1/privacy/capabilities` | GET | client key | Languages, entity types, selectable policies and limits |
+| `/admin/playground/privacy/{detect,redact,check,batch}` | POST | admin key | The same service for the console |
+| `/admin/policy/validate` | POST | admin key | Parse a draft policy without saving it |
+| `/admin/policy/gate` | GET, POST | admin key | Default criteria; run the quality gate on the stored or a draft policy |
+| `/admin/evaluation/engines`, `/compare`, `/reports[...]` | GET, POST | admin key | Engine comparison and stored reports |
+| `/admin/metrics`, `/admin/metrics/summary` | GET | admin key | Prometheus text and JSON metrics from audit metadata |
 | `/ui/*` | GET | none (static) | Next.js static files; they call `/admin/*` with the admin key entered by the operator |
 
 Two keys from environment variables: `GDS_CLIENT_API_KEY` (gateway traffic) and `GDS_ADMIN_API_KEY` (admin routes). Keys are compared with `hmac.compare_digest`. No key is stored in the database.
@@ -98,7 +106,7 @@ The map is created in a `try/finally` context manager so that it is cleared on e
   - `FR_PHONE`, `DE_PHONE` — pattern plus context words in the target language.
   - `DATE_OF_BIRTH` — context-gated date pattern.
   - `API_KEY_LIKE` — prefix patterns (`sk-`, `AKIA`, `ghp_`, etc.); labelled heuristic.
-- **Normalisation before detection:** NFKC, removal of zero-width characters (U+200B–U+200D, U+FEFF), mapping of full-width ASCII to ASCII. Spans are mapped back to original offsets so masking applies to the original text.
+- **Normalisation before detection:** NFKC, removal of invisible characters (Unicode category Cf, U+034F, variation selectors, Hangul fillers), mapping of full-width ASCII to ASCII. Spans are mapped back to original offsets so masking applies to the original text.
 - **Score threshold:** `min_score` from policy (default 0.5).
 - **Recognizer tests:** each custom recognizer has positive, negative and checksum-failure vectors in `tests/recognizers/`. Vectors are synthetic or from public algorithm examples.
 
@@ -108,7 +116,7 @@ The map is created in a `try/finally` context manager so that it is cleared on e
 - Stored versions: each `PUT` writes the new YAML into `policy_versions` (SQLite) with a version number and SHA-256 of the content. The live policy is the last version.
 - Decision function is pure: `decide(entities, policy) -> Decision` with no I/O. This keeps it unit-testable and supports the playground.
 - Modes: `enforce` (apply actions) and `monitor` (record decisions, forward original text; Should-have).
-- Unknown entity types use `default_action`; the default is `mask`.
+- A detected type the policy does not list uses `default_action`; the default is `mask`. A policy that names a type the detector does not report, repeats a key or has a score outside 0 to 1 is rejected.
 
 ### 3.5 Masking and restoration
 
@@ -400,3 +408,37 @@ client ──► framing checks (411 / 400 bad_framing / 415 / 413)
 
 - The core dependency set is unchanged. The optional model needs `requirements-optional-ner.txt` (torch 2.16.0, transformers 4.57.6, both tested) and a local copy of the model directory.
 - Docker: the image has not been built in Phase 7, because no container runtime is installed (see `docs/release-validation-v3.md`). Later builds are recorded in the release notes for each release candidate.
+
+## 12. API-first privacy platform (2026-12-31)
+
+One detector and one policy engine now serve four surfaces:
+
+```mermaid
+flowchart LR
+  app[Your application] -->|/v1/chat/completions| gw[Gateway: mask, call, restore]
+  app -->|/v1/privacy/*| api[Privacy API: detect, redact, check, batch]
+  ci[CI pipeline] -->|gdpr-shield check| cli[CLI and quality gate]
+  op[Operator console] -->|/admin/*| adm[Policy, evaluation, metrics]
+  gw --> core[Detector + policy]
+  api --> core
+  cli --> core
+  adm --> core
+  gw --> prov[Mock or Ollama]
+  gw --> audit[(Audit metadata)]
+  api --> audit
+  adm --> audit
+```
+
+| Component | Files | Notes |
+|---|---|---|
+| Privacy API | `gds/privacy_api.py` | Typed models; one audit row per request; all or nothing for a batch |
+| Evaluation | `gds/evalkit/` | Engine adapters, metrics, reports, gate, comparison fixture |
+| Admin evaluation routes | `gds/evaluation_api.py` | Fixed engine and dataset names only; one run at a time |
+| Metrics | `gds/metrics.py` | Aggregated from the audit table |
+| CLI | `gds/cli.py` | In process; no server needed |
+| SDKs and examples | `sdk/`, `examples/` | Not published to any registry |
+| API description | `docs/openapi.json` | Generated by `gdpr-shield openapi`; a test keeps it current |
+
+The standalone API redacts irreversibly. It returns no placeholder map and there is no restore route. Restoration
+exists only inside one gateway request, as before.
+

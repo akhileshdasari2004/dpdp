@@ -1,0 +1,24 @@
+# Privacy quality gate for CI. Run:  gdpr-shield check --criteria eval/gates/regression.yaml
+#
+# These limits are a regression floor: they sit just under what the strict policy measured on this synthetic
+# set when the file was written (eval/gates/baseline_strict.json). Passing means "no worse than then", not
+# "good enough". Set limits from your own risk assessment; eval/gates/target.yaml shows a stricter goal that
+# the current detectors do not meet.
+dataset: synthetic_compare_v1
+overall:
+  max_any_leakage: 0.19
+  min_recall: 0.80
+  max_over_redaction: 0.065
+entities:
+  EMAIL_ADDRESS: {max_any_leakage: 0.0}
+  IBAN_CODE: {max_any_leakage: 0.0}
+  CREDIT_CARD: {max_any_leakage: 0.0}
+languages:
+  en: {max_any_leakage: 0.19}
+  de: {max_any_leakage: 0.21}
+  fr: {max_any_leakage: 0.18}
+baseline:
+  file: baseline_strict.json
+  max_any_leakage_increase: 0.0
+  max_recall_drop: 0.0
+  max_over_redaction_increase: 0.005

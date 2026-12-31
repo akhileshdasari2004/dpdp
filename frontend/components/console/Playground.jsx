@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { fmt, fmtInt, fmtTime } from "../../lib/format";
 import { memory } from "../../lib/memory";
-import { Badge, CopyButton, Empty, ErrorNotice, KvList, Notice, Table } from "./ui";
+import { PrivacyApi } from "./PrivacyApi";
+import { Badge, CopyButton, Empty, ErrorNotice, KvList, Notice, Out, Table } from "./ui";
 
 const PROVIDER_LABEL = { "gds-mock": "Mock provider (no model)", "gds-ollama": "Ollama (local model)" };
 const SAMPLES = [
@@ -87,16 +88,6 @@ function EntityTable({ entities, maskedText, active }) {
   );
 }
 
-function Out({ label, what, text }) {
-  const pre = useRef(null);
-  return (
-    <div>
-      <div className="out-head"><p className="out-label">{label}</p><CopyButton label={what} text={text} target={pre} /></div>
-      <pre className="out" tabIndex={0} ref={pre}>{text}</pre>
-    </div>
-  );
-}
-
 function ResultTabs({ items, initial }) {
   const [selected, setSelected] = useState(initial);
   const buttons = useRef([]);
@@ -121,6 +112,15 @@ function ResultTabs({ items, initial }) {
       <div className="tabpanel" role="tabpanel" tabIndex={0} id="pg-tabpanel" aria-labelledby={"pg-tab-" + current}>{items[current].body}</div>
     </section>
   );
+}
+
+// Only these codes are raised before anything leaves for the provider. For any other failure it may have.
+const BEFORE_SEND = ["blocked_by_policy", "model_not_found", "detection_unavailable", "masking_failed", "policy_missing",
+  "policy_invalid_stored", "unauthorised", "forbidden", "invalid_request", "rate_limited", "request_too_large"];
+function sendState({ run, failure }) {
+  if (run) return "Sent";
+  if (!failure) return "Preview, not sent";
+  return BEFORE_SEND.includes(failure.error.code) ? "Send failed" : "May have been sent";
 }
 
 function stageValues(result) {
@@ -207,7 +207,7 @@ async function auditRowFor(requestId) {
   }
 }
 
-export function Playground() {
+function Gateway() {
   const [text, setText] = useState(memory.playground.text);
   const [language, setLanguage] = useState(memory.playground.language);
   const [model, setModel] = useState(memory.playground.model);
@@ -323,7 +323,7 @@ export function Playground() {
   if (analysis) {
     badge = blocked
       ? <span className="badge block">Blocked</span>
-      : <span className={"badge " + (masked ? "mask" : "allow")}>{result.run ? "Sent" : "Preview, not sent"}</span>;
+      : <span className={"badge " + (result.failure ? "block" : masked ? "mask" : "allow")}>{sendState(result)}</span>;
   }
 
   let insight = "Analyse or send to see each value, its decision and its placeholder.";
@@ -428,6 +428,26 @@ export function Playground() {
         ) : null}
         {result ? <ResultTabs key={result.seq} items={detailTabs(result, active)} initial={result.run ? 1 : 0} /> : null}
       </div>
+    </div>
+  );
+}
+
+const MODES = [["gateway", "Gateway"], ["api", "Privacy API (no model call)"]];
+
+// Both modes stay mounted, so switching keeps what each one shows.
+export function Playground() {
+  const [mode, setMode] = useState(memory.playground.mode);
+  return (
+    <div className="stack">
+      <div>
+        <div className="segmented" role="group" aria-label="Playground mode">
+          {MODES.map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={mode === key} onClick={() => { memory.playground.mode = key; setMode(key); }}>{label}</button>
+          ))}
+        </div>
+      </div>
+      <div hidden={mode !== "gateway"}><Gateway /></div>
+      <div hidden={mode !== "api"}><PrivacyApi /></div>
     </div>
   );
 }

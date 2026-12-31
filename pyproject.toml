@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gds-gdpr-shield"
 version = "0.1.0"
-description = "GDPR Shield MVP: OpenAI-compatible privacy gateway with evaluation lab and control-evidence export. Not a certification."
+description = "Self-hosted AI privacy engineering tools: privacy API, OpenAI-compatible gateway, evaluation and quality gates. Not a certification."
 # Licence: Apache-2.0 (see LICENSE). No licence field is set here.
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -19,6 +19,9 @@ dependencies = [
   "httpx>=0.27",
   "phonenumbers>=8.13",
 ]
+
+[project.scripts]
+gdpr-shield = "gds.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

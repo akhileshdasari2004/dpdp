@@ -1,0 +1,14 @@
+{
+  "name": "gdpr-shield-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-dependency client for a self-hosted GDPR Shield server. Run directly by Node, no build step.",
+  "type": "module",
+  "exports": "./client.ts",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test client.test.ts"
+  }
+}

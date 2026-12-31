@@ -1,22 +1,12 @@
 import { useRef, useState } from "react";
 import { api } from "../../lib/api";
+import { downloadText } from "../../lib/download";
 import { fmt, fmtInt, fmtTime } from "../../lib/format";
 import { memory } from "../../lib/memory";
 import { Empty, ErrorNotice, KvList, Notice, Table } from "./ui";
 
 function isoDay(offsetDays) {
   return new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
-}
-
-function downloadText(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function Export({ data }) {
@@ -71,7 +61,7 @@ function Export({ data }) {
         <p className="help">Markdown is shown below. Files were written to the server's export folder.</p>
         {files.length ? <ul className="plain">{files.map((f) => <li key={f}><code>{f}</code></li>)}</ul> : <p className="muted">No files were written.</p>}
         <div className="actions">
-          <button type="button" onClick={() => downloadText("gds-evidence-" + memory.evidence.start + "-to-" + memory.evidence.end + ".md", data.markdown)}>Download Markdown</button>
+          <button type="button" onClick={() => downloadText("gds-" + (String(files.find((f) => String(f).endsWith(".md")) || "evidence.md").split("/").pop()), data.markdown)}>Download Markdown</button>
         </div>
         <p className="out-label">Markdown preview</p>
         <pre className="out">{data.markdown}</pre>

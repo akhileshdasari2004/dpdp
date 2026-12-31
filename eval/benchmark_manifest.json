@@ -1,10 +1,10 @@
 {
-  "revision": 12,
-  "created_utc": "2026-12-29T14:56:35Z",
-  "supersedes": "eval/benchmark_manifest_rev11.json (kept unchanged as historical revision 11; earlier revisions are kept as files)",
-  "revision_reason": "One change under gds/. The restricted demonstration page is now a React page, so demonstration mode serves the build scripts that gds/static/demo.html names instead of the removed /ui/demo.js (gds/demo.py). No other build file is served there. No detection, policy or masking code and no policy file changed.",
+  "revision": 21,
+  "created_utc": "2026-12-31T06:23:58Z",
+  "supersedes": "eval/benchmark_manifest_rev20.json (kept unchanged as historical revision 20; earlier revisions are kept as files)",
+  "revision_reason": "Final check of revision 20: grouped cards of some issuer ranges beside other digits were not blocked, so the card layouts are tried for the full card-like lead range again (gds/recognizers.py). No policy file changed.",
   "description": "Benchmark manifest for GDPR Shield. Every entry names exact inputs. eval/reproduce.py verifies the hashes before running and refuses to run on any mismatch.",
-  "code_sha256": "67df9c2d5780375eaef0f65267433e161fce24037ff8fea62b8598b632852425",
+  "code_sha256": "1b9829afae31b9208cd2da9927b0a3de39b382bd60ced5c3b6ce925926e84bc6",
   "code_scope": "gds/*.py (sha256 over sorted file names and contents; static assets excluded)",
   "default_profile": "strict",
   "profiles": {
@@ -79,7 +79,7 @@
     },
     "source_note_revision_11": "The image recorded here was built before revision 11 and does not contain its changes. It has not been rebuilt."
   },
-  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev4_2026-12-22.json",
+  "evaluation_command": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 --out docs/results/synthetic_v1_reproduced_rev21_2026-12-31.json",
   "evaluation_command_profiles": ".venv/bin/python eval/reproduce.py --benchmark synthetic_v1 [--profile standard|strict]; default standard reproduces historical records",
   "benchmarks": {
     "synthetic_v1": {
@@ -122,7 +122,7 @@
     "No container image has been built or checked for revision 11."
   ],
   "strict_policy_note": "policy/policy-strict.yaml",
-  "detection_core_sha256": "0f9be94616489772ff08e276e2657764c7a6a475f1b22dad646ec94eb6ae2c67",
+  "detection_core_sha256": "ca04c498eeacea0a5f244a8c41c22e998f7dd5bf3520ab45a67cd5068208d27d",
   "detection_core_files": [
     "gds/detection.py",
     "gds/recognizers.py",
@@ -260,5 +260,10 @@
     "table_script": "eval/licence_table.py",
     "records": "docs/evidence/rc2/locks/licence-runtime.md, docs/evidence/rc2/locks/licence-models.md"
   },
-  "detection_core_sha256_revision_10": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8"
+  "detection_core_sha256_revision_10": "7f4a23e92fdad7f2aa02a4b45ea4f94b5061209b68d4eb2f4799456cc09cd2d8",
+  "detection_core_sha256_revision_16": "7b337753d1d222533f55f180ed58196301944eb8e8ad65ce9100991ab91b234a",
+  "detection_core_sha256_revision_17": "1ca36a0526aac074766f252dfa4544e29299f2eae4122dc10fa8dc8cd00e6305",
+  "detection_core_sha256_revision_18": "92608050bde33de32989c25184b0705557166e8edd2074dbd812598d1e5c9d31",
+  "detection_core_sha256_revision_19": "a722889d8eed982141d792591e89ce4015f84b7e21a10b1922ad1d17d5fe391b",
+  "detection_core_sha256_revision_20": "35a85d9f27ef7bcf1a2c40bb6fa9a684e3de5b6bfef6b5717ab76b6fae33a7c7"
 }

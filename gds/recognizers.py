@@ -229,10 +229,24 @@ TAX_CONTEXT = (
 )
 
 
-# Card numbers of 13 to 19 digits, plain or in groups separated by at most one space, tab, line break, hyphen
-# or NBSP. Presidio's CreditCardRecognizer misses 17 to 19 digit numbers and some split forms, and a missed card
-# is forwarded, so this recognizer closes that gap (Phase 5 finding; see docs/phase5-decisions.md). Luhn is checked.
-CARD_NUMBER = r"(?<!\d)(?P<value>\d(?:[ \t\r\n\-\u00a0\u2011]?\d){12,18})(?!\d)"
+# Card numbers of 13 to 19 digits, plain or in groups separated by at most one space, tab, line break, hyphen,
+# NBSP or Unicode dash. Presidio's CreditCardRecognizer misses 17 to 19 digit numbers and some split forms, and a
+# missed card is forwarded, so this recognizer closes that gap (Phase 5 finding; see docs/phase5-decisions.md).
+# Luhn is checked. Other separators (dots, slashes, repeated spaces) are not covered.
+CARD_DASH = r"\-\u2011\u2013\u2014\u2015\u2212"
+CARD_NUMBER = r"(?<!\d)(?P<value>\d(?:[ \t\r\n\u00a0" + CARD_DASH + r"]?\d){12,18})(?!\d)"
+
+# The pattern above takes the longest digit run, so a quantity or expiry date beside a card spoils the checksum.
+# An unbroken number and the printed layouts are therefore also tried on their own, including with a spaced dash.
+# A printed layout is only tried where the first group starts like a card (2200-2799, 3000-6999 or 81), so that
+# lists of years are not tried. A table of other four-digit numbers in that range can still match by chance.
+CARD_UNBROKEN = r"(?<!\d)(?P<value>\d{13,19})(?!\d)"
+_CARD_GAP = r"(?:[ \u00a0]?[" + CARD_DASH + r"][ \u00a0]?|[ \t\r\n\u00a0])"
+_CARD_LEAD = r"(?:2[2-7]\d\d|[3-6]\d{3}|81\d\d)"
+CARD_LAYOUTS = tuple(
+    r"(?<!\d)(?=(?P<value>" + _CARD_LEAD + "".join(_CARD_GAP + r"\d{%d}" % size for size in sizes) + r")(?!\d))"
+    for sizes in ((4, 4, 4), (4, 4, 4, 3), (6, 5), (6, 4))
+)
 
 
 def card_number_valid(value: str) -> bool:
@@ -439,9 +453,10 @@ def build_custom_recognizers() -> list[EntityRecognizer]:
             "DATE_OF_BIRTH", DOB_CONTEXT + NUMERIC_DOB, score=0.75, language=language, flags=re.IGNORECASE,
             validator=numeric_dob_valid,
         ))
-        specs.append(SpanRegexRecognizer(
-            "CREDIT_CARD", CARD_NUMBER, score=0.9, language=language, validator=card_number_valid,
-        ))
+        for pattern in (CARD_NUMBER, CARD_UNBROKEN, *CARD_LAYOUTS):
+            specs.append(SpanRegexRecognizer(
+                "CREDIT_CARD", pattern, score=0.9, language=language, validator=card_number_valid,
+            ))
         specs.append(SpanRegexRecognizer(
             "DE_TAX_ID",
             TAX_CONTEXT + r"\s*[:#.]?\s*(?P<value>\d{2}" + SEP + r"\d{3}" + SEP + r"\d{3}" + SEP + r"\d{3})\b",
