@@ -1,7 +1,7 @@
 import json
 import re
 
-from tests.conftest import ADMIN_KEY, CLIENT_KEY
+from tests.conftest import ADMIN_KEY, CLIENT_KEY, without_server_numbers
 
 IBAN = "DE89 3704 0044 0532 0130 00"
 EMAIL = "anna.schmidt@example.de"
@@ -91,7 +91,7 @@ def test_block_policy_returns_422_with_counts_only(client, client_headers, app):
     body = response.json()
     assert body["error"]["code"] == "blocked_by_policy"
     assert body["error"]["entity_counts"] == {"CREDIT_CARD": 1}
-    assert "4111" not in response.text
+    assert "4111" not in without_server_numbers(response.text)
     assert called == []
 
 

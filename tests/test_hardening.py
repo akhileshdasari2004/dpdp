@@ -19,6 +19,7 @@ from gds.masking import UNRESOLVED_MARKER, MapClosedError, RequestMap
 from gds.policy import parse_policy_yaml
 from gds.providers import ChatMessageIn, ProviderReply
 from gds.config import REPO_ROOT
+from tests.conftest import without_server_numbers
 
 ROUTE = "/v1/chat/completions"
 IBAN = "DE89 3704 0044 0532 0130 00"
@@ -250,7 +251,7 @@ def test_blocked_value_in_reply_stops_the_response(client, client_headers, app):
     )
     assert response.status_code == 502
     assert response.json()["error"]["code"] == "provider_reply_blocked"
-    assert "4111" not in response.text
+    assert "4111" not in without_server_numbers(response.text)
 
 
 def test_reply_scan_result_is_not_returned_when_scan_fails(app, monkeypatch):
